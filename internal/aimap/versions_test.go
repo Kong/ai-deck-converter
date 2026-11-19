@@ -75,6 +75,7 @@ var allFeatures = []Feature{
 	FeatureSessionAffinity,
 	FeatureIntelligentBalancer,
 	FeatureMeta,
+	FeatureBudgetStatus,
 }
 
 func TestFeatureTable(t *testing.T) {

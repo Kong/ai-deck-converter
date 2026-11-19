@@ -119,6 +119,8 @@ const (
 	FeatureSessionAffinity Feature = "session-affinity"
 	// FeatureIntelligentBalancer is the model balancer algorithm intelligent.
 	FeatureIntelligentBalancer Feature = "intelligent-balancer"
+	// FeatureBudgetStatus is the ai-proxy-advanced route_type llm/v1/budgets.
+	FeatureBudgetStatus Feature = "budget-status"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -160,6 +162,7 @@ var featureSince = map[Feature]Version{
 	FeatureIntelligentBalancer:           mustVersion("2.5"),
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
+	FeatureBudgetStatus:                  mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an
