@@ -21,6 +21,7 @@ type defoldedTarget struct {
 	foundryResource string // azure (azure-foundry)
 	foundryDomain   string // azure (azure-foundry)
 	projectID       string // gemini
+	region          string
 	options         map[string]any
 }
 
@@ -116,6 +117,8 @@ func defoldOptions(options map[string]any, providerType string, d *defoldedTarge
 	out := map[string]any{}
 	for k, v := range options {
 		switch {
+		case providerType == aimap.KongStargateProvider && k == aimap.KongStargatePluginProvider:
+			d.region = getStr(getMap(options, k), "region")
 		case providerType == "azure" && k == "azure_deployment_id":
 			out["deployment_id"] = v
 		case providerType == "azure" && k == "azure_api_version":
@@ -214,6 +217,9 @@ func defoldTarget(target map[string]any, providerType string) defoldedTarget {
 	var d defoldedTarget
 	d.auth, d.allowOverride = defoldAuth(getMap(target, "auth"), providerType)
 	defoldOptions(getMap(getMap(target, "model"), "options"), providerType, &d)
+	if providerType == aimap.KongStargateProvider && d.region == "" {
+		d.region = aimap.KongStargateLaunchRegion
+	}
 	return d
 }
 
@@ -239,6 +245,7 @@ func (r *Reverter) providerFor(providerType string, d *defoldedTarget) string {
 			Instance:  d.instance,
 			Service:   d.service,
 			ProjectID: d.projectID,
+			Region:    d.region,
 		},
 	}
 	if d.foundryResource != "" || d.foundryDomain != "" {
@@ -263,6 +270,7 @@ func providerFingerprint(providerType string, d *defoldedTarget) string {
 		"foundry_resource=" + d.foundryResource,
 		"foundry_domain=" + d.foundryDomain,
 		"project_id=" + d.projectID,
+		"region=" + d.region,
 		"access_key_id=" + a.AccessKeyID,
 		"secret_access_key=" + a.SecretAccessKey,
 		"aws_session_token=" + a.AWSSessionToken,

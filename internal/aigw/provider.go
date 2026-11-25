@@ -2,6 +2,12 @@ package aigw
 
 import "gopkg.in/yaml.v3"
 
+// KongStargateProvider is the Stargate provider type.
+const KongStargateProvider = "kong-stargate"
+
+// KongStargateLaunchRegion is the default Stargate region.
+const KongStargateLaunchRegion = "us"
+
 // Provider is an AI Gateway provider (an upstream LLM provider with auth). It is
 // not emitted as a standalone Kong entity; its type and auth are folded into each
 // ai-proxy-advanced target that references it by name.
@@ -17,8 +23,37 @@ type Provider struct {
 	TokenVault *TokenVaultConfig `yaml:"token_vault,omitempty"`
 }
 
+// UnmarshalYAML reads config.region only for Stargate providers.
+func (p *Provider) UnmarshalYAML(node *yaml.Node) error {
+	type providerFields Provider
+	var fields providerFields
+	if err := node.Decode(&fields); err != nil {
+		return err
+	}
+	if fields.Type == KongStargateProvider {
+		var stargate struct {
+			Config struct {
+				Region yaml.Node `yaml:"region"`
+			} `yaml:"config"`
+		}
+		if err := node.Decode(&stargate); err != nil {
+			return err
+		}
+		fields.Config.Region = KongStargateLaunchRegion
+		if stargate.Config.Region.Kind != 0 {
+			fields.Config.Region = ""
+			if err := stargate.Config.Region.Decode(&fields.Config.Region); err != nil {
+				return err
+			}
+		}
+	}
+	*p = Provider(fields)
+	return nil
+}
+
 // ProviderConfig holds the provider auth plus provider-specific top-level fields.
 type ProviderConfig struct {
+	Region    string        `yaml:"-"`
 	Auth      ProviderAuth  `yaml:"auth,omitempty"`
 	Instance  string        `yaml:"instance,omitempty"`   // azure (azure-openai)
 	Service   string        `yaml:"service,omitempty"`    // azure (azure-openai | azure-foundry)
@@ -50,6 +85,18 @@ func (c *ProviderConfig) UnmarshalYAML(node *yaml.Node) error {
 		}
 	}
 	return nil
+}
+
+// MarshalYAML preserves config.region in Stargate output.
+func (c ProviderConfig) MarshalYAML() (any, error) {
+	type configFields ProviderConfig
+	return struct {
+		Region       string `yaml:"region,omitempty"`
+		configFields `yaml:",inline"`
+	}{
+		Region:       c.Region,
+		configFields: configFields(c),
+	}, nil
 }
 
 // ProviderAuth is the union of all provider auth variants (basic/aws/azure/gcp).
@@ -104,9 +151,11 @@ type GCPWorkloadIdentityFederation struct {
 // isEmpty reports whether no auth was decoded (used to detect the flattened form).
 func (a ProviderAuth) isEmpty() bool {
 	return a.Type == "" && len(a.Headers) == 0 && len(a.Params) == 0 &&
-		a.AccessKeyID == "" && a.SessionToken == "" && a.AWSSessionToken == "" && a.ServiceAccountJSON == "" &&
-		a.ClientID == "" && a.UseManagedIdentity == nil && a.UseGCPServiceAccount == nil &&
-		a.WorkloadIdentityFederation == nil
+		a.AccessKeyID == "" && a.SecretAccessKey == "" && a.SessionToken == "" && a.AWSSessionToken == "" &&
+		a.AssumeRoleARN == "" && a.RoleSessionName == "" && a.STSEndpointURL == "" && a.BatchRoleARN == "" &&
+		a.ClientID == "" && a.ClientSecret == "" && a.TenantID == "" && a.UseManagedIdentity == nil &&
+		a.ServiceAccountJSON == "" && a.MetadataURL == "" && a.OAuthTokenURL == "" &&
+		a.UseGCPServiceAccount == nil && a.WorkloadIdentityFederation == nil
 }
 
 // AuthHeader is a single auth header (maxItems 1 in the schema).
@@ -120,4 +169,9 @@ type AuthParam struct {
 	Name     string `yaml:"name,omitempty"`
 	Value    string `yaml:"value,omitempty"`
 	Location string `yaml:"location,omitempty"` // body | query
+}
+
+// HasAuth reports if the provider config has authentication.
+func (c ProviderConfig) HasAuth() bool {
+	return !c.Auth.isEmpty()
 }

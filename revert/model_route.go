@@ -39,6 +39,16 @@ func liftModelRoute(rt *kong.Route, spec *aimap.EndpointSpec) aigw.ModelRouteCon
 		// The WebSocket transport rewrites the protocols of the source config.
 		rc.Protocols = nil
 	}
+	if slices.Contains(rc.Tags, aimap.StargateResponsesRouteTag) {
+		rc.Tags = slices.DeleteFunc(slices.Clone(rc.Tags), func(tag string) bool {
+			return tag == aimap.StargateResponsesRouteTag
+		})
+		if len(rc.Tags) == 0 {
+			rc.Tags = nil
+		}
+		// Convert adds the tag only when the source sets strip_path to false.
+		rc.StripPath = new(false)
+	}
 	if rc.StripPath != nil && *rc.StripPath {
 		rc.StripPath = nil
 	}

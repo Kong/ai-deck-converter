@@ -777,7 +777,18 @@ func trimRegexEndAnchor(s string) string {
 // PluginProvider maps an AI Gateway provider type to the ai-proxy-advanced
 // provider enum.
 func PluginProvider(providerType string) string {
+	if providerType == KongStargateProvider {
+		return KongStargatePluginProvider
+	}
 	return providerType
+}
+
+// GatewayProvider gives the AI Gateway type for a plugin provider.
+func GatewayProvider(pluginProvider string) string {
+	if pluginProvider == KongStargatePluginProvider {
+		return KongStargateProvider
+	}
+	return pluginProvider
 }
 
 // GeminiOptionKeys are target-config keys that nest under model.options.gemini
