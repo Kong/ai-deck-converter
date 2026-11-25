@@ -80,9 +80,10 @@ const (
 	FeatureFailoverHTTPCodes          Feature = "failover-http-codes"
 	FeatureBedrockVPCEndpoint         Feature = "bedrock-vpc-endpoint"
 	FeatureBedrockEndpointType        Feature = "bedrock-endpoint-type"
-	FeatureMCPTokenVault              Feature = "mcp-token-vault"      //nolint:gosec // a feature name, not a credential
-	FeatureProviderTokenVault         Feature = "provider-token-vault" //nolint:gosec // a feature name, not a credential
-	FeatureTokenVaultWS               Feature = "token-vault-ws"       //nolint:gosec // a feature name, not a credential
+	FeatureMCPTokenVault              Feature = "mcp-token-vault" //nolint:gosec // a feature name, not a credential
+	FeatureKongStargate               Feature = "kong-stargate"
+	FeatureProviderTokenVault         Feature = "provider-token-vault"
+	FeatureTokenVaultWS               Feature = "token-vault-ws" //nolint:gosec // a feature name, not a credential
 	FeatureMCPRateLimiting            Feature = "mcp-rate-limiting"
 	FeatureMCPACLWhen                 Feature = "mcp-acl-when"
 	FeatureGeminiAgenticCapability    Feature = "gemini-agentic-capability"
@@ -156,6 +157,7 @@ var featureSince = map[Feature]Version{
 	FeatureBedrockVPCEndpoint:            mustVersion("2.3"),
 	FeatureBedrockEndpointType:           mustVersion("2.3"),
 	FeatureMCPTokenVault:                 mustVersion("2.3"),
+	FeatureKongStargate:                  mustVersion("2.5"),
 	FeatureProviderTokenVault:            mustVersion("2.3"),
 	FeatureTokenVaultWS:                  mustVersion("2.4"),
 	FeatureMCPRateLimiting:               mustVersion("2.3"),
@@ -246,6 +248,7 @@ var providerFeatures = map[string]Feature{
 	TypesafeProviderType:   FeatureTypesafe,
 	BasetenProviderType:    FeatureBaseten,
 	FireworksProviderType:  FeatureFireworks,
+	KongStargateProvider:   FeatureKongStargate,
 	SagemakerProviderType:  FeatureSagemaker,
 	MetaProviderType:       FeatureMeta,
 	TogetheraiProviderType: FeatureTogetherai,

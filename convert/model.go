@@ -616,6 +616,9 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 		tm := &m.TargetModels[j]
 		provider, providerType, problem := c.checkTarget(m, j)
 		if problem != nil {
+			if problem.blocking {
+				return c.fail(src.at(problem.field), problem.code, "%s", problem.reason)
+			}
 			c.warn(src.at(problem.field), problem.code, "%s", problem.reason)
 			continue
 		}
@@ -704,9 +707,11 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 	// routed holds the capabilities that got a route. collapsed holds the
 	// first genai category collision of each capability.
 	routed := map[string]bool{}
+	routedTargets := map[int]bool{}
 	type collision struct{ category, route, existing string }
 	collapsed := map[string]collision{}
 	var collapsedOrder []string
+	var warnedStargateStripPath bool
 	for _, t := range targets {
 		j, tm, provider, providerType := t.index, t.tm, t.provider, t.providerType
 		for _, pair := range pairsByTarget[j] {
@@ -975,6 +980,18 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					continue
 				}
 				routed[capability] = true
+				routedTargets[j] = true
+				if providerType == aimap.KongStargateProvider && spec.RouteLabel == "responses" {
+					if !*g.route.StripPath {
+						g.route.StripPath = new(true)
+						g.route.Tags = append(g.route.Tags, aimap.StargateResponsesRouteTag)
+					}
+					if m.Config.Route.StripPath != nil && !*m.Config.Route.StripPath && !warnedStargateStripPath {
+						c.warn(src.at("config.route.strip_path"), ConfigFieldOverridden,
+							"Stargate Responses requires strip_path: true on route %q", g.route.Name)
+						warnedStargateStripPath = true
+					}
+				}
 				if lifecycle && !slices.Contains(pg.lifecycleProviders, provider.Name) {
 					// Every target on a lifecycle route sits in the one
 					// "<default>" pool, so the balancer picks between them
@@ -1066,6 +1083,13 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				"serves genai_category %q; a single ai-proxy-advanced cannot serve multiple genai "+
 				"categories, skipping this capability",
 			m.Name, capability, col.category, col.route, col.existing)
+	}
+
+	for _, target := range targets {
+		if target.providerType == aimap.KongStargateProvider && !routedTargets[target.index] {
+			return c.fail(src.at(fmt.Sprintf("targets[%d]", target.index)), ConfigFieldInvalid,
+				"model %q has no usable endpoint for Stargate target %q", m.Name, target.tm.Name)
+		}
 	}
 
 	st.tokenVaults[m] = tokenVault
@@ -1607,9 +1631,18 @@ func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) 
 
 // targetProblem tells why checkTarget leaves out a target.
 type targetProblem struct {
-	field  string
-	code   ConversionIssueCode
-	reason string
+	blocking bool
+	field    string
+	code     ConversionIssueCode
+	reason   string
+}
+
+// omitted names what the converter leaves out for a target problem.
+func omitted(blocking bool) string {
+	if blocking {
+		return "; the model is omitted"
+	}
+	return "; the target is omitted"
 }
 
 // checkTarget resolves the provider of target j of m. It returns a problem when
@@ -1617,19 +1650,22 @@ type targetProblem struct {
 func (c *Converter) checkTarget(m *aigw.Model, j int) (*aigw.Provider, string, *targetProblem) {
 	tm := &m.TargetModels[j]
 	provider := c.providers[tm.Provider]
+	stargateTarget := tm.Config.Type == aimap.KongStargateProvider
 	if tm.Provider == "" {
 		return nil, "", &targetProblem{
-			field:  fmt.Sprintf("targets[%d].provider", j),
-			code:   MissingRequiredConfigField,
-			reason: fmt.Sprintf("model %q target %q has no provider; the target is omitted", m.Name, tm.Name),
+			blocking: stargateTarget,
+			field:    fmt.Sprintf("targets[%d].provider", j),
+			code:     MissingRequiredConfigField,
+			reason:   fmt.Sprintf("model %q target %q has no provider", m.Name, tm.Name) + omitted(stargateTarget),
 		}
 	}
 	if provider == nil {
 		return nil, "", &targetProblem{
-			field: fmt.Sprintf("targets[%d].provider", j),
-			code:  UndefinedReference,
-			reason: fmt.Sprintf("model %q target %q references unknown provider %q; the target is omitted",
-				m.Name, tm.Name, tm.Provider),
+			blocking: stargateTarget,
+			field:    fmt.Sprintf("targets[%d].provider", j),
+			code:     UndefinedReference,
+			reason: fmt.Sprintf("model %q target %q references unknown provider %q",
+				m.Name, tm.Name, tm.Provider) + omitted(stargateTarget),
 		}
 	}
 	providerType := tm.Config.Type
@@ -1648,11 +1684,28 @@ func (c *Converter) checkTarget(m *aigw.Model, j int) (*aigw.Provider, string, *
 		if tm.Config.Type == "" {
 			field = fmt.Sprintf("targets[%d].provider", j)
 		}
+		blocking := providerType == aimap.KongStargateProvider || provider.Type == aimap.KongStargateProvider
 		return nil, "", &targetProblem{
-			field: field,
-			code:  UnsupportedInMinRuntimeVersion,
-			reason: unsupportedReason(f, "provider type "+providerType, c.minRuntimeVersion) +
-				"; the target is omitted",
+			blocking: blocking,
+			field:    field,
+			code:     UnsupportedInMinRuntimeVersion,
+			reason:   unsupportedReason(f, "provider type "+providerType, c.minRuntimeVersion) + omitted(blocking),
+		}
+	}
+	if providerType == aimap.KongStargateProvider || provider.Type == aimap.KongStargateProvider {
+		if isPassthrough(m) {
+			return nil, "", &targetProblem{
+				blocking: true, field: "formats", code: ConfigFieldInvalid,
+				reason: "Stargate requires an OpenAI or Anthropic format",
+			}
+		}
+		if field, reason := kongStargateTargetProblem(provider, tm, providerType); field != "" {
+			return nil, "", &targetProblem{
+				blocking: true,
+				field:    fmt.Sprintf("targets[%d].%s", j, field),
+				code:     ConfigFieldInvalid,
+				reason:   reason,
+			}
 		}
 	}
 	// Databricks has no fixed host: the plugin builds it from
@@ -1961,7 +2014,9 @@ func (c *Converter) buildTarget(
 		"route_type": routeType,
 		"model":      model,
 	}
-	if auth := resolveAuth(provider, cmp.Or(clientAuthOverride(provider), tm.AllowAuthOverride)); auth != nil {
+	if auth := resolveAuth(
+		provider, cmp.Or(clientAuthOverride(provider), tm.AllowAuthOverride),
+	); auth != nil && providerType != aimap.KongStargateProvider {
 		if providerType == "bedrock" {
 			fillBedrockOverrideHeader(auth)
 		}

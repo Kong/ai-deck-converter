@@ -238,7 +238,7 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 			modelMap := getMap(target, "model")
 			alias := getStr(modelMap, "model_alias")
 			routeType := getStr(target, "route_type")
-			providerType := getStr(modelMap, "provider")
+			providerType := aimap.GatewayProvider(getStr(modelMap, "provider"))
 			section := aimap.SectionFor(llmFormat, providerType)
 
 			var capability string
@@ -306,6 +306,14 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 				Config:       aigw.TargetModelConfig{Type: providerType},
 			}
 			d := defoldTarget(target, providerType)
+			if providerType == aimap.KongStargateProvider {
+				if (aigw.ProviderConfig{Auth: d.auth}).HasAuth() || (d.allowOverride != nil && *d.allowOverride) {
+					if err := r.warn("route %q: Stargate uses managed authentication. Upstream auth is omitted", rt.Name); err != nil {
+						return err
+					}
+				}
+				d.auth, d.allowOverride = aigw.ProviderAuth{}, nil
+			}
 			tm.AllowAuthOverride = d.allowOverride
 			dropEndpointUpstreamURL(&d, section, spec)
 			tm.Config.Options = d.options
