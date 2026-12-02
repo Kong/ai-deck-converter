@@ -74,6 +74,7 @@ var allFeatures = []Feature{
 	FeatureFireworks,
 	FeatureSessionAffinity,
 	FeatureIntelligentBalancer,
+	FeatureHTTPAgentUpstreamAuth,
 	FeatureMeta,
 }
 

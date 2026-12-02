@@ -7,8 +7,8 @@ import (
 )
 
 // convertAgents translates AI Gateway agents into a Gateway Service + Route.
-// "a2a" agents additionally get an ai-a2a-proxy plugin; "http" agents are plain
-// proxies.
+// "a2a" agents additionally get an ai-a2a-proxy plugin. "http" agents are plain
+// proxies, unless they set upstream auth.
 func (c *Converter) convertAgents() {
 	for i := range c.src.Agents {
 		a := &c.src.Agents[i]
@@ -62,7 +62,13 @@ func (c *Converter) convertAgent(src ConversionIssueSource, a *aigw.Agent) error
 		)
 		route.Plugins = append(route.Plugins, plugin)
 	case "http":
-		// plain HTTP proxy: Service + Route only
+		plugin, err := c.httpAgentAuthPlugin(src, a)
+		if err != nil {
+			return err
+		}
+		if plugin != nil {
+			route.Plugins = append(route.Plugins, *plugin)
+		}
 	default:
 		c.warn(src.at("type"), ConfigFieldOverridden,
 			"agent %q has unknown type %q; treating as plain http proxy", a.Name, a.Type)
@@ -119,6 +125,39 @@ func (c *Converter) a2aPlugin(src ConversionIssueSource, a *aigw.Agent) (kong.Pl
 		cfg["auth"] = auth
 	}
 	return kong.Plugin{Name: "ai-a2a-proxy", Config: cfg}, nil
+}
+
+// httpAgentAuthPlugin makes the plugin that signs the upstream request of an
+// http agent. It returns nil when the agent has no upstream auth or when the
+// output stays as before.
+func (c *Converter) httpAgentAuthPlugin(src ConversionIssueSource, a *aigw.Agent) (*kong.Plugin, error) {
+	u := a.Config.Upstream
+	if u == nil || u.Auth == nil {
+		return nil, nil
+	}
+	field := src.at("config.upstream.auth")
+	if u.Auth.Type != aimap.UpstreamAuthTypeAWS {
+		c.warn(field, ConfigFieldOverridden,
+			"agent %q is type http. Upstream auth type %q is not supported, so Kong sends the request unsigned.",
+			a.Name, u.Auth.Type)
+		return nil, nil
+	}
+	if !c.supports(aimap.FeatureHTTPAgentUpstreamAuth) {
+		c.reportUnsupported(field, Warning, aimap.FeatureHTTPAgentUpstreamAuth, "config.upstream.auth of an http agent")
+		return nil, nil
+	}
+	auth, err := c.upstreamAuthBlock(src, u)
+	if err != nil {
+		return nil, err
+	}
+	return &kong.Plugin{
+		Name:   "ai-a2a-proxy",
+		Config: map[string]any{"auth": auth},
+		Tags:   []string{aimap.HTTPAgentAuthTag},
+		Source: source("agent", a.Name, "config",
+			kong.FieldMapping{GeneratedPrefix: "config.auth", SourcePrefix: "config.upstream.auth"},
+		),
+	}, nil
 }
 
 // withLoggingDefaults returns a copy of l with statistics/payloads defaulted

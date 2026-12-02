@@ -1,0 +1,18 @@
+_format_version: "3.0"
+services:
+  - name: agentcore-http
+    url: https://bedrock-agentcore.us-east-1.amazonaws.com/runtimes/arn/invocations/
+    routes:
+      - name: agentcore-http-route
+        paths:
+          - /agents/agentcore
+        methods:
+          - POST
+  - name: plain-http
+    url: https://plain.internal:8443
+    routes:
+      - name: plain-http-route
+        paths:
+          - /agents/plain
+        methods:
+          - POST

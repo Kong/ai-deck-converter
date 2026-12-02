@@ -1,0 +1,19 @@
+agents:
+  # http agent with AWS SigV4 upstream auth (e.g. an AgentCore runtime).
+  - type: http
+    display_name: AgentCore HTTP
+    name: agentcore-http
+    config:
+      url: https://bedrock-agentcore.us-east-1.amazonaws.com/runtimes/arn/invocations/
+      route: {name: agentcore-http-route, paths: [/agents/agentcore], methods: [POST]}
+      upstream:
+        auth:
+          type: aws
+          region: us-east-1
+  # http agent without upstream auth. The output has no plugin.
+  - type: http
+    display_name: Plain HTTP
+    name: plain-http
+    config:
+      url: https://plain.internal:8443
+      route: {name: plain-http-route, paths: [/agents/plain], methods: [POST]}
