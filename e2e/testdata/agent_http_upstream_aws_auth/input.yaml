@@ -1,0 +1,23 @@
+# An http agent with AWS upstream auth gets an ai-a2a-proxy plugin that applies
+# the auth. An http agent without upstream auth stays a plain proxy.
+agents:
+  - name: signed
+    type: http
+    display_name: Signed
+    config:
+      url: http://host.docker.internal:1/runtimes/signed/invocations
+      route:
+        paths: [/agents/signed]
+        methods: [POST]
+      upstream:
+        auth:
+          type: aws
+          region: us-east-1
+  - name: plain
+    type: http
+    display_name: Plain
+    config:
+      url: http://host.docker.internal:1/runtimes/plain/invocations
+      route:
+        paths: [/agents/plain]
+        methods: [POST]

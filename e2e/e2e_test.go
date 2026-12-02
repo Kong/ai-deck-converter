@@ -74,6 +74,7 @@ func TestE2E(t *testing.T) {
 		{"token_vault_callback_oidc_enrollment", func(t *testing.T) { testTokenVaultCallbackOIDCEnrollment(t, license) }},
 		{"token_vault_manager_session_enrollment", func(t *testing.T) { testTokenVaultManagerSessionEnrollment(t, license) }},
 		{"agent_targets_failover", func(t *testing.T) { testAgentTargetsFailover(t, license) }},
+		{"agent_http_upstream_aws_auth", func(t *testing.T) { testAgentHTTPUpstreamAWSAuth(t, license) }},
 		{"session_affinity_sticks_to_target", func(t *testing.T) { testSessionAffinitySticksToTarget(t, license) }},
 		{"session_affinity_redis_config", func(t *testing.T) { testSessionAffinityRedisConfig(t, license) }},
 		{"intelligent_balancer_routes_by_tradeoff", func(t *testing.T) { testIntelligentBalancerRoutesByTradeoff(t, license) }},
