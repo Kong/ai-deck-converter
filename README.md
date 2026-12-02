@@ -139,7 +139,7 @@ nested under their consumer.
 models:          [ ... ] # -> routes (per capability/format) + ai-proxy-advanced + ai-models
 model_providers: [ ... ] # folded into ai-proxy-advanced targets (not standalone)
 mcp_servers:     [ ... ] # -> Service + Route + ai-mcp-proxy
-agents:          [ ... ] # -> Service + Route (+ ai-a2a-proxy when type: a2a)
+agents:          [ ... ] # -> Service + Route (+ ai-a2a-proxy for type: a2a, or for type: http with upstream auth)
 policies:        [ ... ] # -> Kong plugins (global, or scoped per reference)
 auth_strategies: [ ... ] # -> key-auth / openid-connect plugins on guarded routes
 consumers:       [ ... ] # -> consumers (+ nested keyauth_credentials, groups)
@@ -235,7 +235,8 @@ How Kong entities come back:
 - **Providers are synthesized** from each target's auth/options (deduped by
   fingerprint) since Kong has no standalone provider entity. Names derive from
   the vault prefix in the credential (`openai-env`) or a per-type counter.
-- **ai-mcp-proxy → MCP Servers**, **ai-a2a-proxy → a2a Agents**, plain
+- **ai-mcp-proxy → MCP Servers**, **ai-a2a-proxy → a2a Agents** (tagged
+  `aigw:http-agent-upstream-auth` → http Agents with upstream auth), plain
   services with routes → **http Agents**. On an MCP route, an `ai-mcp-oauth2`
   plugin → `access.metadata` + a synthesized openid-connect auth strategy (the
   `.well-known` path is stripped back off the route). An `openid-connect`

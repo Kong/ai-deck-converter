@@ -137,7 +137,7 @@ func (c *Converter) httpAgentAuthPlugin(src ConversionIssueSource, a *aigw.Agent
 	}
 	field := src.at("config.upstream.auth")
 	if u.Auth.Type != aimap.UpstreamAuthTypeAWS {
-		c.warn(field, ConfigFieldOverridden,
+		c.warn(field, ConfigFieldIgnored,
 			"agent %q is type http. Upstream auth type %q is not supported, so Kong sends the request unsigned.",
 			a.Name, u.Auth.Type)
 		return nil, nil

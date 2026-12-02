@@ -9,8 +9,9 @@ import (
 )
 
 // revertAgent lifts a non-AI service route back into an AI Gateway agent: an
-// ai-a2a-proxy plugin marks an "a2a" agent, anything else is a plain "http"
-// agent (the same shape the forward converter emits for http agents).
+// ai-a2a-proxy plugin marks an "a2a" agent. The same plugin with the
+// aimap.HTTPAgentAuthTag tag marks an "http" agent with upstream auth. Any
+// other route is a plain "http" agent.
 func (r *Reverter) revertAgent(svc *kong.Service, rt *kong.Route, name string,
 	plugins, svcPlugins []kong.Plugin,
 ) error {
