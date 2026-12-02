@@ -1,0 +1,27 @@
+_format_version: "3.0"
+services:
+  - name: agentcore-http
+    url: https://bedrock-agentcore.us-east-1.amazonaws.com/runtimes/arn/invocations/
+    routes:
+      - name: agentcore-http-route
+        paths:
+          - /agents/agentcore
+        methods:
+          - POST
+        plugins:
+          - name: ai-a2a-proxy
+            config:
+              auth:
+                aws_iam:
+                  aws_region: us-east-1
+                provider: aws_iam
+            tags:
+              - aigw:http-agent-upstream-auth
+  - name: plain-http
+    url: https://plain.internal:8443
+    routes:
+      - name: plain-http-route
+        paths:
+          - /agents/plain
+        methods:
+          - POST

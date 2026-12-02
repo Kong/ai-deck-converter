@@ -76,6 +76,11 @@ const (
 	// the reverse converter.
 	VideoLifecycleRouteTag = "aigw:video-lifecycle"
 
+	// HTTPAgentAuthTag marks the ai-a2a-proxy plugin of an http agent. The
+	// plugin only signs the upstream request. The reverse converter keeps the
+	// agent type http.
+	HTTPAgentAuthTag = "aigw:http-agent-upstream-auth"
+
 	// ResponsesLifecycleRouteTag marks the generated companion route for the
 	// ID-addressed Responses API operations (retrieve, delete, input_items,
 	// cancel and compact). Like the video lifecycle route it is generated

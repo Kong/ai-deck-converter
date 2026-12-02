@@ -2,8 +2,9 @@ package aigw
 
 import "gopkg.in/yaml.v3"
 
-// Agent is an AI Gateway agent. type is "a2a" (gets an ai-a2a-proxy plugin) or
-// "http" (plain proxy Service+Route). Both share the same config shape.
+// Agent is an AI Gateway agent. Type "a2a" gets an ai-a2a-proxy plugin.
+// Type "http" is a plain proxy Service and Route. It gets the plugin only
+// when it sets upstream auth. Both types share the same config shape.
 type Agent struct {
 	// ID is the Konnect entity UUID
 	ID          string            `yaml:"id,omitempty"`

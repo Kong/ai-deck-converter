@@ -119,12 +119,16 @@ const (
 	FeatureSessionAffinity Feature = "session-affinity"
 	// FeatureIntelligentBalancer is the model balancer algorithm intelligent.
 	FeatureIntelligentBalancer Feature = "intelligent-balancer"
+	// FeatureHTTPAgentUpstreamAuth is the signing of an http agent request by
+	// ai-a2a-proxy. Older releases only sign A2A requests.
+	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
 // is the x-min-runtime-version annotations of the Konnect AI Gateway API spec.
 var featureSince = map[Feature]Version{
 	FeatureTargetCostList:                mustVersion("2.1"),
+	FeatureHTTPAgentUpstreamAuth:         mustVersion("2.1"),
 	FeaturePolicyCondition:               mustVersion("2.1"),
 	FeaturePolicyExpressions:             mustVersion("2.3"),
 	FeatureMCPUpstreamProtocolVersion:    mustVersion("2.1"),

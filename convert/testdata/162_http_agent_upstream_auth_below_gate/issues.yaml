@@ -1,0 +1,8 @@
+- code: UNSUPPORTED_IN_MIN_RUNTIME_VERSION
+  reason: config.upstream.auth of an http agent requires minimum runtime version "2.1", but the configured minimum is "2.0"
+  source:
+    kind: agent
+    name: agentcore-http
+    fields:
+      - config.upstream.auth
+  severity: WARNING

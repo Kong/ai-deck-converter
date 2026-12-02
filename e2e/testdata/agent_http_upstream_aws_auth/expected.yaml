@@ -1,0 +1,52 @@
+_format_version: "3.0"
+_transform: false
+services:
+  - id: a575879d-81c3-5ead-8782-05bb1b2f84d0
+    name: signed
+    url: http://host.docker.internal:1/runtimes/signed/invocations
+    host: host.docker.internal
+    port: 1
+    protocol: http
+    path: /runtimes/signed/invocations
+  - id: 04ccf7d7-3ad1-501a-b3f6-358bfabdc1fe
+    name: plain
+    url: http://host.docker.internal:1/runtimes/plain/invocations
+    host: host.docker.internal
+    port: 1
+    protocol: http
+    path: /runtimes/plain/invocations
+routes:
+  - id: 4e09174a-4c95-5119-a1a8-55fc6457283c
+    name: signed-route
+    service:
+      id: a575879d-81c3-5ead-8782-05bb1b2f84d0
+    paths:
+      - /agents/signed
+    methods:
+      - POST
+    protocols:
+      - http
+      - https
+  - id: 84cbea57-4b61-5ca7-98fd-0cda7ccc55f3
+    name: plain-route
+    service:
+      id: 04ccf7d7-3ad1-501a-b3f6-358bfabdc1fe
+    paths:
+      - /agents/plain
+    methods:
+      - POST
+    protocols:
+      - http
+      - https
+plugins:
+  - id: f2a94025-a883-5001-892d-5ff47fbd24ce
+    name: ai-a2a-proxy
+    config:
+      auth:
+        aws_iam:
+          aws_region: us-east-1
+        provider: aws_iam
+    route:
+      id: 4e09174a-4c95-5119-a1a8-55fc6457283c
+    tags:
+      - aigw:http-agent-upstream-auth

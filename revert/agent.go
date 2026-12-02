@@ -4,12 +4,14 @@ import (
 	"fmt"
 
 	"github.com/Kong/ai-deck-converter/internal/aigw"
+	"github.com/Kong/ai-deck-converter/internal/aimap"
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
 // revertAgent lifts a non-AI service route back into an AI Gateway agent: an
-// ai-a2a-proxy plugin marks an "a2a" agent, anything else is a plain "http"
-// agent (the same shape the forward converter emits for http agents).
+// ai-a2a-proxy plugin marks an "a2a" agent. The same plugin with the
+// aimap.HTTPAgentAuthTag tag marks an "http" agent with upstream auth. Any
+// other route is a plain "http" agent.
 func (r *Reverter) revertAgent(svc *kong.Service, rt *kong.Route, name string,
 	plugins, svcPlugins []kong.Plugin,
 ) error {
@@ -31,7 +33,13 @@ func (r *Reverter) revertAgent(svc *kong.Service, rt *kong.Route, name string,
 		return err
 	}
 	a.Config.Certificates, a.Config.CACertificates = certs, caCerts
-	if a2a := findPlugin(plugins, "ai-a2a-proxy"); a2a != nil {
+	if a2a := findPlugin(plugins, "ai-a2a-proxy"); a2a != nil && hasTag(a2a.Tags, aimap.HTTPAgentAuthTag) {
+		upstream, err := r.upstreamFromConfig(getMap(a2a.Config, "auth"), fmt.Sprintf("agent %q", name))
+		if err != nil {
+			return err
+		}
+		a.Config.Upstream = upstream
+	} else if a2a != nil {
 		a.Type = "a2a"
 		a.Config.Logging = loggingFromBlockWithDefaults(getMap(a2a.Config, "logging"), false, true)
 		a.Config.MaxRequestBodySize = getInt(a2a.Config, "max_request_body_size")
