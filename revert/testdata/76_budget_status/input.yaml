@@ -27,7 +27,7 @@ services:
 routes:
   - name: budget-status
     paths:
-      - /budgets
+      - ~/v1/account/budgets/?$
     plugins:
       - name: key-auth
         config:
@@ -39,6 +39,8 @@ routes:
           anonymous: anonymous
           issuer: https://dev-123456.okta.com/oauth2/default
       - name: ai-budget-status
+        config:
+          resource: /v1/account/budgets
 consumers:
   - username: anonymous
     custom_id: anonymous

@@ -13,9 +13,11 @@ services:
 routes:
   - name: budget-status
     paths:
-      - ~/budgets/?$
+      - ~/v1/account/budgets/?$
     plugins:
       - name: ai-budget-status
+        config:
+          resource: /v1/account/budgets
 plugins:
   - name: ai-model-selector
     config:

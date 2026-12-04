@@ -13,13 +13,15 @@ services:
 routes:
   - name: budget-status
     paths:
-      - ~/budgets/?$
+      - ~/v1/account/budgets/?$
     plugins:
       - name: key-auth
         config:
           key_names:
             - x-api-key
       - name: ai-budget-status
+        config:
+          resource: /v1/account/budgets
 plugins:
   - name: ai-model-selector
     config:
