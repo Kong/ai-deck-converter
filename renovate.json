@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "enabled": true,
+  "minimumReleaseAge": "3 days",
+  "extends": [
+    "Kong/public-shared-renovate"
+  ],
+  "packageRules": [
+    {
+      "description": "Ignore pre-release versions until a stable tag exists",
+      "ignoreUnstable": true,
+      "matchPackageNames": [
+        "*"
+      ]
+    }
+  ]
+}
+
