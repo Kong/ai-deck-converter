@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -11,9 +12,8 @@ import (
 )
 
 const (
-	budgetStatusName        = "budget-status"
-	budgetStatusDefaultPath = "/v1/account/budgets"
-	budgetStatusWellKnown   = "/.well-known/budget-status"
+	budgetStatusName      = "budget-status"
+	budgetStatusWellKnown = "/.well-known/budget-status"
 
 	minBudgetStatusTimeout = 100
 	maxBudgetStatusTimeout = 10000
@@ -31,11 +31,6 @@ func (c *Converter) convertBudgetStatus() {
 	}
 	src := issueSource(kindBudgetStatus, budgetStatusName)
 
-	budgetStatusPath := budgetStatusDefaultPath
-	if b.Options.Resource != "" {
-		budgetStatusPath = b.Options.Resource
-	}
-
 	c.convertEntity(src, func() error {
 		if !c.supports(aimap.FeatureBudgetStatus) {
 			// The plugin does not exist below the gate, so the endpoint stays
@@ -45,6 +40,10 @@ func (c *Converter) convertBudgetStatus() {
 		}
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
 			return err
+		}
+		resource := b.Options.Resource
+		if resource == "" {
+			resource = aimap.BudgetStatusDefaultResource
 		}
 		authPlugins, err := c.scopedAuthStrategyPlugins(src, c.budgetStatusAuthStrategies())
 		if err != nil {
@@ -65,10 +64,10 @@ func (c *Converter) convertBudgetStatus() {
 		// The plugin ends the request, so the path matches itself alone.
 		route := kong.Route{
 			Name:  budgetStatusName,
-			Paths: []string{aimap.AnchorPath(budgetStatusPath)},
+			Paths: []string{aimap.AnchorPath(budgetStatusRoutePath(resource))},
 			Plugins: append(authPlugins, kong.Plugin{
 				Name:   aimap.BudgetStatusPlugin,
-				Config: budgetStatusPluginConfig(b.Options, budgetStatusPath),
+				Config: budgetStatusPluginConfig(b.Options, resource),
 			}),
 		}
 		// The data plane redirects the well-known path only when the Route
@@ -97,6 +96,19 @@ func (c *Converter) budgetStatusAuthStrategies() []string {
 		}
 	}
 	return refs
+}
+
+// budgetStatusRoutePath returns the path part of a valid resource. A URL
+// without a path gives "/".
+func budgetStatusRoutePath(resource string) string {
+	if strings.HasPrefix(resource, "/") {
+		return resource
+	}
+	u, err := url.Parse(resource)
+	if err != nil || u.Path == "" {
+		return "/"
+	}
+	return u.Path
 }
 
 func budgetStatusPluginConfig(o aigw.BudgetStatusOptions, resource string) map[string]any {

@@ -14,5 +14,6 @@ type BudgetStatusOptions struct {
 	Timeout *int `yaml:"timeout,omitempty"`
 	// Resource is the address of the endpoint. The data plane sends it in a
 	// Link header and redirects /.well-known/budget-status to it.
+	// Its path is also the Route path. The default is /v1/account/budgets.
 	Resource string `yaml:"resource,omitempty"`
 }

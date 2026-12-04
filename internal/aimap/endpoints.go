@@ -65,6 +65,10 @@ const (
 	// answers on the data plane and calls no upstream.
 	BudgetStatusPlugin = "ai-budget-status"
 
+	// BudgetStatusDefaultResource is the resource and Route path of the
+	// budget status endpoint when the source sets none.
+	BudgetStatusDefaultResource = "/v1/account/budgets"
+
 	DefaultLLMFormat      = "openai"
 	DefaultBasePath       = "/"
 	DefaultMaxBodySize    = 8388608
