@@ -40,5 +40,4 @@ budget_status:
   enabled: true
   options:
     timeout: 1000
-    document: '{"currency":"USD","budgets":[]}'
     resource: /budgets

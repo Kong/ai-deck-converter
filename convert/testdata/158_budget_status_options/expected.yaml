@@ -22,7 +22,6 @@ routes:
             - x-api-key
       - name: ai-budget-status
         config:
-          document: '{"currency":"USD","budgets":[]}'
           resource: /budgets
           timeout: 1000
 plugins:
