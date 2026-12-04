@@ -3,7 +3,6 @@ budget_status:
   options:
     timeout: 1000
     resource: /budgets
-    document: '{"currency":"USD","budgets":[]}'
 models:
   - name: openai-gpt-5-4
     type: model

@@ -149,7 +149,6 @@ func revertBudgetStatus(plugins []kong.Plugin) *aigw.BudgetStatus {
 		Enabled: &enabled,
 		Options: aigw.BudgetStatusOptions{
 			Timeout:  getInt(cfg, "timeout"),
-			Document: getStr(cfg, "document"),
 			Resource: getStr(cfg, "resource"),
 		},
 	}

@@ -11,9 +11,9 @@ import (
 )
 
 const (
-	budgetStatusName      = "budget-status"
-	budgetStatusPath      = "/budgets"
-	budgetStatusWellKnown = "/.well-known/budget-status"
+	budgetStatusName        = "budget-status"
+	budgetStatusDefaultPath = "/v1/account/budgets"
+	budgetStatusWellKnown   = "/.well-known/budget-status"
 
 	minBudgetStatusTimeout = 100
 	maxBudgetStatusTimeout = 10000
@@ -30,6 +30,12 @@ func (c *Converter) convertBudgetStatus() {
 		return
 	}
 	src := issueSource(kindBudgetStatus, budgetStatusName)
+
+	budgetStatusPath := budgetStatusDefaultPath
+	if b.Options.Resource != "" {
+		budgetStatusPath = b.Options.Resource
+	}
+
 	c.convertEntity(src, func() error {
 		if !c.supports(aimap.FeatureBudgetStatus) {
 			// The plugin does not exist below the gate, so the endpoint stays
@@ -62,7 +68,7 @@ func (c *Converter) convertBudgetStatus() {
 			Paths: []string{aimap.AnchorPath(budgetStatusPath)},
 			Plugins: append(authPlugins, kong.Plugin{
 				Name:   aimap.BudgetStatusPlugin,
-				Config: budgetStatusPluginConfig(b.Options),
+				Config: budgetStatusPluginConfig(b.Options, budgetStatusPath),
 			}),
 		}
 		// The data plane redirects the well-known path only when the Route
@@ -93,15 +99,12 @@ func (c *Converter) budgetStatusAuthStrategies() []string {
 	return refs
 }
 
-func budgetStatusPluginConfig(o aigw.BudgetStatusOptions) map[string]any {
-	cfg := map[string]any{}
+func budgetStatusPluginConfig(o aigw.BudgetStatusOptions, resource string) map[string]any {
+	cfg := map[string]any{
+		"resource": resource,
+	}
 	if o.Timeout != nil {
 		cfg["timeout"] = *o.Timeout
-	}
-	setIfNotEmpty(cfg, "document", o.Document)
-	setIfNotEmpty(cfg, "resource", o.Resource)
-	if len(cfg) == 0 {
-		return nil
 	}
 	return cfg
 }
