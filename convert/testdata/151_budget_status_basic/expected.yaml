@@ -13,7 +13,7 @@ services:
 routes:
   - name: budget-status
     paths:
-      - /budgets
+      - ~/budgets/?$
     plugins:
       - name: key-auth
         config:

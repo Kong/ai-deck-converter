@@ -56,9 +56,10 @@ func (c *Converter) convertBudgetStatus() {
 				"no converted model has an auth strategy and no global authentication policy exists. "+
 					"The budget status endpoint answers 401 to every request.")
 		}
+		// The plugin ends the request, so the path matches itself alone.
 		route := kong.Route{
 			Name:  budgetStatusName,
-			Paths: []string{budgetStatusPath},
+			Paths: []string{aimap.AnchorPath(budgetStatusPath)},
 			Plugins: append(authPlugins, kong.Plugin{
 				Name:   aimap.BudgetStatusPlugin,
 				Config: budgetStatusPluginConfig(b.Options),
@@ -67,7 +68,7 @@ func (c *Converter) convertBudgetStatus() {
 		// The data plane redirects the well-known path only when the Route
 		// matches it.
 		if b.Options.Resource != "" {
-			route.Paths = append(route.Paths, budgetStatusWellKnown)
+			route.Paths = append(route.Paths, aimap.AnchorPath(budgetStatusWellKnown))
 		}
 		c.out.Routes = append(c.out.Routes, route)
 		return nil
