@@ -69,6 +69,10 @@ const (
 	// budget status endpoint when the source sets none.
 	BudgetStatusDefaultResource = "/v1/account/budgets"
 
+	// BudgetStatusAnonymousConsumer is the Consumer that the auth plugins of
+	// the budget status Route fall back to. It has no plugins.
+	BudgetStatusAnonymousConsumer = "budget-status-anonymous"
+
 	DefaultLLMFormat      = "openai"
 	DefaultBasePath       = "/"
 	DefaultMaxBodySize    = 8388608

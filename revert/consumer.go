@@ -2,6 +2,7 @@ package revert
 
 import (
 	"github.com/Kong/ai-deck-converter/internal/aigw"
+	"github.com/Kong/ai-deck-converter/internal/aimap"
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
@@ -37,7 +38,7 @@ func (r *Reverter) revertConsumers() error {
 		if name == "" {
 			name = c.CustomID
 		}
-		if isSynthesizedAnonymousConsumer(c) {
+		if isSynthesizedAnonymousConsumer(c) || isBudgetStatusAnonymousConsumer(c) {
 			// Converter-generated auth-strategy infrastructure, not
 			// user-declared state; recreated automatically on the next convert.
 			continue
@@ -74,6 +75,15 @@ func (r *Reverter) revertConsumers() error {
 		r.out.Consumers = append(r.out.Consumers, ac)
 	}
 	return nil
+}
+
+// isBudgetStatusAnonymousConsumer reports whether c is the plain fallback
+// Consumer that convert makes for the budget status Route.
+func isBudgetStatusAnonymousConsumer(c *kong.Consumer) bool {
+	if c.Username != aimap.BudgetStatusAnonymousConsumer && c.CustomID != aimap.BudgetStatusAnonymousConsumer {
+		return false
+	}
+	return len(c.Groups) == 0 && len(c.KeyAuthCredentials) == 0 && len(c.Plugins) == 0
 }
 
 // isSynthesizedAnonymousConsumer reports whether c matches exactly what

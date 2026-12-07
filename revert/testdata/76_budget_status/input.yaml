@@ -31,12 +31,12 @@ routes:
     plugins:
       - name: key-auth
         config:
-          anonymous: anonymous
+          anonymous: budget-status-anonymous
           key_names:
             - x-api-key
       - name: openid-connect
         config:
-          anonymous: anonymous
+          anonymous: budget-status-anonymous
           issuer: https://dev-123456.okta.com/oauth2/default
       - name: ai-budget-status
         config:
@@ -50,6 +50,8 @@ consumers:
         config:
           message: Unauthorized
           status_code: 401
+  - username: budget-status-anonymous
+    custom_id: budget-status-anonymous
 plugins:
   - name: ai-model-selector
     config:

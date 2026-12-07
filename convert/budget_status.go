@@ -49,12 +49,13 @@ func (c *Converter) convertBudgetStatus() {
 		if err != nil {
 			return err
 		}
-		if needsAnonymousFallback(authPlugins) {
-			c.ensureAnonymousConsumer()
-		} else {
-			for i := range authPlugins {
-				authPlugins[i] = withoutAnonymousFallback(authPlugins[i])
-			}
+		// The fallback Consumer has no request-termination plugin.
+		// A request without a credential then reaches the budget status plugin.
+		for i := range authPlugins {
+			authPlugins[i] = withAnonymousFallback(authPlugins[i], aimap.BudgetStatusAnonymousConsumer)
+		}
+		if len(authPlugins) > 0 {
+			c.ensurePlainConsumer(aimap.BudgetStatusAnonymousConsumer)
 		}
 		if len(authPlugins) == 0 && c.globalAuthPolicy() == nil {
 			c.warn(src.at("enabled"), BehaviorMayDiffer,

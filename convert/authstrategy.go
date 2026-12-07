@@ -859,6 +859,16 @@ func hideOIDCAccessToken(cfg map[string]any) {
 	cfg[oidcUpstreamAccessTokenHeader] = nil
 }
 
+// withAnonymousFallback returns a copy of p with config.anonymous set to
+// consumer.
+func withAnonymousFallback(p kong.Plugin, consumer string) kong.Plugin {
+	cfg := make(map[string]any, len(p.Config)+1)
+	maps.Copy(cfg, p.Config)
+	cfg["anonymous"] = consumer
+	p.Config = cfg
+	return p
+}
+
 // withoutAnonymousFallback returns a copy of p without config.anonymous.
 // request-termination does not run on ws and wss routes.
 // An anonymous fallback there lets unauthenticated clients through.
@@ -946,15 +956,20 @@ func (c *Converter) ensureAnonymousConsumer() {
 // because the unauthenticated caller must reach the credential manager. The
 // credential manager rejects the data requests itself.
 func (c *Converter) ensureManagerAnonymousConsumer() {
+	c.ensurePlainConsumer(managerAnonymousConsumerName)
+}
+
+// ensurePlainConsumer appends a Consumer without plugins when no Consumer has
+// the name as username or custom_id.
+func (c *Converter) ensurePlainConsumer(name string) {
 	for i := range c.out.Consumers {
-		if c.out.Consumers[i].Username == managerAnonymousConsumerName ||
-			c.out.Consumers[i].CustomID == managerAnonymousConsumerName {
+		if c.out.Consumers[i].Username == name || c.out.Consumers[i].CustomID == name {
 			return
 		}
 	}
 	c.out.Consumers = append(c.out.Consumers, kong.Consumer{
-		Username: managerAnonymousConsumerName,
-		CustomID: managerAnonymousConsumerName,
+		Username: name,
+		CustomID: name,
 	})
 }
 

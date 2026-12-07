@@ -18,12 +18,16 @@ routes:
     plugins:
       - name: key-auth
         config:
+          anonymous: budget-status-anonymous
           key_names:
             - x-api-key
       - name: ai-budget-status
         config:
           resource: /budgets
           timeout: 1000
+consumers:
+  - username: budget-status-anonymous
+    custom_id: budget-status-anonymous
 plugins:
   - name: ai-model-selector
     config:
