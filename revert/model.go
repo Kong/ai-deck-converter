@@ -1420,6 +1420,8 @@ func balancerFromConfig(cfg map[string]any, vectordb, embeddings, sessionAffinit
 		}
 	}
 	if algo == aimap.IntelligentAlgorithm {
+		// The cost_quality_tradeoff preset sets the margin. The API has no margin field.
+		delete(fields, "margin")
 		if v, ok := fields["cost_quality_tradeoff"]; ok {
 			fields["cost_quality_tradeoff"] = aimap.CostQualityTradeoffFromPlugin(v)
 		}

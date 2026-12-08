@@ -27,6 +27,8 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 	cases := map[string]struct {
 		balancer     string
 		wantTradeoff float64
+		wantStrategy any
+		wantMargin   any
 	}{
 		"default tradeoff is balanced": {
 			balancer:     `{algorithm: intelligent, ` + intelligentClassifier + `}`,
@@ -39,6 +41,29 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 		"number passes through": {
 			balancer:     `{algorithm: intelligent, cost_quality_tradeoff: 0.3, ` + intelligentClassifier + `}`,
 			wantTradeoff: 0.3,
+		},
+		"weighted strategy passes through": {
+			balancer:     `{algorithm: intelligent, strategy: weighted, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0.5,
+			wantStrategy: "weighted",
+		},
+		"margin strategy takes the balanced margin by default": {
+			balancer:     `{algorithm: intelligent, strategy: margin, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0.5,
+			wantStrategy: "margin",
+			wantMargin:   5,
+		},
+		"margin strategy takes the cost margin": {
+			balancer:     `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: cost, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0,
+			wantStrategy: "margin",
+			wantMargin:   15,
+		},
+		"margin strategy takes the quality margin": {
+			balancer:     `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: quality, ` + intelligentClassifier + `}`,
+			wantTradeoff: 1,
+			wantStrategy: "margin",
+			wantMargin:   0,
 		},
 	}
 	for name, tc := range cases {
@@ -53,7 +78,8 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 			require.Equal(t, "intelligent", balancer["algorithm"])
 			require.InDelta(t, tc.wantTradeoff, balancer["cost_quality_tradeoff"], 0)
 			require.NotContains(t, balancer, "version")
-			require.NotContains(t, balancer, "strategy")
+			require.Equal(t, tc.wantStrategy, balancer["strategy"])
+			require.EqualValues(t, tc.wantMargin, balancer["margin"])
 		})
 	}
 }
@@ -67,12 +93,20 @@ func TestIntelligentBalancerIssues(t *testing.T) {
 		wantErr     string
 		wantWarning string
 	}{
-		"non-default strategy warns": {
-			balancer:    `{algorithm: intelligent, strategy: margin, ` + intelligentClassifier + `}`,
-			wantWarning: `the data plane has no intelligent balancer strategy and uses "weighted", not margin`,
+		"version is dropped silently": {
+			balancer: `{algorithm: intelligent, version: v1, ` + intelligentClassifier + `}`,
 		},
-		"default strategy and version are dropped silently": {
-			balancer: `{algorithm: intelligent, strategy: weighted, version: v1, ` + intelligentClassifier + `}`,
+		"unknown strategy": {
+			balancer: `{algorithm: intelligent, strategy: fastest, ` + intelligentClassifier + `}`,
+			wantErr:  "intelligent balancer strategy fastest is not weighted or margin",
+		},
+		"margin is not a model field": {
+			balancer: `{algorithm: intelligent, strategy: margin, margin: 5, ` + intelligentClassifier + `}`,
+			wantErr:  "config.balancer.margin is not a model field",
+		},
+		"margin strategy with a numeric tradeoff": {
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: 0.3, ` + intelligentClassifier + `}`,
+			wantErr:  "the margin strategy needs cost_quality_tradeoff cost, balanced or quality, not 0.3",
 		},
 		"unknown version": {
 			balancer: `{algorithm: intelligent, version: v2, ` + intelligentClassifier + `}`,

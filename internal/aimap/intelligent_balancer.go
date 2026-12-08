@@ -15,13 +15,16 @@ const (
 	DefaultCostQualityTradeoff = "balanced"
 	// DefaultIntelligentVersion is the only intelligent algorithm version.
 	DefaultIntelligentVersion = "v1"
-	// DefaultIntelligentStrategy is the strategy that the data plane uses.
-	DefaultIntelligentStrategy = "weighted"
+	// MarginStrategy is the intelligent strategy that reads margin.
+	MarginStrategy = "margin"
 )
+
+// IntelligentStrategies are the strategy values of the intelligent balancer.
+var IntelligentStrategies = []string{"weighted", MarginStrategy}
 
 // IntelligentAPIOnlyKeys are intelligent balancer fields that the
 // ai-proxy-advanced schema does not have.
-var IntelligentAPIOnlyKeys = []string{"version", "strategy"}
+var IntelligentAPIOnlyKeys = []string{"version"}
 
 // The ai-proxy-advanced cost_quality_tradeoff reads 0 as the cheapest target
 // and 1 as the highest quality.
@@ -66,6 +69,25 @@ func CostQualityTradeoffFromPlugin(v any) any {
 		}
 	}
 	return v
+}
+
+// presetMargins maps the API cost_quality_tradeoff values to the margin
+// strategy margin, in points of pass rate. The API has no margin field.
+var presetMargins = map[string]float64{
+	"cost":     15,
+	"balanced": 5,
+	"quality":  0,
+}
+
+// PresetMargin returns the margin for an API cost_quality_tradeoff value. It
+// returns false for a number, because a number has no preset.
+func PresetMargin(v any) (float64, bool) {
+	s, ok := v.(string)
+	if !ok {
+		return 0, false
+	}
+	n, known := presetMargins[s]
+	return n, known
 }
 
 // ClassifierToPlugin changes the API classifier to the ai-proxy-advanced form.

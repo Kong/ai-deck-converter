@@ -82,3 +82,27 @@ func TestClassifierAuthDropped(t *testing.T) {
 		"headers": []any{map[string]any{"name": "A"}, map[string]any{"name": "B"}},
 	}}))
 }
+
+func TestPresetMargin(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		in     any
+		want   float64
+		wantOK bool
+	}{
+		"cost":           {in: "cost", want: 15, wantOK: true},
+		"balanced":       {in: "balanced", want: 5, wantOK: true},
+		"quality":        {in: "quality", want: 0, wantOK: true},
+		"number":         {in: 0.5},
+		"unknown string": {in: "fast"},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, ok := PresetMargin(tc.in)
+			require.Equal(t, tc.wantOK, ok)
+			require.InDelta(t, tc.want, got, 0)
+		})
+	}
+}
