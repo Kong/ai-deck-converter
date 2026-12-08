@@ -108,6 +108,7 @@ const (
 	kindModelProvider    = "model_provider"
 	kindMCPServer        = "mcp_server"
 	kindAgent            = "agent"
+	kindRoute            = "route"
 	kindPolicy           = "policy"
 	kindCustomPolicy     = "custom_policy"
 	kindAuthStrategy     = "auth_strategy"

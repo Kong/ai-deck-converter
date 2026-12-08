@@ -165,3 +165,36 @@ func TestParseRejectsIdentityProviders(t *testing.T) {
 		})
 	}
 }
+
+func TestParseRoutesAndRefs(t *testing.T) {
+	doc, err := Parse([]byte(`
+routes:
+  - name: public
+    display_name: Public
+    enabled: false
+    labels: {team: ai}
+    config: {paths: [/ai], hosts: [a.example.com]}
+models:
+  - name: m
+    config: {route: {ref: public, model: {values: [x]}}}
+mcp_servers:
+  - name: s
+    config: {route: {ref: public}}
+agents:
+  - name: a
+    config: {route: {ref: public}}
+`))
+	require.NoError(t, err)
+	require.Len(t, doc.Routes, 1)
+	route := doc.Routes[0]
+	require.Equal(t, "public", route.Name)
+	require.Equal(t, "Public", route.DisplayName)
+	require.NotNil(t, route.Enabled)
+	require.False(t, *route.Enabled)
+	require.Equal(t, Labels{"team": "ai"}, route.Labels)
+	require.Equal(t, []string{"/ai"}, route.Config.Paths)
+	require.Equal(t, "public", doc.Models[0].Config.Route.Ref)
+	require.Equal(t, []string{"x"}, doc.Models[0].Config.Route.Model.Values)
+	require.Equal(t, "public", doc.MCPServers[0].Config.Route.Ref)
+	require.Equal(t, "public", doc.Agents[0].Config.Route.Ref)
+}

@@ -1,0 +1,21 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+routes:
+  - name: public
+    config: {paths: [/ai]}
+models:
+  - name: by-body
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public, model: {body: {body_param: model}}}}
+  - name: by-header
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public, model: {header: {header_param: x-model}}}}

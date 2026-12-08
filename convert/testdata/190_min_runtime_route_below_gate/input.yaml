@@ -1,0 +1,27 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+routes:
+  - name: public
+    config: {paths: [/ai]}
+models:
+  - name: shared
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public}}
+  - name: inline
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/inline]}}
+mcp_servers:
+  - type: passthrough-listener
+    name: m
+    upstream_url: https://m.example.com/mcp
+    config: {route: {ref: public}}
+    tools: []

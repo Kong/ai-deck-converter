@@ -1,0 +1,20 @@
+_format_version: "3.0"
+services:
+  - name: m1
+    url: https://m.example.com/mcp
+    routes:
+      - name: public
+        paths:
+          - /mcp
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []
+        tags:
+          - ai-gateway-route:public

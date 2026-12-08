@@ -1,0 +1,70 @@
+package revert
+
+import (
+	"testing"
+
+	"github.com/Kong/ai-deck-converter/convert"
+	"github.com/Kong/ai-deck-converter/internal/aigw"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
+)
+
+func roundTripSource(t *testing.T, src string) string {
+	t.Helper()
+	result, err := convert.Convert([]byte(src), convert.Options{MinRuntimeVersion: "2.5"})
+	require.NoError(t, err)
+	require.Empty(t, result.Issues)
+	deck, err := result.Output.ToYAML()
+	require.NoError(t, err)
+	out, warnings, err := Revert(deck, Options{})
+	require.NoError(t, err)
+	require.Empty(t, warnings)
+	return string(out)
+}
+
+func TestRevertRouteWithDifferentMatchersKeepsLaterInline(t *testing.T) {
+	src := `_format_version: "3.0"
+services:
+  - name: a
+    url: https://a.example.com
+    routes:
+      - name: shared
+        paths: [/a]
+        tags: ["ai-gateway-route:r", keep]
+  - name: b
+    url: https://b.example.com
+    routes:
+      - name: shared-b
+        paths: [/b]
+        tags: ["ai-gateway-route:r"]
+`
+	out, warnings, err := Revert([]byte(src), Options{})
+	require.NoError(t, err)
+	require.Len(t, warnings, 1)
+	require.Contains(t, warnings[0], `route "r"`)
+
+	var doc aigw.Document
+	require.NoError(t, yaml.Unmarshal(out, &doc))
+	require.Len(t, doc.Routes, 1)
+	require.Equal(t, "r", doc.Routes[0].Name)
+	require.Equal(t, []string{"/a"}, doc.Routes[0].Config.Paths)
+	require.Equal(t, []string{"keep"}, doc.Routes[0].Config.Tags)
+}
+
+func TestRevertRouteNameWithDashKeepsEndpoint(t *testing.T) {
+	src := `
+routes:
+  - name: public-llm
+    config: {paths: [/ai]}
+model_providers: [{name: openai, type: openai}]
+models:
+  - name: m
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public-llm}}
+`
+	out := roundTripSource(t, src)
+	require.Contains(t, out, "ref: public-llm")
+	require.Contains(t, out, "- generate")
+	require.NotContains(t, out, "llm/v1/completions")
+}

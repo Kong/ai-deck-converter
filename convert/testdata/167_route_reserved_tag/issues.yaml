@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_DROPPED
+  reason: route "public" sets a tag with the prefix "ai-gateway-route:". The converter uses this prefix for its own tag.
+  source:
+    kind: route
+    name: public
+    fields:
+      - config.tags
+  severity: WARNING

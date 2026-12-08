@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "public" is used by model "p1" with another format, and a passthrough model cannot share a route with a model of another format
+  source:
+    kind: model
+    name: gpt
+    fields:
+      - config.route.ref
+  severity: ERROR

@@ -1,0 +1,63 @@
+models:
+  - type: model
+    name: gpt-a
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-5
+        provider: openai-1
+        config:
+          type: openai
+    config:
+      route:
+        ref: public
+      logging:
+        payloads: false
+        statistics: true
+      max_request_body_size: 50000000
+  - type: model
+    name: gpt-b
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-5
+        provider: openai-1
+        config:
+          type: openai
+    config:
+      route:
+        ref: public
+      logging:
+        payloads: false
+        statistics: true
+      max_request_body_size: 50000000
+  - type: model
+    name: gpt-c
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-5
+        provider: openai-1
+        config:
+          type: openai
+    config:
+      route:
+        ref: public
+      logging:
+        payloads: false
+        statistics: true
+      max_request_body_size: 50000000
+model_providers:
+  - type: openai
+    name: openai-1
+routes:
+  - name: public
+    config:
+      paths:
+        - /ai

@@ -1,0 +1,14 @@
+routes:
+  - name: public
+    config: {paths: [/mcp]}
+mcp_servers:
+  - type: passthrough-listener
+    name: m1
+    upstream_url: https://m.example.com/mcp
+    config: {route: {ref: public}}
+    tools: []
+  - type: passthrough-listener
+    name: m2
+    upstream_url: https://m.example.com/mcp
+    config: {route: {ref: public}}
+    tools: []

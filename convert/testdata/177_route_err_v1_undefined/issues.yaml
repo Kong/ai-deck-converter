@@ -1,0 +1,8 @@
+- code: UNDEFINED_REFERENCE
+  reason: model "gpt" refers to route "missing", which does not exist
+  source:
+    kind: model
+    name: gpt
+    fields:
+      - config.route.ref
+  severity: ERROR

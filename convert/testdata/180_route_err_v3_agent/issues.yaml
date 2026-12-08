@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "public" is already used by agent "a1"
+  source:
+    kind: agent
+    name: a2
+    fields:
+      - config.route.ref
+  severity: ERROR

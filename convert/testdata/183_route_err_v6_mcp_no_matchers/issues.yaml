@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "bare" has none of hosts, paths, methods, or headers, and an MCP server needs one of them
+  source:
+    kind: mcp_server
+    name: m
+    fields:
+      - config.route.ref
+  severity: ERROR

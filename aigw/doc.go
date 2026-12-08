@@ -21,6 +21,7 @@ type (
 	AuthParam         = internal.AuthParam
 	Policy            = internal.Policy
 	CustomPolicy      = internal.CustomPolicy
+	Route             = internal.Route
 	RouteConfig       = internal.RouteConfig
 	CIDRPort          = internal.CIDRPort
 	Logging           = internal.Logging
