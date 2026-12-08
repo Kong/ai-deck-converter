@@ -87,22 +87,27 @@ func TestPresetMargin(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]struct {
-		in     any
-		want   float64
-		wantOK bool
+		in         any
+		want       float64
+		wantPreset string
+		wantOK     bool
 	}{
-		"cost":           {in: "cost", want: 15, wantOK: true},
-		"balanced":       {in: "balanced", want: 5, wantOK: true},
-		"quality":        {in: "quality", want: 0, wantOK: true},
-		"number":         {in: 0.5},
+		"cost":           {in: "cost", want: 15, wantPreset: "cost", wantOK: true},
+		"balanced":       {in: "balanced", want: 5, wantPreset: "balanced", wantOK: true},
+		"quality":        {in: "quality", want: 0, wantPreset: "quality", wantOK: true},
+		"low number":     {in: 0.1, want: 15, wantPreset: "cost", wantOK: true},
+		"middle number":  {in: 0.5, want: 5, wantPreset: "balanced", wantOK: true},
+		"high number":    {in: 0.9, want: 0, wantPreset: "quality", wantOK: true},
 		"unknown string": {in: "fast"},
+		"out of range":   {in: 2},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			got, ok := PresetMargin(tc.in)
+			got, preset, ok := PresetMargin(tc.in)
 			require.Equal(t, tc.wantOK, ok)
 			require.InDelta(t, tc.want, got, 0)
+			require.Equal(t, tc.wantPreset, preset)
 		})
 	}
 }

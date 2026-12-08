@@ -104,9 +104,9 @@ func TestIntelligentBalancerIssues(t *testing.T) {
 			balancer: `{algorithm: intelligent, strategy: margin, margin: 5, ` + intelligentClassifier + `}`,
 			wantErr:  "config.balancer.margin is not a model field",
 		},
-		"margin strategy with a numeric tradeoff": {
-			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: 0.3, ` + intelligentClassifier + `}`,
-			wantErr:  "the margin strategy needs cost_quality_tradeoff cost, balanced or quality, not 0.3",
+		"margin strategy with a numeric tradeoff warns": {
+			balancer:    `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: 0.1, ` + intelligentClassifier + `}`,
+			wantWarning: "the margin strategy has no margin for cost_quality_tradeoff 0.1. It uses the cost margin, 15.",
 		},
 		"unknown version": {
 			balancer: `{algorithm: intelligent, version: v2, ` + intelligentClassifier + `}`,

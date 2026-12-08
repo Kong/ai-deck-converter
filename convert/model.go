@@ -2064,7 +2064,7 @@ func intelligentBalancerConfig(cfg map[string]any) {
 		tradeoff = aimap.DefaultCostQualityTradeoff
 	}
 	if cfg["strategy"] == aimap.MarginStrategy {
-		if margin, ok := aimap.PresetMargin(tradeoff); ok {
+		if margin, _, ok := aimap.PresetMargin(tradeoff); ok {
 			cfg["margin"] = margin
 		}
 	}
@@ -2108,10 +2108,11 @@ func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.
 		if !ok {
 			tradeoff = aimap.DefaultCostQualityTradeoff
 		}
-		if _, ok := aimap.PresetMargin(tradeoff); !ok {
-			return c.fail(src.at("config.balancer.cost_quality_tradeoff"), ConfigFieldInvalid,
-				"model %q: the margin strategy needs cost_quality_tradeoff cost, balanced or quality, not %v",
-				m.Name, tradeoff)
+		margin, preset, ok := aimap.PresetMargin(tradeoff)
+		if ok && preset != tradeoff {
+			c.warn(src.at("config.balancer.cost_quality_tradeoff"), BehaviorMayDiffer,
+				"model %q: the margin strategy has no margin for cost_quality_tradeoff %v. It uses the %s margin, %v.",
+				m.Name, tradeoff, preset, margin)
 		}
 	}
 	if v, ok := b.Fields["cost_quality_tradeoff"]; ok {

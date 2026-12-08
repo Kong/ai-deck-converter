@@ -79,15 +79,29 @@ var presetMargins = map[string]float64{
 	"quality":  0,
 }
 
-// PresetMargin returns the margin for an API cost_quality_tradeoff value. It
-// returns false for a number, because a number has no preset.
-func PresetMargin(v any) (float64, bool) {
-	s, ok := v.(string)
-	if !ok {
-		return 0, false
+// PresetMargin returns the margin for a cost_quality_tradeoff value and the
+// preset it comes from. A number from 0 to 1 takes the nearest preset.
+// PresetMargin returns false for any other value.
+func PresetMargin(v any) (float64, string, bool) {
+	if s, ok := v.(string); ok {
+		n, known := presetMargins[s]
+		if !known {
+			return 0, "", false
+		}
+		return n, s, true
 	}
-	n, known := presetMargins[s]
-	return n, known
+	n, ok := CostQualityTradeoffToPlugin(v)
+	if !ok {
+		return 0, "", false
+	}
+	preset := "balanced"
+	switch {
+	case n < 0.25:
+		preset = "cost"
+	case n > 0.75:
+		preset = "quality"
+	}
+	return presetMargins[preset], preset, true
 }
 
 // ClassifierToPlugin changes the API classifier to the ai-proxy-advanced form.
