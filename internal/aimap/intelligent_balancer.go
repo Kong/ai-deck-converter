@@ -71,12 +71,26 @@ func CostQualityTradeoffFromPlugin(v any) any {
 	return v
 }
 
+// The margin strategy margins of the presets, in points of pass rate.
+const (
+	marginCost     = 15.0
+	marginBalanced = 5.0
+	marginQuality  = 0.0
+)
+
+// A numeric cost_quality_tradeoff takes the cost preset below costBelow and
+// the quality preset above qualityAbove.
+const (
+	costBelow    = 0.25
+	qualityAbove = 0.75
+)
+
 // presetMargins maps the API cost_quality_tradeoff values to the margin
-// strategy margin, in points of pass rate. The API has no margin field.
+// strategy margin. The API has no margin field.
 var presetMargins = map[string]float64{
-	"cost":     15,
-	"balanced": 5,
-	"quality":  0,
+	"cost":     marginCost,
+	"balanced": marginBalanced,
+	"quality":  marginQuality,
 }
 
 // PresetMargin returns the margin for a cost_quality_tradeoff value and the
@@ -96,9 +110,9 @@ func PresetMargin(v any) (float64, string, bool) {
 	}
 	preset := "balanced"
 	switch {
-	case n < 0.25:
+	case n < costBelow:
 		preset = "cost"
-	case n > 0.75:
+	case n > qualityAbove:
 		preset = "quality"
 	}
 	return presetMargins[preset], preset, true

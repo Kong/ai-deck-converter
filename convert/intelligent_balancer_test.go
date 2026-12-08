@@ -54,13 +54,15 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 			wantMargin:   5,
 		},
 		"margin strategy takes the cost margin": {
-			balancer:     `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: cost, ` + intelligentClassifier + `}`,
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: cost, ` +
+				intelligentClassifier + `}`,
 			wantTradeoff: 0,
 			wantStrategy: "margin",
 			wantMargin:   15,
 		},
 		"margin strategy takes the quality margin": {
-			balancer:     `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: quality, ` + intelligentClassifier + `}`,
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: quality, ` +
+				intelligentClassifier + `}`,
 			wantTradeoff: 1,
 			wantStrategy: "margin",
 			wantMargin:   0,
