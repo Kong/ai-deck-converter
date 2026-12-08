@@ -92,11 +92,11 @@ func TestPresetMargin(t *testing.T) {
 		wantPreset string
 		wantOK     bool
 	}{
-		"cost":           {in: "cost", want: 15, wantPreset: "cost", wantOK: true},
-		"balanced":       {in: "balanced", want: 5, wantPreset: "balanced", wantOK: true},
+		"cost":           {in: "cost", want: 20, wantPreset: "cost", wantOK: true},
+		"balanced":       {in: "balanced", want: 10, wantPreset: "balanced", wantOK: true},
 		"quality":        {in: "quality", want: 0, wantPreset: "quality", wantOK: true},
-		"low number":     {in: 0.1, want: 15, wantPreset: "cost", wantOK: true},
-		"middle number":  {in: 0.5, want: 5, wantPreset: "balanced", wantOK: true},
+		"low number":     {in: 0.1, want: 20, wantPreset: "cost", wantOK: true},
+		"middle number":  {in: 0.5, want: 10, wantPreset: "balanced", wantOK: true},
 		"high number":    {in: 0.9, want: 0, wantPreset: "quality", wantOK: true},
 		"unknown string": {in: "fast"},
 		"out of range":   {in: 2},

@@ -51,14 +51,14 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 			balancer:     `{algorithm: intelligent, strategy: margin, ` + intelligentClassifier + `}`,
 			wantTradeoff: 0.5,
 			wantStrategy: "margin",
-			wantMargin:   5,
+			wantMargin:   10,
 		},
 		"margin strategy takes the cost margin": {
 			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: cost, ` +
 				intelligentClassifier + `}`,
 			wantTradeoff: 0,
 			wantStrategy: "margin",
-			wantMargin:   15,
+			wantMargin:   20,
 		},
 		"margin strategy takes the quality margin": {
 			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: quality, ` +
@@ -108,7 +108,7 @@ func TestIntelligentBalancerIssues(t *testing.T) {
 		},
 		"margin strategy with a numeric tradeoff warns": {
 			balancer:    `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: 0.1, ` + intelligentClassifier + `}`,
-			wantWarning: "the margin strategy has no margin for cost_quality_tradeoff 0.1. It uses the cost margin, 15.",
+			wantWarning: "the margin strategy has no margin for cost_quality_tradeoff 0.1. It uses the cost margin, 20.",
 		},
 		"unknown version": {
 			balancer: `{algorithm: intelligent, version: v2, ` + intelligentClassifier + `}`,

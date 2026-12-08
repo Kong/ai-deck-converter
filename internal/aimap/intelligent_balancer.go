@@ -73,8 +73,8 @@ func CostQualityTradeoffFromPlugin(v any) any {
 
 // The margin strategy margins of the presets, in points of pass rate.
 const (
-	marginCost     = 15.0
-	marginBalanced = 5.0
+	marginCost     = 20.0
+	marginBalanced = 10.0
 	marginQuality  = 0.0
 )
 
