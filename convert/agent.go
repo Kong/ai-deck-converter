@@ -36,6 +36,9 @@ func (c *Converter) convertAgent(src ConversionIssueSource, a *aigw.Agent) error
 	}
 	route := buildRoute(a.Config.Route, a.Name)
 	route.Source = source("agent", a.Name, "config.route")
+	if err := c.useRoute(src, kindAgent, a.Name, &route); err != nil {
+		return err
+	}
 
 	guard, err := c.scopedPlugins(src, a.Policies, a.Access.ACLs)
 	if err != nil {

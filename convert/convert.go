@@ -104,6 +104,10 @@ type Converter struct {
 	tvOIDCSilent   bool
 	consumerGroups map[string]*aigw.ConsumerGroup
 	datastores     map[string]*aigw.Datastore
+	routes         map[string]*aigw.Route
+	// entityRoutes holds the Route name of each entity with a ref. The key
+	// is entityRouteKey.
+	entityRoutes map[string]string
 
 	issues []ConversionIssue
 
@@ -127,6 +131,8 @@ func newConverter(doc *aigw.Document, opts Options) *Converter {
 		tvOIDCWarned:      map[string]bool{},
 		consumerGroups:    map[string]*aigw.ConsumerGroup{},
 		datastores:        map[string]*aigw.Datastore{},
+		routes:            map[string]*aigw.Route{},
+		entityRoutes:      map[string]string{},
 	}
 }
 
@@ -142,6 +148,7 @@ func (c *Converter) result() *ConversionResult {
 
 func (c *Converter) run() {
 	c.buildRegistries()
+	c.resolveRoutes()
 	c.convertGlobalPolicies()
 	c.convertCustomPolicies()
 	c.convertVaults()

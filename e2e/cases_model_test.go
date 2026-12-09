@@ -559,3 +559,30 @@ func requireRoutesLoaded(t *testing.T, gateway *Gateway, names ...string) int {
 	}
 	return len(routes.Data)
 }
+
+// testRouteModels proves that two models on one Route each get
+// requests by their model name. The converter lowers the Route to one Kong
+// route with one ai-model-selector.
+func testRouteModels(t *testing.T, license string) {
+	mock := startMockUpstream(t)
+	configPath := convertCase(t, "route_models", "2.5", patchMockUpstream(mock.Port, mockAuthHeaderValue))
+
+	gateway := startGateway(t, GatewayOptions{
+		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:aigw-master"),
+		Config: configPath,
+		Env:    []string{licenseEnv(license)},
+	})
+	gateway.waitReady()
+
+	for _, model := range []string{"shared-one", "shared-two"} {
+		t.Run("model="+model, func(t *testing.T) {
+			resp := httpPost(t, gateway.ProxyURL()+"/ai-shared/chat/completions",
+				map[string]string{"Content-Type": "application/json"},
+				fmt.Sprintf(`{"model": %q, "messages": [{"role": "user", "content": "hi"}]}`, model))
+			requireStatus(t, resp, 200, fmt.Sprintf("model %q", model))
+			if !strings.Contains(resp.Body, "hello from the mock upstream") {
+				t.Fatalf("model %q: response did not come from the mock upstream:\n%s", model, resp.Body)
+			}
+		})
+	}
+}

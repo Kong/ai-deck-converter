@@ -1,0 +1,41 @@
+routes:
+  - name: shared-ai
+    config:
+      paths: [ /ai-shared ]
+models:
+  - name: shared-one
+    type: model
+    capabilities: [ generate ]
+    formats:
+      - type: openai
+    config:
+      route:
+        ref: shared-ai
+    targets:
+      - name: gpt-5.2
+        provider: openai-prod
+        config:
+          type: openai
+  - name: shared-two
+    type: model
+    capabilities: [ generate ]
+    formats:
+      - type: openai
+    config:
+      route:
+        ref: shared-ai
+    targets:
+      - name: gpt-5.2
+        provider: openai-prod
+        config:
+          type: openai
+model_providers:
+  - name: openai-prod
+    type: openai
+    display_name: OpenAI Prod
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: "{vault://ai/openai-token}"

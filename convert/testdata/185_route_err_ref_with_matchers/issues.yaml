@@ -1,0 +1,16 @@
+- code: CONFIG_FIELD_INVALID
+  reason: model "gpt" sets config.route.ref and also sets fields of the route. Set the fields on route "public".
+  source:
+    kind: model
+    name: gpt
+    fields:
+      - config.route
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: model "named" sets config.route.ref and also sets fields of the route. Set the fields on route "public".
+  source:
+    kind: model
+    name: named
+    fields:
+      - config.route
+  severity: ERROR

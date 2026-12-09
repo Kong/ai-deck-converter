@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: 'mcp_server "m": route "public-llm-openai-chat" makes a Kong route with the name "public-llm-openai-chat", but the Kong route of route "public-llm" has this name'
+  source:
+    kind: mcp_server
+    name: m
+    fields:
+      - config.route.ref
+  severity: ERROR

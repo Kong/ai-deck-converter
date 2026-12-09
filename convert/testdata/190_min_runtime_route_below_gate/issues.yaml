@@ -1,0 +1,18 @@
+- code: UNSUPPORTED_IN_MIN_RUNTIME_VERSION
+  reason: name requires minimum runtime version "2.5", but the configured minimum is "2.4"
+  source:
+    kind: route
+    name: public
+  severity: ERROR
+- code: UNSUPPORTED_IN_MIN_RUNTIME_VERSION
+  reason: config.route.ref requires minimum runtime version "2.5", but the configured minimum is "2.4"
+  source:
+    kind: model
+    name: shared
+  severity: ERROR
+- code: UNSUPPORTED_IN_MIN_RUNTIME_VERSION
+  reason: config.route.ref requires minimum runtime version "2.5", but the configured minimum is "2.4"
+  source:
+    kind: mcp_server
+    name: m
+  severity: ERROR

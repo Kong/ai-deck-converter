@@ -24,6 +24,7 @@ func (c *Converter) buildRegistries() {
 		d := &c.src.Datastores[i]
 		c.datastores[d.Name] = d
 	}
+	c.rebuildRoutes()
 	c.resolveAuthStrategyRedis()
 }
 

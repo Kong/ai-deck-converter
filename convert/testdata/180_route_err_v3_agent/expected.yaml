@@ -1,0 +1,10 @@
+_format_version: "3.0"
+services:
+  - name: a1
+    url: https://a.internal/api
+    routes:
+      - name: public
+        paths:
+          - /agent
+        tags:
+          - ai-gateway-route:public

@@ -37,6 +37,7 @@ func TestE2E(t *testing.T) {
 		run  func(t *testing.T)
 	}{
 		{"single_model_multiple_aliases", func(t *testing.T) { testSingleModelMultipleAliases(t, license) }},
+		{"route_models", func(t *testing.T) { testRouteModels(t, license) }},
 		{"pre_function_model_ordering", func(t *testing.T) { testPreFunctionModelPolicyRunsAfterModelSelection(t, license) }},
 		{"pre_function_model_ordering_auth", func(t *testing.T) { testPreFunctionModelOrderingKeepsAuthFirst(t, license) }},
 		{"model_scoped_request_termination_auth", func(t *testing.T) { testModelScopedRequestTermination(t, license) }},

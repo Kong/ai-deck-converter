@@ -1,0 +1,16 @@
+routes:
+  - name: public
+    config: {paths: [/ai]}
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+models:
+  - name: pass
+    capabilities: [generate]
+    formats: [{type: passthrough}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public}}
