@@ -19,7 +19,7 @@ const (
 	budgetStatusWellKnownRouteName = budgetStatusName + "-well-known"
 
 	minBudgetStatusTimeout = 100
-	maxBudgetStatusTimeout = 10000
+	maxBudgetStatusTimeout = 60000
 )
 
 // convertBudgetStatus makes the Service and Routes of the budget status
