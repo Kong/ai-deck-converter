@@ -1,8 +1,0 @@
-- code: CONFIG_FIELD_INVALID
-  reason: options.resource "budgets" must be a path that starts with "/"
-  source:
-    kind: budget_status
-    name: budget-status
-    fields:
-      - options.resource
-  severity: ERROR

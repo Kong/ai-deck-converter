@@ -23,8 +23,6 @@ services:
               key_names:
                 - x-api-key
           - name: ai-budget-status
-            config:
-              resource: /v1/account/budgets
 routes:
   - name: budget-status-well-known
     paths:

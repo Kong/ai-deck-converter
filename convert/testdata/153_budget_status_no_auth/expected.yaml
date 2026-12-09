@@ -18,8 +18,6 @@ services:
           - ~/v1/account/budgets/?$
         plugins:
           - name: ai-budget-status
-            config:
-              resource: /v1/account/budgets
 routes:
   - name: budget-status-well-known
     paths:

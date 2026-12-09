@@ -65,10 +65,6 @@ const (
 	// answers on the data plane and calls no upstream.
 	BudgetStatusPlugin = "ai-budget-status"
 
-	// BudgetStatusDefaultResource is the resource and Route path of the
-	// budget status endpoint when the source sets none.
-	BudgetStatusDefaultResource = "/v1/account/budgets"
-
 	// BudgetStatusAnonymousConsumer is the Consumer that the auth plugins of
 	// the budget status Route fall back to. It has no plugins.
 	BudgetStatusAnonymousConsumer = "budget-status-anonymous"

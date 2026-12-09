@@ -15,7 +15,7 @@ services:
     routes:
       - name: budget-status
         paths:
-          - ~/budgets/?$
+          - ~/v1/account/budgets/?$
         plugins:
           - name: key-auth
             config:
@@ -24,7 +24,6 @@ services:
                 - x-api-key
           - name: ai-budget-status
             config:
-              resource: /budgets
               timeout: 1000
 routes:
   - name: budget-status-well-known
@@ -40,7 +39,7 @@ routes:
         config:
           add:
             headers:
-              - Location:/budgets
+              - Location:/v1/account/budgets
 consumers:
   - username: budget-status-anonymous
     custom_id: budget-status-anonymous

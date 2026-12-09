@@ -3,7 +3,6 @@ package convert
 import (
 	"net/http"
 	"slices"
-	"strings"
 
 	"github.com/Kong/ai-deck-converter/internal/aigw"
 	"github.com/Kong/ai-deck-converter/internal/aimap"
@@ -12,6 +11,7 @@ import (
 
 const (
 	budgetStatusName      = "budget-status"
+	budgetStatusPath      = "/v1/account/budgets"
 	budgetStatusWellKnown = "/.well-known/budget-status"
 	// budgetStatusServiceURL is a placeholder. The plugin answers and calls no
 	// upstream.
@@ -42,10 +42,6 @@ func (c *Converter) convertBudgetStatus() {
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
 			return err
 		}
-		resource := b.Options.Resource
-		if resource == "" {
-			resource = aimap.BudgetStatusDefaultResource
-		}
 		authPlugins, err := c.scopedAuthStrategyPlugins(src, c.budgetStatusAuthStrategies())
 		if err != nil {
 			return err
@@ -66,10 +62,10 @@ func (c *Converter) convertBudgetStatus() {
 		// The plugin ends the request, so the path matches itself alone.
 		route := kong.Route{
 			Name:  budgetStatusName,
-			Paths: []string{aimap.AnchorPath(resource)},
+			Paths: []string{aimap.AnchorPath(budgetStatusPath)},
 			Plugins: append(authPlugins, kong.Plugin{
 				Name:   aimap.BudgetStatusPlugin,
-				Config: budgetStatusPluginConfig(b.Options, resource),
+				Config: budgetStatusPluginConfig(b.Options),
 			}),
 		}
 		c.out.Services = append(c.out.Services, kong.Service{
@@ -77,7 +73,7 @@ func (c *Converter) convertBudgetStatus() {
 			URL:    budgetStatusServiceURL,
 			Routes: []kong.Route{route},
 		})
-		c.out.Routes = append(c.out.Routes, budgetStatusWellKnownRoute(resource))
+		c.out.Routes = append(c.out.Routes, budgetStatusWellKnownRoute())
 		return nil
 	})
 }
@@ -100,9 +96,9 @@ func (c *Converter) budgetStatusAuthStrategies() []string {
 	return refs
 }
 
-// budgetStatusWellKnownRoute redirects the well-known path to the resource.
+// budgetStatusWellKnownRoute redirects the well-known path to the endpoint.
 // It has no auth plugins, so every client can find the endpoint.
-func budgetStatusWellKnownRoute(resource string) kong.Route {
+func budgetStatusWellKnownRoute() kong.Route {
 	return kong.Route{
 		Name:    budgetStatusWellKnownRouteName,
 		Paths:   []string{aimap.AnchorPath(budgetStatusWellKnown)},
@@ -115,21 +111,18 @@ func budgetStatusWellKnownRoute(resource string) kong.Route {
 			{
 				Name: "response-transformer",
 				Config: map[string]any{
-					"add": map[string]any{"headers": []any{"Location:" + resource}},
+					"add": map[string]any{"headers": []any{"Location:" + budgetStatusPath}},
 				},
 			},
 		},
 	}
 }
 
-func budgetStatusPluginConfig(o aigw.BudgetStatusOptions, resource string) map[string]any {
-	cfg := map[string]any{
-		"resource": resource,
+func budgetStatusPluginConfig(o aigw.BudgetStatusOptions) map[string]any {
+	if o.Timeout == nil {
+		return nil
 	}
-	if o.Timeout != nil {
-		cfg["timeout"] = *o.Timeout
-	}
-	return cfg
+	return map[string]any{"timeout": *o.Timeout}
 }
 
 // validateBudgetStatusOptions applies the checks of the budget_status plugin
@@ -138,10 +131,6 @@ func (c *Converter) validateBudgetStatusOptions(src ConversionIssueSource, o aig
 	if t := o.Timeout; t != nil && (*t < minBudgetStatusTimeout || *t > maxBudgetStatusTimeout) {
 		return c.fail(src.at("options.timeout"), ConfigFieldInvalid,
 			"options.timeout %d must be between %d and %d", *t, minBudgetStatusTimeout, maxBudgetStatusTimeout)
-	}
-	if r := o.Resource; r != "" && !strings.HasPrefix(r, "/") {
-		return c.fail(src.at("options.resource"), ConfigFieldInvalid,
-			`options.resource %q must be a path that starts with "/"`, r)
 	}
 	return nil
 }
