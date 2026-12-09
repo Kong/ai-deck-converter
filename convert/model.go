@@ -739,10 +739,8 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				if passthrough {
 					keySection = ""
 				}
-				mantlePaths := t.target.Mantle && aimap.MantleMultiPath(format, spec)
 				key := keySection + "|" +
 					spec.RouteLabel +
-					"|" + strconv.FormatBool(mantlePaths) +
 					"|" + identityKey +
 					"|" + routeConfigKey
 				// Without a selector, a route cannot pick one model's plugin.
@@ -767,7 +765,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				if g == nil {
 					var paths []string
 					for _, b := range bases {
-						paths = append(paths, aimap.RoutePaths(b, spec, format, mantlePaths)...)
+						paths = append(paths, aimap.RoutePath(b, spec))
 					}
 					routeName := uniqueModelRouteName(
 						routePrefix(entityRoute)+sec+"-"+spec.RouteLabel, st.usedRouteNames)

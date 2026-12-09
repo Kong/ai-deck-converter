@@ -5,8 +5,7 @@ services:
     routes:
       - name: openai-files
         paths:
-          - /mantle-files/v1/files
-          - /mantle-files/openai/v1/files
+          - /mantle-files/files
         methods:
           - GET
           - POST

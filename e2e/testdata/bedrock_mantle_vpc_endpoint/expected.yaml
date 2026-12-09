@@ -13,8 +13,7 @@ routes:
     service:
       id: 947a4e23-b483-5a65-8165-da9aed24565b
     paths:
-      - /mantle-vpc-openai/v1/chat/completions
-      - /mantle-vpc-openai/openai/v1/chat/completions
+      - /mantle-vpc-openai/chat/completions
     methods:
       - POST
       - OPTIONS
@@ -27,8 +26,7 @@ routes:
     service:
       id: 947a4e23-b483-5a65-8165-da9aed24565b
     paths:
-      - /mantle-vpc-openai/v1/responses
-      - /mantle-vpc-openai/openai/v1/responses
+      - /mantle-vpc-openai/responses
     methods:
       - POST
       - OPTIONS
@@ -71,8 +69,7 @@ routes:
     service:
       id: 947a4e23-b483-5a65-8165-da9aed24565b
     paths:
-      - /mantle-vpc-files/v1/files
-      - /mantle-vpc-files/openai/v1/files
+      - /mantle-vpc-files/files
     methods:
       - GET
       - POST

@@ -765,7 +765,8 @@ func TestBedrockMantleEndpointType(t *testing.T) {
 			1, 0,
 		},
 		// The openai format serves the mantle target. The runtime target
-		// also serves the four bedrock routes.
+		// also serves the four bedrock routes. Both targets share the
+		// /chat/completions route.
 		"mantle with bedrock and openai formats": {
 			`
   - name: m
@@ -774,7 +775,7 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     targets:
       - {name: a, provider: b, config: {type: bedrock, region: us-east-1}}
       - {name: c, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}`,
-			0, 6,
+			0, 5,
 		},
 		// Passthrough forwards the provider's native format, which is bedrock here.
 		"mantle with passthrough format": {

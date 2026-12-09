@@ -5,8 +5,7 @@ services:
     routes:
       - name: openai-chat
         paths:
-          - /mantle/v1/chat/completions
-          - /mantle/openai/v1/chat/completions
+          - /mantle/chat/completions
         methods:
           - POST
           - OPTIONS
