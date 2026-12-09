@@ -98,11 +98,11 @@ func testIntelligentBalancerRoutesByTradeoff(t *testing.T, license string) {
 	// targets.
 	classifier.respond(http.StatusOK, classifierAnswer("debugging"))
 
-	configPath := convertCase(t, "intelligent_balancer_routes_by_tradeoff", "2.5",
+	configPath := convertCase(t, "intelligent_balancer_routes_by_tradeoff", "2.4",
 		patchIntelligentBalancer(classifier.Port, cheap.Port, premium.Port))
 
 	gateway := startGateway(t, GatewayOptions{
-		// TODO: use a published 2.5 image once one exists.
+		// TODO: use a published 2.4 image once one exists.
 		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:aigw-master"),
 		Config: configPath,
 		Env:    []string{licenseEnv(license), "CLASSIFIER_KEY=" + mockClassifierAuthValue},

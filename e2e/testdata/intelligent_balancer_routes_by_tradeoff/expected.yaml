@@ -59,7 +59,7 @@ plugins:
           timeout: 5000
           type: custom
           url: http://host.docker.internal:1
-        cost_quality_tradeoff: 0
+        cost_quality_tradeoff: 0.4
       conversation_state:
         enabled: true
         strategy: local

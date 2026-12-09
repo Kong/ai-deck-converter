@@ -11,7 +11,7 @@ func TestIntelligentBalancerFromConfig(t *testing.T) {
 
 	got := balancerFromConfig(map[string]any{
 		"algorithm":             "intelligent",
-		"cost_quality_tradeoff": 0.0,
+		"cost_quality_tradeoff": 0.4,
 		"classifier": map[string]any{
 			"type": "custom",
 			"auth": map[string]any{"header_name": "Authorization", "header_value": "Bearer k"},

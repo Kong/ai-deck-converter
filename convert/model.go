@@ -2063,6 +2063,11 @@ func intelligentBalancerConfig(cfg map[string]any) {
 	if !ok {
 		tradeoff = aimap.DefaultCostQualityTradeoff
 	}
+	if cfg["strategy"] == aimap.MarginStrategy {
+		if margin, _, ok := aimap.PresetMargin(tradeoff); ok {
+			cfg["margin"] = margin
+		}
+	}
 	if n, ok := aimap.CostQualityTradeoffToPlugin(tradeoff); ok {
 		cfg["cost_quality_tradeoff"] = n
 	}
@@ -2072,8 +2077,8 @@ func intelligentBalancerConfig(cfg map[string]any) {
 }
 
 // checkIntelligentBalancer fails the model when an intelligent balancer field
-// has no ai-proxy-advanced value. A strategy other than the data plane one
-// gives a warning, because the data plane has no strategy field.
+// has no ai-proxy-advanced value. The cost_quality_tradeoff preset sets the
+// margin of the margin strategy.
 func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.Model) error {
 	b := m.Config.Balancer
 	if balancerAlgorithm(b) != aimap.IntelligentAlgorithm {
@@ -2087,10 +2092,28 @@ func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.
 		return c.fail(src.at("config.balancer.version"), ConfigFieldInvalid,
 			"model %q: intelligent balancer version %v is unknown", m.Name, v)
 	}
-	if v, ok := b.Fields["strategy"]; ok && v != aimap.DefaultIntelligentStrategy {
-		c.warn(src.at("config.balancer.strategy"), BehaviorMayDiffer,
-			"model %q: the data plane has no intelligent balancer strategy and uses %q, not %v",
-			m.Name, aimap.DefaultIntelligentStrategy, v)
+	strategy, hasStrategy := b.Fields["strategy"]
+	if hasStrategy && !slices.Contains(aimap.IntelligentStrategies, fmt.Sprint(strategy)) {
+		return c.fail(src.at("config.balancer.strategy"), ConfigFieldInvalid,
+			"model %q: intelligent balancer strategy %v is not %s",
+			m.Name, strategy, strings.Join(aimap.IntelligentStrategies, " or "))
+	}
+	if _, ok := b.Fields["margin"]; ok {
+		return c.fail(src.at("config.balancer.margin"), ConfigFieldInvalid,
+			"model %q: config.balancer.margin is not a model field. The cost_quality_tradeoff preset sets it.",
+			m.Name)
+	}
+	if strategy == aimap.MarginStrategy {
+		tradeoff, ok := b.Fields["cost_quality_tradeoff"]
+		if !ok {
+			tradeoff = aimap.DefaultCostQualityTradeoff
+		}
+		margin, preset, ok := aimap.PresetMargin(tradeoff)
+		if ok && preset != tradeoff {
+			c.warn(src.at("config.balancer.cost_quality_tradeoff"), BehaviorMayDiffer,
+				"model %q: the margin strategy has no margin for cost_quality_tradeoff %v. It uses the %s margin, %v.",
+				m.Name, tradeoff, preset, margin)
+		}
 	}
 	if v, ok := b.Fields["cost_quality_tradeoff"]; ok {
 		if _, known := aimap.CostQualityTradeoffToPlugin(v); !known {

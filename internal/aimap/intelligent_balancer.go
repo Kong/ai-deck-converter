@@ -15,19 +15,30 @@ const (
 	DefaultCostQualityTradeoff = "balanced"
 	// DefaultIntelligentVersion is the only intelligent algorithm version.
 	DefaultIntelligentVersion = "v1"
-	// DefaultIntelligentStrategy is the strategy that the data plane uses.
-	DefaultIntelligentStrategy = "weighted"
+	// MarginStrategy is the intelligent strategy that reads margin.
+	MarginStrategy = "margin"
 )
+
+// IntelligentStrategies are the strategy values of the intelligent balancer.
+var IntelligentStrategies = []string{"weighted", MarginStrategy}
 
 // IntelligentAPIOnlyKeys are intelligent balancer fields that the
 // ai-proxy-advanced schema does not have.
-var IntelligentAPIOnlyKeys = []string{"version", "strategy"}
+var IntelligentAPIOnlyKeys = []string{"version"}
 
 // The ai-proxy-advanced cost_quality_tradeoff reads 0 as the cheapest target
 // and 1 as the highest quality.
 const (
-	tradeoffCost     = 0.0
-	tradeoffBalanced = 0.5
+	tradeoffMin = 0.0
+	tradeoffMax = 1.0
+)
+
+// The plugin numbers of the API values. At 0.5 the best and the cheapest
+// target often tie, so balanced leans toward quality. Cost keeps some weight
+// on quality.
+const (
+	tradeoffCost     = 0.4
+	tradeoffBalanced = 0.7
 	tradeoffQuality  = 1.0
 )
 
@@ -47,7 +58,7 @@ func CostQualityTradeoffToPlugin(v any) (float64, bool) {
 	}
 	n, ok := toFloat(v)
 	// The negated range check also rejects NaN.
-	if !ok || !(n >= tradeoffCost && n <= tradeoffQuality) {
+	if !ok || !(n >= tradeoffMin && n <= tradeoffMax) {
 		return 0, false
 	}
 	return n, true
@@ -66,6 +77,53 @@ func CostQualityTradeoffFromPlugin(v any) any {
 		}
 	}
 	return v
+}
+
+// The margin strategy margins of the presets, in points of pass rate.
+const (
+	marginCost     = 20.0
+	marginBalanced = 10.0
+	marginQuality  = 0.0
+)
+
+// A numeric cost_quality_tradeoff takes the nearest preset. The bounds are
+// the midpoints between the preset numbers.
+const (
+	costBelow    = (tradeoffCost + tradeoffBalanced) / 2
+	qualityAbove = (tradeoffBalanced + tradeoffQuality) / 2
+)
+
+// presetMargins maps the API cost_quality_tradeoff values to the margin
+// strategy margin. The API has no margin field.
+var presetMargins = map[string]float64{
+	"cost":     marginCost,
+	"balanced": marginBalanced,
+	"quality":  marginQuality,
+}
+
+// PresetMargin returns the margin for a cost_quality_tradeoff value and the
+// preset it comes from. A number from 0 to 1 takes the nearest preset.
+// PresetMargin returns false for any other value.
+func PresetMargin(v any) (float64, string, bool) {
+	if s, ok := v.(string); ok {
+		n, known := presetMargins[s]
+		if !known {
+			return 0, "", false
+		}
+		return n, s, true
+	}
+	n, ok := CostQualityTradeoffToPlugin(v)
+	if !ok {
+		return 0, "", false
+	}
+	preset := "balanced"
+	switch {
+	case n < costBelow:
+		preset = "cost"
+	case n > qualityAbove:
+		preset = "quality"
+	}
+	return presetMargins[preset], preset, true
 }
 
 // ClassifierToPlugin changes the API classifier to the ai-proxy-advanced form.

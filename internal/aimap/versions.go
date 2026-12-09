@@ -161,7 +161,7 @@ var featureSince = map[Feature]Version{
 	FeatureSanitizerAllWithCredentials:   mustVersion("2.3"),
 	FeatureClonedPlugins:                 mustVersion("2.1"),
 	FeatureSessionAffinity:               mustVersion("2.4"),
-	FeatureIntelligentBalancer:           mustVersion("2.5"),
+	FeatureIntelligentBalancer:           mustVersion("2.4"),
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 }
