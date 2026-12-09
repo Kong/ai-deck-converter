@@ -6,6 +6,8 @@ services:
       - name: openai-chat
         paths:
           - /mantle/chat/completions
+          - /mantle/v1/chat/completions
+          - /mantle/openai/v1/chat/completions
         methods:
           - POST
           - OPTIONS
@@ -13,6 +15,8 @@ services:
       - name: openai-responses
         paths:
           - /mantle/responses
+          - /mantle/v1/responses
+          - /mantle/openai/v1/responses
         methods:
           - POST
           - OPTIONS
@@ -20,6 +24,8 @@ services:
       - name: openai-responses-lifecycle
         paths:
           - ~/mantle/responses/.+
+          - ~/mantle/v1/responses/.+
+          - ~/mantle/openai/v1/responses/.+
         methods:
           - GET
           - POST
@@ -38,6 +44,8 @@ services:
       - name: openai-files
         paths:
           - /mantle-files/files
+          - /mantle-files/v1/files
+          - /mantle-files/openai/v1/files
         methods:
           - GET
           - POST

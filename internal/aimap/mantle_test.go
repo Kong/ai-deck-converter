@@ -41,3 +41,24 @@ func TestMantleSupports(t *testing.T) {
 		"openai-files", "anthropic-messages",
 	}, served)
 }
+
+func TestRoutePathsMantle(t *testing.T) {
+	chat, _ := EndpointsFor("openai", "generate")
+	agentic, _ := EndpointsFor("openai", "agentic")
+	messages, _ := EndpointsFor("anthropic", "generate")
+	bases := []string{"/a", "/b"}
+
+	require.Equal(t, []string{
+		"/a/chat/completions", "/a/v1/chat/completions", "/a/openai/v1/chat/completions",
+		"/b/chat/completions", "/b/v1/chat/completions", "/b/openai/v1/chat/completions",
+	}, RoutePaths(bases, chat[0], "openai", true))
+	require.Equal(t, []string{"/a/chat/completions", "/b/chat/completions"},
+		RoutePaths(bases, chat[0], "openai", false))
+	require.Equal(t, []string{
+		"~/a/responses/.+", "~/a/v1/responses/.+", "~/a/openai/v1/responses/.+",
+	}, RoutePaths([]string{"/a"}, agentic[1], "openai", true))
+	require.Equal(t, []string{"/a/v1/messages"},
+		RoutePaths([]string{"/a"}, messages[0], "anthropic", true))
+	require.Equal(t, []string{"/a"},
+		RoutePaths([]string{"/a"}, PassthroughEndpoint, "openai", true))
+}

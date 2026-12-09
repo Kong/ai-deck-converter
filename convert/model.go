@@ -46,6 +46,14 @@ type routeGroup struct {
 	selectorShapes map[string][]string
 	// aliasOwners maps each alias on the route to the first model that uses it.
 	aliasOwners map[string]string
+	// mantlePaths is true when a mantle target gives the route the paths of
+	// every aimap.MantlePathPrefixes entry.
+	mantlePaths bool
+	// mantleExtraPaths holds the paths that only the mantle prefixes add.
+	mantleExtraPaths []string
+	// dropped is true when another route of the same models serves every path
+	// of this route.
+	dropped bool
 }
 
 // addSelector folds one model's desired ai-model-selector shape into the
@@ -282,11 +290,15 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 		c.out.Plugins = append(c.out.Plugins, st.guardPlugins...)
 		return true
 	}
+	c.resolveMantlePathCollisions(st)
 
 	service := kong.Service{Name: aimap.GatewayServiceName, URL: aimap.GatewayServiceURL}
 	websocketService := kong.Service{Name: aimap.GatewayWebSocketServiceName, URL: aimap.GatewayWebSocketServiceURL}
 	for _, key := range st.order {
 		g := st.groups[key]
+		if g.dropped {
+			continue
+		}
 		c.modelRouteModels[g.route.Name] = g.models
 		if g.websocket {
 			websocketService.Routes = append(websocketService.Routes, g.route)
@@ -772,7 +784,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					g = &routeGroup{
 						route: buildModelRoute(
 							m.Config.Route, routeName,
-							paths, spec.Methods, websocket),
+							aimap.RoutePaths(bases, spec, format, false), spec.Methods, websocket),
 						websocket:    websocket,
 						proxyByOwner: map[string]*proxyGroup{},
 					}
@@ -789,6 +801,15 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					st.order = append(st.order, key)
 				}
 
+				// The group key leaves out the mantle flag, so a mantle target
+				// that joins a group later still gives it the mantle paths.
+				if t.target.Mantle && !g.mantlePaths && aimap.MantleMultiPath(format, spec) {
+					g.mantlePaths = true
+					g.route.Paths = aimap.RoutePaths(bases, spec, format, true)
+					g.mantleExtraPaths = slices.DeleteFunc(slices.Clone(g.route.Paths), func(p string) bool {
+						return slices.Contains(aimap.RoutePaths(bases, spec, format, false), p)
+					})
+				}
 				for _, selector := range selectorCfgs {
 					g.addSelector(selector)
 				}

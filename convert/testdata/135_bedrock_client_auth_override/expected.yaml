@@ -6,6 +6,8 @@ services:
       - name: openai-chat
         paths:
           - /client/chat/completions
+          - /client/v1/chat/completions
+          - /client/openai/v1/chat/completions
         methods:
           - POST
           - OPTIONS
