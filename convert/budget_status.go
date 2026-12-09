@@ -61,8 +61,9 @@ func (c *Converter) convertBudgetStatus() {
 		}
 		// The plugin ends the request, so the path matches itself alone.
 		route := kong.Route{
-			Name:  budgetStatusName,
-			Paths: []string{aimap.AnchorPath(budgetStatusPath)},
+			Source: source(kindBudgetStatus, budgetStatusName, "enabled"),
+			Name:   budgetStatusName,
+			Paths:  []string{aimap.AnchorPath(budgetStatusPath)},
 			Plugins: append(authPlugins, kong.Plugin{
 				Name:   aimap.BudgetStatusPlugin,
 				Config: budgetStatusPluginConfig(b.Options),
@@ -100,6 +101,7 @@ func (c *Converter) budgetStatusAuthStrategies() []string {
 // It has no auth plugins, so every client can find the endpoint.
 func budgetStatusWellKnownRoute() kong.Route {
 	return kong.Route{
+		Source:  source(kindBudgetStatus, budgetStatusName, "enabled"),
 		Name:    budgetStatusWellKnownRouteName,
 		Paths:   []string{aimap.AnchorPath(budgetStatusWellKnown)},
 		Methods: []string{"GET"},

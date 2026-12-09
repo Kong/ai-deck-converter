@@ -1,0 +1,10 @@
+budget_status:
+  enabled: true
+agents:
+  # The agent route matches the budget status path, so Kong sends each such
+  # request to only one of the two routes.
+  - type: http
+    name: budgets-agent
+    config:
+      url: https://budgets.internal/api
+      route: {paths: ["~/v1/account/budgets/?$"]}
