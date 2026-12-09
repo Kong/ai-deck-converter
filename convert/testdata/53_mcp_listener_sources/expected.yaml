@@ -3,7 +3,7 @@ services:
   - name: team-a
     host: localhost
     routes:
-      - name: team-a-route
+      - name: team-a
         paths:
           - /mcp/team-a
         plugins:
@@ -35,7 +35,7 @@ services:
   - name: team-b
     host: localhost
     routes:
-      - name: team-b-route
+      - name: team-b
         paths:
           - /mcp/team-b
         plugins:
@@ -67,7 +67,7 @@ services:
   - name: aggregate
     host: localhost
     routes:
-      - name: aggregate-route
+      - name: aggregate
         paths:
           - /mcp/aggregate
         plugins:

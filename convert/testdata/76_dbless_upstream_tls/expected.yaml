@@ -25,8 +25,8 @@ services:
       - 7471bf62-0a8e-5d7b-913b-a39d4828ed63
       - 956bb1c1-f792-57fd-b8ec-b7148b4c7d42
 routes:
-  - id: 047b9067-f79b-5b0c-b6b7-b092cb17943f
-    name: vendor-mcp-route
+  - id: e3305f7f-a66a-5c13-8998-882b7207d199
+    name: vendor-mcp
     service:
       id: e103482a-07b8-5fcb-bf84-45e7578aa318
     paths:
@@ -44,7 +44,7 @@ routes:
       - http
       - https
 plugins:
-  - id: 52251e15-f665-5692-80ee-e2db27c91574
+  - id: bb968ba7-afc2-509e-b3bd-448baa3f4bd2
     name: ai-mcp-proxy
     config:
       include_consumer_groups: true
@@ -55,7 +55,7 @@ plugins:
       mode: passthrough-listener
       tools: []
     route:
-      id: 047b9067-f79b-5b0c-b6b7-b092cb17943f
+      id: e3305f7f-a66a-5c13-8998-882b7207d199
   - id: 82967e75-af81-51ce-b5a5-b9e01d66931b
     name: ai-a2a-proxy
     config:

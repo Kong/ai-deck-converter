@@ -34,7 +34,7 @@ func (c *Converter) convertAgent(src ConversionIssueSource, a *aigw.Agent) error
 			return err
 		}
 	}
-	route := buildRoute(a.Config.Route, a.Name)
+	route := buildRoute(a.Config.Route, a.Name+"-route")
 	route.Source = source("agent", a.Name, "config.route")
 	if err := c.useRoute(src, kindAgent, a.Name, &route); err != nil {
 		return err

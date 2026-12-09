@@ -7,7 +7,7 @@ mcp_servers:
       acls: {allow: [], deny: []}
       default_tool_acls: {allow: [premium], deny: []}
     config:
-      route: {name: flights-mcp-route, paths: [/mcp/flights]}
+      route: {paths: [/mcp/flights]}
       max_request_body_size: 8388608
       logging: {statistics: true, audits: true}
       server: {timeout: 10000, forward_client_headers: true}
@@ -43,5 +43,5 @@ mcp_servers:
       acls: {allow: [], deny: []}
     upstream_url: https://vendor-mcp.example.com/mcp
     config:
-      route: {name: vendor-mcp-route, paths: [/mcp/vendor]}
+      route: {paths: [/mcp/vendor]}
     tools: []

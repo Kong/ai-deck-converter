@@ -14,7 +14,7 @@ mcp_servers:
     name: vendor-mcp
     upstream_url: https://vendor-mcp.example.com/mcp
     config:
-      route: {name: vendor-mcp-route, paths: [/mcp/vendor]}
+      route: {paths: [/mcp/vendor]}
       certificates: [upstream-client]
       ca_certificates: [internal-root-ca]
     tools: []

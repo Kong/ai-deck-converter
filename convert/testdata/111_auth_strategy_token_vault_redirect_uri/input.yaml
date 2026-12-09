@@ -37,5 +37,5 @@ mcp_servers:
     access:
       auth_strategies: [okta-ai-se]
     config:
-      route: {name: vaulted-mcp-route, paths: [/mcp/vaulted]}
+      route: {paths: [/mcp/vaulted]}
     tools: []

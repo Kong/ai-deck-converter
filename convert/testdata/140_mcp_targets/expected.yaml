@@ -5,7 +5,7 @@ services:
     protocol: https
     path: /mcp
     routes:
-      - name: vendor-mcp-route
+      - name: vendor-mcp
         paths:
           - /mcp/vendor
         plugins:
@@ -22,7 +22,7 @@ services:
     host: flights-api-upstream
     protocol: http
     routes:
-      - name: flights-api-route
+      - name: flights-api
         paths:
           - /mcp/flights
         plugins:
@@ -55,7 +55,7 @@ services:
     host: upstream-mcp-upstream
     protocol: https
     routes:
-      - name: upstream-mcp-route
+      - name: upstream-mcp
         paths:
           - /mcp/upstream
         plugins:
@@ -83,7 +83,7 @@ services:
     host: bookings-mcp-upstream
     protocol: https
     routes:
-      - name: bookings-mcp-route
+      - name: bookings-mcp
         paths:
           - /mcp/bookings
         plugins:
@@ -103,7 +103,7 @@ services:
   - name: aggregate
     host: localhost
     routes:
-      - name: aggregate-route
+      - name: aggregate
         paths:
           - /mcp/aggregate
         plugins:

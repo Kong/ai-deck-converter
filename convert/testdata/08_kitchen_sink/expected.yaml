@@ -13,7 +13,7 @@ services:
   - name: tools-mcp
     url: https://tools.internal/mcp
     routes:
-      - name: tools-mcp-route
+      - name: tools-mcp
         paths:
           - /mcp/tools
         plugins:

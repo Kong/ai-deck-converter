@@ -3,7 +3,7 @@ services:
   - name: limited-vendor-mcp
     url: https://mcp.internal.kongair.com
     routes:
-      - name: limited-vendor-mcp-route
+      - name: limited-vendor-mcp
         paths:
           - /mcp/vendor
         plugins:
@@ -27,7 +27,7 @@ services:
   - name: limited-flights-mcp
     url: https://flights.internal.kongair.com
     routes:
-      - name: limited-flights-mcp-route
+      - name: limited-flights-mcp
         paths:
           - /mcp/flights
         plugins:

@@ -128,9 +128,11 @@ func intPtr(i int) *int {
 }
 
 // routeConfig lifts a Kong route back into an AI Gateway route config. The
-// route name is omitted when it matches the forward converter's default
-// ("<entity>-route"), so defaulted names do not round-trip as explicit config.
-func routeConfig(rt *kong.Route, entityName string) aigw.RouteConfig {
+// route name is omitted when it matches the forward converter's implicit name,
+// so defaulted names do not round-trip as explicit config. An MCP server
+// treats both "<entity>" and "<entity>-route" as implicit; an agent treats
+// only "<entity>-route" as implicit.
+func routeConfig(rt *kong.Route, entityName string, bareImplicit bool) aigw.RouteConfig {
 	rc := aigw.RouteConfig{
 		Paths:        rt.Paths,
 		Hosts:        rt.Hosts,
@@ -141,7 +143,8 @@ func routeConfig(rt *kong.Route, entityName string) aigw.RouteConfig {
 		PreserveHost: rt.PreserveHost,
 		Tags:         rt.Tags,
 	}
-	if name, _ := aimap.DecodeRoute(rt.Tags); name == "" && rt.Name != entityName+"-route" {
+	implicit := rt.Name == entityName+"-route" || (bareImplicit && rt.Name == entityName)
+	if name, _ := aimap.DecodeRoute(rt.Tags); name == "" && !implicit {
 		rc.Name = rt.Name
 	}
 	return rc

@@ -3,7 +3,7 @@ services:
   - name: claims-mcp
     url: https://vendor.example.com/mcp
     routes:
-      - name: claims-mcp-route
+      - name: claims-mcp
         paths:
           - /mcp/claims
           - /mcp/claims/.well-known/oauth-protected-resource

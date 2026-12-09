@@ -6,12 +6,13 @@ import (
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
-// buildRoute converts an AI Gateway route config into a Kong Route (used by MCP
-// servers and agents, which route from their own config.route).
-func buildRoute(rc aigw.RouteConfig, entityName string) kong.Route {
+// buildRoute converts an AI Gateway route config into a Kong Route. The caller
+// passes the implicit Kong name for an empty config.route.name. The default
+// differs by entity kind.
+func buildRoute(rc aigw.RouteConfig, defaultName string) kong.Route {
 	name := rc.Name
 	if name == "" {
-		name = entityName + "-route"
+		name = defaultName
 	}
 	return kong.Route{
 		Name:                    name,

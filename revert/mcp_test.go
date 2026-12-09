@@ -302,3 +302,69 @@ services:
 		})
 	}
 }
+
+// TestRevertMCPRouteNameImplicit checks which Kong route names revert as an
+// implicit MCP route name. The old and the new defaults come back with no
+// name, so they reconvert to the current default. An explicit name is kept.
+func TestRevertMCPRouteNameImplicit(t *testing.T) {
+	cases := []struct {
+		name      string
+		routeName string
+		wantName  string
+	}{
+		{name: "new default", routeName: "flights-mcp", wantName: ""},
+		{name: "old default", routeName: "flights-mcp-route", wantName: ""},
+		{name: "explicit", routeName: "bookings", wantName: "bookings"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			doc, warnings, err := revertYAML(t, []byte(fmt.Sprintf(`_format_version: "3.0"
+services:
+  - name: flights-mcp
+    url: https://example.test
+    routes:
+      - name: %s
+        paths: [/mcp/flights]
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              mode: conversion-listener
+`, tc.routeName)), Options{})
+			require.NoError(t, err)
+			require.Empty(t, warnings)
+			require.Len(t, doc.MCPServers, 1)
+			require.Equal(t, tc.wantName, doc.MCPServers[0].Config.Route.Name)
+		})
+	}
+}
+
+// TestRevertAgentRouteNameImplicit checks that only the default <agent>-route
+// comes back without a name. An agent route explicitly named <agent> stays
+// explicit.
+func TestRevertAgentRouteNameImplicit(t *testing.T) {
+	cases := []struct {
+		name      string
+		routeName string
+		wantName  string
+	}{
+		{name: "default", routeName: "booking-route", wantName: ""},
+		{name: "explicit bare", routeName: "booking", wantName: "booking"},
+		{name: "explicit custom", routeName: "chat", wantName: "chat"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			doc, warnings, err := revertYAML(t, []byte(fmt.Sprintf(`_format_version: "3.0"
+services:
+  - name: booking
+    url: https://example.test
+    routes:
+      - name: %s
+        paths: [/agents/booking]
+`, tc.routeName)), Options{})
+			require.NoError(t, err)
+			require.Empty(t, warnings)
+			require.Len(t, doc.Agents, 1)
+			require.Equal(t, tc.wantName, doc.Agents[0].Config.Route.Name)
+		})
+	}
+}

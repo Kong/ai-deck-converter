@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -35,10 +36,14 @@ func (c *Converter) convertMCPServers() {
 	// aimap.GatewayServiceName, which an MCP server is free to be called too).
 	var conversionOnlyServices []int
 	exposed := c.exposedSources()
+	seenLower := map[string]string{}
 	for i := range c.src.MCPServers {
 		m := &c.src.MCPServers[i]
 		src := issueSource(kindMCPServer, m.Name)
 		c.convertEntity(src, func() error {
+			if err := c.validateMCPServerName(src, m, seenLower); err != nil {
+				return err
+			}
 			service, err := c.convertMCPServer(src, m, exposed)
 			if err != nil {
 				return err
@@ -52,6 +57,32 @@ func (c *Converter) convertMCPServers() {
 	}
 	c.wireListenerSources()
 	c.pruneUnexposedSources(conversionOnlyServices, exposed)
+}
+
+// mcpNamePattern is the Kong service and route schema. A name outside it
+// produces a route the data plane rejects.
+var mcpNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
+
+// validateMCPServerName rejects a name the Kong schemas cannot hold. A name
+// that differs only by ASCII case from an earlier server is rejected as well.
+func (c *Converter) validateMCPServerName(
+	src ConversionIssueSource, m *aigw.MCPServer, seenLower map[string]string,
+) error {
+	if !mcpNamePattern.MatchString(m.Name) {
+		return c.fail(src.at("name"), ConfigFieldInvalid,
+			"MCP server %q has a name outside %q. A name with other characters "+
+				"makes a Kong service or route the data plane rejects.",
+			m.Name, `^[A-Za-z0-9._-]+$`)
+	}
+	lower := strings.ToLower(m.Name)
+	if first, ok := seenLower[lower]; ok {
+		return c.fail(src.at("name"), ConfigFieldInvalid,
+			"MCP server %q differs only by case from MCP server %q. "+
+				"Kong gives both one service and route name, but APE would see two identities.",
+			m.Name, first)
+	}
+	seenLower[lower] = m.Name
+	return nil
 }
 
 func (c *Converter) convertMCPServer(

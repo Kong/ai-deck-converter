@@ -4,7 +4,7 @@ services:
     host: ignored-hash-header-upstream
     protocol: https
     routes:
-      - name: ignored-hash-header-route
+      - name: ignored-hash-header
         paths:
           - /mcp/ignored-hash-header
         plugins:

@@ -3,7 +3,7 @@ services:
   - name: plain-vendor-mcp
     url: https://plain-mcp.internal.kongair.com
     routes:
-      - name: plain-vendor-mcp-route
+      - name: plain-vendor-mcp
         paths:
           - /mcp/plain
         plugins:

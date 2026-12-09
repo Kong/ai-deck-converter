@@ -23,6 +23,85 @@ type routeEntry struct {
 // lint checks the converted output for issues
 func (c *Converter) lint() {
 	c.warnRoutingConflicts()
+	c.warnDuplicateEntityNames()
+}
+
+// namedOwner is a generated Kong service or route name and the entity it
+// belongs to.
+type namedOwner struct {
+	name   string
+	owners []ConversionIssueSource
+}
+
+// warnDuplicateEntityNames reports a Kong service or route whose generated
+// name another output entity already uses. Kong rejects duplicate service and
+// route names, so such output cannot sync.
+func (c *Converter) warnDuplicateEntityNames() {
+	c.warnDuplicateNames("Kong service", c.namedServices())
+	c.warnDuplicateNames("Kong route", c.namedRoutes())
+}
+
+// namedServices lists each output service with the entity that owns it. A
+// synthetic service, such as the shared ai-gateway model service, has no owner.
+func (c *Converter) namedServices() []namedOwner {
+	items := make([]namedOwner, 0, len(c.out.Services))
+	for i := range c.out.Services {
+		s := &c.out.Services[i]
+		item := namedOwner{name: s.Name}
+		if s.Source != nil {
+			item.owners = []ConversionIssueSource{issueSource(s.Source.EntityType, s.Source.EntityName)}
+		}
+		items = append(items, item)
+	}
+	return items
+}
+
+// namedRoutes lists each output route with the entities that own it.
+func (c *Converter) namedRoutes() []namedOwner {
+	var items []namedOwner
+	add := func(route *kong.Route) {
+		items = append(items, namedOwner{name: route.Name, owners: c.routeOwners(route)})
+	}
+	for i := range c.out.Services {
+		for j := range c.out.Services[i].Routes {
+			add(&c.out.Services[i].Routes[j])
+		}
+	}
+	for i := range c.out.Routes {
+		add(&c.out.Routes[i])
+	}
+	return items
+}
+
+// warnDuplicateNames reports each later owner of a name that an earlier item
+// already uses. The report goes only to an owner with a source.
+func (c *Converter) warnDuplicateNames(what string, items []namedOwner) {
+	seen := map[string]bool{}
+	first := map[string]ConversionIssueSource{}
+	for _, item := range items {
+		if !seen[item.name] {
+			seen[item.name] = true
+			if len(item.owners) > 0 {
+				first[item.name] = item.owners[0]
+			}
+			continue
+		}
+		for _, owner := range item.owners {
+			if holder, ok := first[item.name]; ok && owner.sameEntity(holder) {
+				continue
+			}
+			if holder, ok := first[item.name]; ok {
+				c.reportError(owner, ConfigFieldInvalid,
+					"%s name %q is generated for more than one entity; it already belongs to %s %q. "+
+						"Kong accepts one entity of a name.",
+					what, item.name, holder.Kind, holder.Name)
+			} else {
+				c.reportError(owner, ConfigFieldInvalid,
+					"%s name %q is generated for more than one entity. Kong accepts one entity of a name.",
+					what, item.name)
+			}
+		}
+	}
 }
 
 // warnRoutingConflicts warns for each pair of output routes that can match

@@ -1092,3 +1092,108 @@ mcp_servers:
 		})
 	}
 }
+
+// routeOfService returns the first route of the service named name.
+func routeOfService(t *testing.T, doc *kong.Document, name string) kong.Route {
+	t.Helper()
+	for i := range doc.Services {
+		s := &doc.Services[i]
+		if s.Name != name {
+			continue
+		}
+		require.Len(t, s.Routes, 1, "service %q routes", name)
+		return s.Routes[0]
+	}
+	t.Fatalf("service %q not found", name)
+	return kong.Route{}
+}
+
+// TestConvertDefaultRouteNameByKind checks the implicit Kong route name of an
+// MCP server and an agent. The MCP route takes the server name; the agent
+// route keeps the -route suffix.
+func TestConvertDefaultRouteNameByKind(t *testing.T) {
+	out, warnings := convertMCP(t, `
+mcp_servers:
+  - type: conversion-listener
+    name: flights-mcp
+    config:
+      route: {paths: [/mcp/flights]}
+    tools:
+      - {name: search, description: Search flights, method: GET, path: /search}
+agents:
+  - type: http
+    name: booking
+    config:
+      url: https://booking.internal
+      route: {paths: [/agents/booking]}
+`)
+	require.Empty(t, warnings)
+	require.Equal(t, "flights-mcp", routeOfService(t, out, "flights-mcp").Name)
+	require.Equal(t, "booking-route", routeOfService(t, out, "booking").Name)
+}
+
+// TestConvertRejectsMCPNameOutsideSchema checks that a server name with
+// characters outside the Kong service and route schemas is left out with an
+// error.
+func TestConvertRejectsMCPNameOutsideSchema(t *testing.T) {
+	for _, name := range []string{"bad:name", "bad@name", "with space"} {
+		t.Run(name, func(t *testing.T) {
+			result, err := Convert([]byte(`
+mcp_servers:
+  - type: conversion-only
+    name: "`+name+`"
+    config:
+      route: {paths: [/mcp/x]}
+    tools: []
+`), testOptions)
+			require.NoError(t, err)
+			issue := requireIssue(t, result.Issues, Error, ConfigFieldInvalid, kindMCPServer, name, "name")
+			require.Contains(t, issue.Reason, "has a name outside")
+			require.Empty(t, result.Output.Services, "the server makes no output")
+		})
+	}
+}
+
+// TestConvertRejectsMCPServerNamesDifferingByCase checks that two server names
+// that differ only by ASCII case produce one Kong service and are rejected.
+func TestConvertRejectsMCPServerNamesDifferingByCase(t *testing.T) {
+	result, err := Convert([]byte(`
+mcp_servers:
+  - type: listener
+    name: flights-mcp
+    config: {route: {paths: [/mcp/a]}}
+    tools: []
+  - type: listener
+    name: FLIGHTS-mcp
+    config: {route: {paths: [/mcp/b]}}
+    tools: []
+`), testOptions)
+	require.NoError(t, err)
+	issue := requireIssue(t, result.Issues, Error, ConfigFieldInvalid, kindMCPServer, "FLIGHTS-mcp", "name")
+	require.Contains(t, issue.Reason, `differs only by case from MCP server "flights-mcp"`)
+	require.Len(t, result.Output.Services, 1, "only the first server converts")
+}
+
+// TestConvertRejectsMCPServerCollidingWithSharedModelService checks that a
+// generated Kong service or route name used twice is reported. The shared
+// model service is named ai-gateway, so an MCP server of the same name cannot
+// convert.
+func TestConvertRejectsMCPServerCollidingWithSharedModelService(t *testing.T) {
+	result, err := Convert([]byte(`
+model_providers:
+  - name: openai-prod
+    type: openai
+models:
+  - name: gpt-5-2
+    capabilities: [generate]
+    targets: [{name: gpt-5.2, provider: openai-prod, config: {type: openai}}]
+    config: {route: {paths: [/ai]}}
+mcp_servers:
+  - type: listener
+    name: ai-gateway
+    config: {route: {paths: [/mcp/x]}}
+`), testOptions)
+	require.NoError(t, err)
+	issue := requireIssue(t, result.Issues, Error, ConfigFieldInvalid, kindMCPServer, "ai-gateway")
+	require.Contains(t, issue.Reason, `Kong service name "ai-gateway" is generated for more than one entity`)
+}

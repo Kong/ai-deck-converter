@@ -7,14 +7,14 @@ mcp_servers:
     name: team-a
     upstream_url: http://host.docker.internal:18082
     config:
-      route: {name: team-a-route, paths: [/mcp/team-a]}
+      route: {paths: [/mcp/team-a]}
     tools:
       - {name: team-a-report, description: Get a report, method: GET, path: report} #/mcp/team-a/report
   - type: conversion-only
     name: team-b
     upstream_url: http://host.docker.internal:18082
     config:
-      route: {name: team-b-route, paths: [/mcp/team-b]}
+      route: {paths: [/mcp/team-b]}
     tools:
       - {name: team-b-report, description: Get a report, method: GET, path: report}
   # Upstream servers get the same gate: no client reaches them directly.
@@ -22,12 +22,12 @@ mcp_servers:
     name: third-party
     upstream_url: http://host.docker.internal:18082
     config:
-      route: {name: third-party-route, paths: [/mcp/third-party]}
+      route: {paths: [/mcp/third-party]}
       tools_cache_ttl_seconds: 300
   - type: listener
     name: aggregate
     config:
-      route: {name: aggregate-route, paths: [/mcp/aggregate]}
+      route: {paths: [/mcp/aggregate]}
       server:
         tag: mcp-listener:aggregate-id
       sources: [team-a, team-b]

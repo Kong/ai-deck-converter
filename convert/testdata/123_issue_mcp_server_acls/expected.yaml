@@ -3,7 +3,7 @@ services:
   - name: valid-mcp
     url: https://flights.internal.kongair.com
     routes:
-      - name: valid-mcp-route
+      - name: valid-mcp
         paths:
           - /mcp/valid
         plugins:

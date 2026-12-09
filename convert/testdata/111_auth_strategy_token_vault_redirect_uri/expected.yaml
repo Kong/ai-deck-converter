@@ -3,7 +3,7 @@ services:
   - name: vaulted-mcp
     url: https://mcp.internal
     routes:
-      - name: vaulted-mcp-route
+      - name: vaulted-mcp
         paths:
           - /mcp/vaulted
         plugins:

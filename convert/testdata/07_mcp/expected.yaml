@@ -4,7 +4,7 @@ services:
     id: 5b3e8cba-2cb7-4fd4-888e-20a6727230f2
     host: localhost
     routes:
-      - name: flights-mcp-route
+      - name: flights-mcp
         paths:
           - /mcp/flights
         plugins:
@@ -41,7 +41,7 @@ services:
     id: 9b3e8cba-2cb7-4fd4-888e-20a6727230f2
     url: https://vendor-mcp.example.com/mcp
     routes:
-      - name: vendor-mcp-route
+      - name: vendor-mcp
         paths:
           - /mcp/vendor
         plugins:

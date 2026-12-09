@@ -3,7 +3,7 @@ services:
   - name: derived-default
     host: localhost
     routes:
-      - name: derived-default-route
+      - name: derived-default
         paths:
           - /mcp/derived-default
         plugins:
@@ -38,7 +38,7 @@ services:
   - name: derived-custom
     host: localhost
     routes:
-      - name: derived-custom-route
+      - name: derived-custom
         paths:
           - /mcp/derived-custom
         plugins:
@@ -75,7 +75,7 @@ services:
   - name: explicit-inbound
     host: localhost
     routes:
-      - name: explicit-inbound-route
+      - name: explicit-inbound
         paths:
           - /mcp/explicit-inbound
         plugins:
@@ -114,7 +114,7 @@ services:
   - name: no-header-key
     host: localhost
     routes:
-      - name: no-header-key-route
+      - name: no-header-key
         paths:
           - /mcp/no-header-key
         plugins:
@@ -146,7 +146,7 @@ services:
   - name: derived-multi-key
     host: localhost
     routes:
-      - name: derived-multi-key-route
+      - name: derived-multi-key
         paths:
           - /mcp/derived-multi-key
         plugins:
@@ -184,7 +184,7 @@ services:
   - name: outbound-only
     host: localhost
     routes:
-      - name: outbound-only-route
+      - name: outbound-only
         paths:
           - /mcp/outbound-only
         plugins:
@@ -223,7 +223,7 @@ services:
   - name: empty-inbound
     host: localhost
     routes:
-      - name: empty-inbound-route
+      - name: empty-inbound
         paths:
           - /mcp/empty-inbound
         plugins:

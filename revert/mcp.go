@@ -126,7 +126,7 @@ func (r *Reverter) revertMCPServer(svc *kong.Service, rt *kong.Route, plugins, s
 		m.UpstreamURL = serviceURL(svc)
 	}
 
-	m.Config.Route = routeConfig(rt, svc.Name)
+	m.Config.Route = routeConfig(rt, svc.Name, true)
 	m.Config.MaxRequestBodySize = getInt(cfg, "max_request_body_size")
 	m.Config.Logging = loggingFromBlockWithDefaults(getMap(cfg, "logging"), true, false)
 	m.Config.Server = mcpServerConfigForAIGateway(getMap(cfg, "server"))

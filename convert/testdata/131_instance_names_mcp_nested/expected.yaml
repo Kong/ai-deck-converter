@@ -3,12 +3,12 @@ services:
   - name: flights-mcp
     host: localhost
     routes:
-      - name: flights-mcp-route
+      - name: flights-mcp
         paths:
           - /mcp/flights
         plugins:
           - name: ai-mcp-proxy
-            instance_name: ai-mcp-proxy.flights-mcp-route
+            instance_name: ai-mcp-proxy.flights-mcp
             config:
               default_acl:
                 - allow:
@@ -40,12 +40,12 @@ services:
   - name: vendor-mcp
     url: https://vendor-mcp.example.com/mcp
     routes:
-      - name: vendor-mcp-route
+      - name: vendor-mcp
         paths:
           - /mcp/vendor
         plugins:
           - name: ai-mcp-proxy
-            instance_name: ai-mcp-proxy.vendor-mcp-route
+            instance_name: ai-mcp-proxy.vendor-mcp
             config:
               include_consumer_groups: true
               logging:

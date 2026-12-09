@@ -34,7 +34,7 @@ mcp_servers:
     acls: {allow: [], deny: []}
     upstream_url: https://tools.internal/mcp
     config:
-      route: {name: tools-mcp-route, paths: [/mcp/tools]}
+      route: {paths: [/mcp/tools]}
     tools: []
 model_providers:
   - type: openai

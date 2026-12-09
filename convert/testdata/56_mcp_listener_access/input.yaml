@@ -9,7 +9,6 @@ mcp_servers:
     name: team-a
     config:
       route:
-        name: team-a-route
         paths: [/mcp/team-a]
     tools:
       - name: team-a-report
@@ -20,7 +19,6 @@ mcp_servers:
     name: team-b
     config:
       route:
-        name: team-b-route
         paths: [/mcp/team-b]
     tools:
       - name: team-b-report
@@ -31,7 +29,6 @@ mcp_servers:
     name: aggregate
     config:
       route:
-        name: aggregate-route
         paths: [/mcp/aggregate]
       server:
         tag: mcp-listener:aggregate-id
