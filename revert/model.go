@@ -614,10 +614,18 @@ func (r *Reverter) modelGroupFor(
 	g.model.Config.ResponseStreaming = getStr(cfg, "response_streaming")
 	g.model.Config.Proxy = proxyFromConfig(getMap(cfg, "proxy_config"))
 	g.model.Config.MaxRequestBodySize = getInt(cfg, "max_request_body_size")
-	g.model.Config.Balancer = balancerFromConfig(
+	balancer, rounded := balancerFromConfig(
 		getMap(cfg, "balancer"), aimap.VectorDBFromPlugin(cfg["vectordb"]), cfg["embeddings"],
 		sessionAffinityFromConfig(getMap(cfg, "conversation_state")),
 	)
+	g.model.Config.Balancer = balancer
+	if rounded != nil {
+		if err := r.warn("model %q: the intelligent balancer %s %v is not a whole custom number, so it "+
+			"reverts as the nearest, %s %v, and the balancer may behave differently",
+			name, rounded.field, rounded.from, aimap.CustomCostQualityTradeoffKey, rounded.to); err != nil {
+			return nil, err
+		}
+	}
 	acc.groups[key] = g
 	acc.order = append(acc.order, key)
 	return g, nil
@@ -1408,10 +1416,22 @@ func restoreCloudAuth(v any) any {
 	return out
 }
 
+// customRounding is a data plane number that reverts to the nearest custom
+// number because no whole custom number gives it.
+type customRounding struct {
+	field string
+	from  any
+	to    float64
+}
+
 // balancerFromConfig reverses convert.balancerConfig, dropping the implicit
 // {algorithm: round-robin} default the forward converter emits. The hoisted
-// config keys are folded back into the balancer block, mirroring convert.
-func balancerFromConfig(cfg map[string]any, vectordb, embeddings, sessionAffinity any) *aigw.Balancer {
+// config keys are folded back into the balancer block, mirroring convert. It
+// also returns the data plane number that reverted to the nearest custom
+// number, if any.
+func balancerFromConfig(
+	cfg map[string]any, vectordb, embeddings, sessionAffinity any,
+) (*aigw.Balancer, *customRounding) {
 	algo := getStr(cfg, "algorithm")
 	fields := map[string]any{}
 	for k, v := range cfg {
@@ -1419,12 +1439,9 @@ func balancerFromConfig(cfg map[string]any, vectordb, embeddings, sessionAffinit
 			fields[k] = v
 		}
 	}
+	var rounded *customRounding
 	if algo == aimap.IntelligentAlgorithm {
-		// The cost_quality_tradeoff preset sets the margin. The API has no margin field.
-		delete(fields, "margin")
-		if v, ok := fields["cost_quality_tradeoff"]; ok {
-			fields["cost_quality_tradeoff"] = aimap.CostQualityTradeoffFromPlugin(v)
-		}
+		rounded = intelligentFromConfig(fields)
 		if classifier, ok := fields["classifier"].(map[string]any); ok {
 			fields["classifier"] = aimap.ClassifierFromPlugin(classifier)
 		}
@@ -1439,12 +1456,51 @@ func balancerFromConfig(cfg map[string]any, vectordb, embeddings, sessionAffinit
 		fields["session_affinity"] = sessionAffinity
 	}
 	if len(cfg) == 0 && len(fields) == 0 {
-		return nil
+		return nil, rounded
 	}
 	if algo == "round-robin" && len(fields) == 0 {
+		return nil, rounded
+	}
+	return &aigw.Balancer{Algorithm: algo, Fields: fields}, rounded
+}
+
+// intelligentFromConfig changes the intelligent balancer tradeoff fields of
+// the ai-proxy-advanced form back to the API form. The API has no margin
+// field: the cost_quality_tradeoff preset or the custom number sets it.
+// Without a strategy the balancer is weighted. A number that no preset gives
+// becomes the nearest custom number. When no whole custom number gives it,
+// intelligentFromConfig returns the rounding. A number outside the custom
+// range stays a number for the weighted strategy, and the margin strategy
+// drops it.
+func intelligentFromConfig(fields map[string]any) *customRounding {
+	margin, hasMargin := fields["margin"]
+	delete(fields, "margin")
+	if v, ok := fields["cost_quality_tradeoff"]; ok {
+		fields["cost_quality_tradeoff"] = aimap.CostQualityTradeoffFromPlugin(v)
+	}
+	var custom float64
+	var exact, hasCustom bool
+	var field string
+	var from any
+	switch fields["strategy"] {
+	case aimap.MarginStrategy:
+		if hasMargin {
+			custom, exact, hasCustom = aimap.CustomFromMargin(fields["cost_quality_tradeoff"], margin)
+			field, from = "margin", margin
+		}
+	case nil, aimap.WeightedStrategy:
+		custom, exact, hasCustom = aimap.CustomFromPlugin(fields["cost_quality_tradeoff"])
+		field, from = "cost_quality_tradeoff", fields["cost_quality_tradeoff"]
+	}
+	if !hasCustom {
 		return nil
 	}
-	return &aigw.Balancer{Algorithm: algo, Fields: fields}
+	fields["cost_quality_tradeoff"] = aimap.CustomCostQualityTradeoff
+	fields[aimap.CustomCostQualityTradeoffKey] = custom
+	if exact {
+		return nil
+	}
+	return &customRounding{field: field, from: from, to: custom}
 }
 
 // deriveModelName derives a model name from an alias when no ai-models entry

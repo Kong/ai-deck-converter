@@ -3,6 +3,7 @@ package aimap
 import (
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 )
 
@@ -15,16 +16,24 @@ const (
 	DefaultCostQualityTradeoff = "balanced"
 	// DefaultIntelligentVersion is the only intelligent algorithm version.
 	DefaultIntelligentVersion = "v1"
+	// WeightedStrategy is the intelligent strategy that reads
+	// cost_quality_tradeoff.
+	WeightedStrategy = "weighted"
 	// MarginStrategy is the intelligent strategy that reads margin.
 	MarginStrategy = "margin"
+	// CustomCostQualityTradeoff is the cost_quality_tradeoff value that takes
+	// its number from CustomCostQualityTradeoffKey.
+	CustomCostQualityTradeoff = "custom"
+	// CustomCostQualityTradeoffKey is the API field of the custom number.
+	CustomCostQualityTradeoffKey = "custom_cost_quality_tradeoff"
 )
 
 // IntelligentStrategies are the strategy values of the intelligent balancer.
-var IntelligentStrategies = []string{"weighted", MarginStrategy}
+var IntelligentStrategies = []string{WeightedStrategy, MarginStrategy}
 
 // IntelligentAPIOnlyKeys are intelligent balancer fields that the
 // ai-proxy-advanced schema does not have.
-var IntelligentAPIOnlyKeys = []string{"version"}
+var IntelligentAPIOnlyKeys = []string{"version", CustomCostQualityTradeoffKey}
 
 // The ai-proxy-advanced cost_quality_tradeoff reads 0 as the cheapest target
 // and 1 as the highest quality.
@@ -124,6 +133,71 @@ func PresetMargin(v any) (float64, string, bool) {
 		preset = "quality"
 	}
 	return presetMargins[preset], preset, true
+}
+
+// customMax is the largest custom number. The weighted strategy reads it as a
+// percent of the tradeoff. The margin strategy reads it as points of pass rate.
+const customMax = 100.0
+
+// CustomValue returns a custom number: a whole number from 0 to 100. It
+// returns false for any other value.
+func CustomValue(v any) (float64, bool) {
+	n, ok := toFloat(v)
+	// The negated range check also rejects NaN.
+	if !ok || !(n >= 0 && n <= customMax) || n != math.Trunc(n) {
+		return 0, false
+	}
+	return n, true
+}
+
+// CustomToPlugin returns the plugin cost_quality_tradeoff of the weighted
+// strategy for a custom number. A whole number over 100 has no division
+// noise: 33 gives 0.33.
+func CustomToPlugin(n float64) float64 {
+	return n / customMax
+}
+
+// customEpsilon is how far a data plane number on the custom scale may be from
+// a whole number and still count as that custom number.
+const customEpsilon = 1e-9
+
+// nearestCustom returns the nearest custom number to x, a number from 0 to 100
+// on the custom scale. exact is false when x is more than customEpsilon from
+// it. ok is false when x is outside 0 to 100.
+func nearestCustom(x float64) (n float64, exact, ok bool) {
+	// The negated range check also rejects NaN.
+	if !(x >= 0 && x <= customMax) {
+		return 0, false, false
+	}
+	n = math.Round(x)
+	return n, math.Abs(x-n) <= customEpsilon, true
+}
+
+// CustomFromPlugin returns the custom number for a weighted strategy plugin
+// cost_quality_tradeoff: the whole number nearest to the plugin number times
+// 100. exact is false when the plugin number times 100 is more than
+// customEpsilon from it. ok is false for anything but a number from 0 to 1.
+func CustomFromPlugin(v any) (n float64, exact, ok bool) {
+	p, ok := toFloat(v)
+	if !ok {
+		return 0, false, false
+	}
+	return nearestCustom(p * customMax)
+}
+
+// CustomFromMargin returns the custom number for a margin strategy margin: the
+// whole number nearest to it. exact is false when the margin is more than
+// customEpsilon from it. ok is false when the tradeoff preset gives the same
+// margin, or for anything but a margin from 0 to 100.
+func CustomFromMargin(tradeoff, margin any) (n float64, exact, ok bool) {
+	m, ok := toFloat(margin)
+	if !ok {
+		return 0, false, false
+	}
+	if preset, _, ok := PresetMargin(tradeoff); ok && preset == m {
+		return 0, false, false
+	}
+	return nearestCustom(m)
 }
 
 // ClassifierToPlugin changes the API classifier to the ai-proxy-advanced form.

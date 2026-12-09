@@ -67,6 +67,42 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 			wantStrategy: "margin",
 			wantMargin:   0,
 		},
+		"custom number is a percent of the weighted tradeoff": {
+			balancer: `{algorithm: intelligent, strategy: weighted, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: 33, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0.33,
+			wantStrategy: "weighted",
+		},
+		"custom number without a strategy is a weighted tradeoff": {
+			balancer: `{algorithm: intelligent, cost_quality_tradeoff: custom, custom_cost_quality_tradeoff: 30, ` +
+				intelligentClassifier + `}`,
+			wantTradeoff: 0.3,
+		},
+		"null custom number with a preset counts as none": {
+			balancer: `{algorithm: intelligent, cost_quality_tradeoff: cost, custom_cost_quality_tradeoff: null, ` +
+				intelligentClassifier + `}`,
+			wantTradeoff: 0.4,
+		},
+		"custom number for the weighted strategy": {
+			balancer: `{algorithm: intelligent, strategy: weighted, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: 72, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0.72,
+			wantStrategy: "weighted",
+		},
+		"custom number is the margin of the margin strategy": {
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: 15, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0.7,
+			wantStrategy: "margin",
+			wantMargin:   15,
+		},
+		"custom zero is the quality margin": {
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: 0, ` + intelligentClassifier + `}`,
+			wantTradeoff: 0.7,
+			wantStrategy: "margin",
+			wantMargin:   0,
+		},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -80,6 +116,7 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 			require.Equal(t, "intelligent", balancer["algorithm"])
 			require.InDelta(t, tc.wantTradeoff, balancer["cost_quality_tradeoff"], 0)
 			require.NotContains(t, balancer, "version")
+			require.NotContains(t, balancer, "custom_cost_quality_tradeoff")
 			require.Equal(t, tc.wantStrategy, balancer["strategy"])
 			require.EqualValues(t, tc.wantMargin, balancer["margin"])
 		})
@@ -116,7 +153,45 @@ func TestIntelligentBalancerIssues(t *testing.T) {
 		},
 		"unknown tradeoff": {
 			balancer: `{algorithm: intelligent, cost_quality_tradeoff: fast, ` + intelligentClassifier + `}`,
-			wantErr:  "cost_quality_tradeoff fast is not cost, balanced, quality or a number from 0 to 1",
+			wantErr:  "cost_quality_tradeoff fast is not cost, balanced, quality, custom or a number from 0 to 1",
+		},
+		"custom tradeoff without a custom number": {
+			balancer: `{algorithm: intelligent, cost_quality_tradeoff: custom, ` + intelligentClassifier + `}`,
+			wantErr:  "cost_quality_tradeoff custom needs custom_cost_quality_tradeoff",
+		},
+		"custom tradeoff with a null custom number": {
+			balancer: `{algorithm: intelligent, strategy: weighted, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: null, ` + intelligentClassifier + `}`,
+			wantErr: "cost_quality_tradeoff custom needs custom_cost_quality_tradeoff",
+		},
+		"custom number above 100": {
+			balancer: `{algorithm: intelligent, cost_quality_tradeoff: custom, custom_cost_quality_tradeoff: 101, ` +
+				intelligentClassifier + `}`,
+			wantErr: "custom_cost_quality_tradeoff 101 is not a whole number from 0 to 100",
+		},
+		"custom number below 0": {
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: -1, ` + intelligentClassifier + `}`,
+			wantErr: "custom_cost_quality_tradeoff -1 is not a whole number from 0 to 100",
+		},
+		"custom number that is not a number": {
+			balancer: `{algorithm: intelligent, cost_quality_tradeoff: custom, custom_cost_quality_tradeoff: high, ` +
+				intelligentClassifier + `}`,
+			wantErr: "custom_cost_quality_tradeoff high is not a whole number from 0 to 100",
+		},
+		"custom number that is not whole": {
+			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: custom, ` +
+				`custom_cost_quality_tradeoff: 12.5, ` + intelligentClassifier + `}`,
+			wantErr: "custom_cost_quality_tradeoff 12.5 is not a whole number from 0 to 100",
+		},
+		"custom number with a preset": {
+			balancer: `{algorithm: intelligent, cost_quality_tradeoff: cost, custom_cost_quality_tradeoff: 30, ` +
+				intelligentClassifier + `}`,
+			wantErr: "custom_cost_quality_tradeoff is only allowed when cost_quality_tradeoff is custom",
+		},
+		"custom number with the default tradeoff": {
+			balancer: `{algorithm: intelligent, custom_cost_quality_tradeoff: 30, ` + intelligentClassifier + `}`,
+			wantErr:  "custom_cost_quality_tradeoff is only allowed when cost_quality_tradeoff is custom",
 		},
 		"missing classifier": {
 			balancer: `{algorithm: intelligent}`,

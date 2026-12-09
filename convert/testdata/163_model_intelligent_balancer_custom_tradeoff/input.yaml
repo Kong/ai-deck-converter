@@ -1,0 +1,67 @@
+# The intelligent balancer with cost_quality_tradeoff custom. The weighted
+# strategy reads custom_cost_quality_tradeoff as a percent of the tradeoff.
+# The margin strategy reads it as the margin, in points of pass rate.
+models:
+  - name: weighted-custom-model
+    type: model
+    capabilities: [ generate ]
+    formats:
+      - type: openai
+    config:
+      route:
+        paths: [ /weighted-custom ]
+      balancer:
+        algorithm: intelligent
+        strategy: weighted
+        cost_quality_tradeoff: custom
+        custom_cost_quality_tradeoff: 30
+        classifier:
+          type: custom
+          url: https://classifier.internal
+          name: jev-latest
+          context_window: 32768
+    targets:
+      - name: gpt-4o-mini
+        provider: openai-prod
+        config:
+          type: openai
+      - name: gpt-4.1
+        provider: openai-prod
+        config:
+          type: openai
+  - name: margin-custom-model
+    type: model
+    capabilities: [ generate ]
+    formats:
+      - type: openai
+    config:
+      route:
+        paths: [ /margin-custom ]
+      balancer:
+        algorithm: intelligent
+        strategy: margin
+        cost_quality_tradeoff: custom
+        custom_cost_quality_tradeoff: 15
+        classifier:
+          type: custom
+          url: https://classifier.internal
+          name: jev-latest
+          context_window: 32768
+    targets:
+      - name: gpt-4o-mini
+        provider: openai-prod
+        config:
+          type: openai
+      - name: gpt-4.1
+        provider: openai-prod
+        config:
+          type: openai
+model_providers:
+  - name: openai-prod
+    type: openai
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: "{vault://env/openai-key}"
