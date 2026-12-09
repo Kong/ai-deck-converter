@@ -3,6 +3,7 @@ package convert
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -2069,16 +2070,22 @@ func intelligentBalancerConfig(cfg map[string]any) {
 	for _, key := range aimap.IntelligentAPIOnlyKeys {
 		delete(cfg, key)
 	}
-	tradeoff, ok := cfg["cost_quality_tradeoff"]
-	if !ok {
-		tradeoff = aimap.DefaultCostQualityTradeoff
+	tradeoff, _ := aimap.ParseCostQualityTradeoff(cfg["cost_quality_tradeoff"])
+	margin := cfg["strategy"] == aimap.MarginStrategy
+	preset := tradeoff.Type
+	switch {
+	case tradeoff.Type == aimap.CustomCostQualityTradeoff && margin:
+		cfg["margin"] = tradeoff.Value
+		// The margin strategy does not read the tradeoff. The data plane
+		// requires one.
+		preset = aimap.DefaultCostQualityTradeoff
+	case tradeoff.Type == aimap.CustomCostQualityTradeoff:
+		cfg["cost_quality_tradeoff"] = aimap.CustomToPlugin(tradeoff.Value)
+		preset = ""
+	case margin:
+		cfg["margin"], _ = aimap.PresetMargin(preset)
 	}
-	if cfg["strategy"] == aimap.MarginStrategy {
-		if margin, _, ok := aimap.PresetMargin(tradeoff); ok {
-			cfg["margin"] = margin
-		}
-	}
-	if n, ok := aimap.CostQualityTradeoffToPlugin(tradeoff); ok {
+	if n, ok := aimap.CostQualityTradeoffToPlugin(preset); ok {
 		cfg["cost_quality_tradeoff"] = n
 	}
 	if classifier, ok := cfg["classifier"].(map[string]any); ok {
@@ -2087,8 +2094,8 @@ func intelligentBalancerConfig(cfg map[string]any) {
 }
 
 // checkIntelligentBalancer fails the model when an intelligent balancer field
-// has no ai-proxy-advanced value. The cost_quality_tradeoff preset sets the
-// margin of the margin strategy.
+// has no ai-proxy-advanced value. The cost_quality_tradeoff sets the margin of
+// the margin strategy.
 func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.Model) error {
 	b := m.Config.Balancer
 	if balancerAlgorithm(b) != aimap.IntelligentAlgorithm {
@@ -2110,27 +2117,11 @@ func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.
 	}
 	if _, ok := b.Fields["margin"]; ok {
 		return c.fail(src.at("config.balancer.margin"), ConfigFieldInvalid,
-			"model %q: config.balancer.margin is not a model field. The cost_quality_tradeoff preset sets it.",
+			"model %q: config.balancer.margin is not a model field. The cost_quality_tradeoff sets it.",
 			m.Name)
 	}
-	if strategy == aimap.MarginStrategy {
-		tradeoff, ok := b.Fields["cost_quality_tradeoff"]
-		if !ok {
-			tradeoff = aimap.DefaultCostQualityTradeoff
-		}
-		margin, preset, ok := aimap.PresetMargin(tradeoff)
-		if ok && preset != tradeoff {
-			c.warn(src.at("config.balancer.cost_quality_tradeoff"), BehaviorMayDiffer,
-				"model %q: the margin strategy has no margin for cost_quality_tradeoff %v. It uses the %s margin, %v.",
-				m.Name, tradeoff, preset, margin)
-		}
-	}
-	if v, ok := b.Fields["cost_quality_tradeoff"]; ok {
-		if _, known := aimap.CostQualityTradeoffToPlugin(v); !known {
-			return c.fail(src.at("config.balancer.cost_quality_tradeoff"), ConfigFieldInvalid,
-				"model %q: cost_quality_tradeoff %v is not cost, balanced, quality or a number from 0 to 1",
-				m.Name, v)
-		}
+	if err := c.checkTradeoff(src, m.Name, b); err != nil {
+		return err
 	}
 	classifier, ok := b.Fields["classifier"].(map[string]any)
 	if !ok {
@@ -2147,6 +2138,34 @@ func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.
 			m.Name, strings.Join(dropped, ", "))
 	}
 	return nil
+}
+
+// legacyCustomTradeoffKey is the custom number field of an earlier API. The
+// plugin schema does not have it.
+const legacyCustomTradeoffKey = "custom_cost_quality_tradeoff"
+
+// checkTradeoff fails the model when cost_quality_tradeoff is not a valid API
+// object.
+func (c *Converter) checkTradeoff(src ConversionIssueSource, model string, b *aigw.Balancer) error {
+	if _, ok := b.Fields[legacyCustomTradeoffKey]; ok {
+		return c.fail(src.at("config.balancer."+legacyCustomTradeoffKey), ConfigFieldInvalid,
+			"model %q: %s is not a model field. Use cost_quality_tradeoff {type: custom, value}.",
+			model, legacyCustomTradeoffKey)
+	}
+	_, err := aimap.ParseCostQualityTradeoff(b.Fields["cost_quality_tradeoff"])
+	var tradeoffErr *aimap.TradeoffError
+	if !errors.As(err, &tradeoffErr) {
+		return nil
+	}
+	field := "config.balancer.cost_quality_tradeoff"
+	if tradeoffErr.Field != "" {
+		field += "." + tradeoffErr.Field
+	}
+	code := ConfigFieldInvalid
+	if tradeoffErr.Missing {
+		code = MissingRequiredConfigField
+	}
+	return c.fail(src.at(field), code, "model %q: %s", model, tradeoffErr.Msg)
 }
 
 // balancerExtra pulls a hoisted field out of the balancer block so it can be

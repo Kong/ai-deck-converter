@@ -1,4 +1,4 @@
-# The intelligent balancer. The API enum cost_quality_tradeoff becomes a
+# The intelligent balancer. The API cost_quality_tradeoff type becomes a
 # number. version has no plugin field. strategy passes through. The
 # classifier auth header becomes header_name and header_value.
 # The margin strategy takes its margin from the cost_quality_tradeoff preset.
@@ -15,7 +15,8 @@ models:
         algorithm: intelligent
         version: v1
         strategy: weighted
-        cost_quality_tradeoff: quality
+        cost_quality_tradeoff:
+          type: quality
         retries: 3
         session_affinity:
           enabled: true
