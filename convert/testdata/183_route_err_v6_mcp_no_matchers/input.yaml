@@ -1,0 +1,9 @@
+routes:
+  - name: bare
+    config: {protocols: [http]}
+mcp_servers:
+  - type: passthrough-listener
+    name: m
+    upstream_url: https://m.example.com/mcp
+    config: {route: {ref: bare}}
+    tools: []

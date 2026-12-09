@@ -1,0 +1,28 @@
+_format_version: "3.0"
+services:
+  - name: flights-mcp
+    url: https://flights-mcp.example.com/mcp
+    routes:
+      - name: mcp-route
+        paths:
+          - /mcp/flights
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []
+        tags:
+          - ai-gateway-route:mcp-route
+  - name: helper
+    url: https://helper.internal/api
+    routes:
+      - name: agent-route
+        paths:
+          - /agent
+        tags:
+          - ai-gateway-route:agent-route

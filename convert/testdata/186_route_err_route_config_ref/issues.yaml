@@ -1,0 +1,16 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "chained" sets config.ref, but a route cannot refer to another route
+  source:
+    kind: route
+    name: chained
+    fields:
+      - config.ref
+  severity: ERROR
+- code: UNDEFINED_REFERENCE
+  reason: model "gpt" refers to route "chained", which does not exist
+  source:
+    kind: model
+    name: gpt
+    fields:
+      - config.route.ref
+  severity: ERROR

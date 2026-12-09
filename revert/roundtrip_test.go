@@ -18,6 +18,8 @@ const noStrategyTokenVault = "revert does not lift auth strategy token_vault or 
 
 const noExchange = "revert does not lift token-vault-exchange or the callback route"
 
+const sameRouteAlias = "revert merges plugins that share a route and an ai-models entry"
+
 // roundTripSkip lists forward golden cases whose reverse direction is not (yet)
 // implemented, so the round-trip gate skips them instead of failing. The
 // forward golden itself is still asserted by convert's TestGolden.
@@ -33,6 +35,8 @@ var roundTripSkip = map[string]string{
 	"149_shared_api_model_body_size":                 "revert does not split type api models that share one route",
 	"151_token_vault_realtime_websocket":             noExchange,
 	"156_auth_strategy_token_vault_second_datastore": noStrategyTokenVault,
+	"174_route_alias_conflict":                       sameRouteAlias,
+	"175_route_name_is_alias":                        sameRouteAlias,
 }
 
 // TestRoundTrip verifies that reverting the forward converter's output and

@@ -59,6 +59,9 @@ func (c *Converter) convertMCPServer(
 ) (kong.Service, error) {
 	route := buildRoute(m.Config.Route, m.Name)
 	route.Source = source("mcp_server", m.Name, "config.route")
+	if err := c.useRoute(src, kindMCPServer, m.Name, &route); err != nil {
+		return kong.Service{}, err
+	}
 	if m.Type == mcpConversionOnly {
 		// The DP re-enters this route to run a listener's tool call.
 		// It adds the route path to the tool's config.url-relative path.

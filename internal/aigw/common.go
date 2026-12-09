@@ -24,6 +24,7 @@ func (a ACLs) IsEmpty() bool {
 // RouteConfig is the AI Gateway route configuration (a subset of Kong Route
 // fields). Used to build the Kong Route for a Model/MCP Server/Agent.
 type RouteConfig struct {
+	Ref                     string              `yaml:"ref,omitempty"`
 	Name                    string              `yaml:"name,omitempty"`
 	Paths                   []string            `yaml:"paths,omitempty"`
 	Hosts                   []string            `yaml:"hosts,omitempty"`

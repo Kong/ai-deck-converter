@@ -1,0 +1,24 @@
+- code: CONFIG_FIELD_DROPPED
+  reason: model "gpt-a" sets a route tag with the prefix "ai-gateway-route:". The converter uses this prefix for its own tag.
+  source:
+    kind: model
+    name: gpt-a
+    fields:
+      - config.route.tags
+  severity: WARNING
+- code: CONFIG_FIELD_DROPPED
+  reason: mcp_server "flights-mcp" sets a route tag with the prefix "ai-gateway-route:". The converter uses this prefix for its own tag.
+  source:
+    kind: mcp_server
+    name: flights-mcp
+    fields:
+      - config.route.tags
+  severity: WARNING
+- code: CONFIG_FIELD_DROPPED
+  reason: agent "helper" sets a route tag with the prefix "ai-gateway-route:". The converter uses this prefix for its own tag.
+  source:
+    kind: agent
+    name: helper
+    fields:
+      - config.route.tags
+  severity: WARNING

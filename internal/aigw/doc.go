@@ -8,6 +8,7 @@ import "gopkg.in/yaml.v3"
 type Document struct {
 	Models         []Model         `yaml:"models,omitempty"`
 	ModelProviders []Provider      `yaml:"model_providers,omitempty"`
+	Routes         []Route         `yaml:"routes,omitempty"`
 	MCPServers     []MCPServer     `yaml:"mcp_servers,omitempty"`
 	Agents         []Agent         `yaml:"agents,omitempty"`
 	Policies       []Policy        `yaml:"policies,omitempty"`

@@ -303,7 +303,7 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 				Route:    kong.NewStringRef(g.route.Name),
 				Config:   selectorCfg,
 				Ordering: c.selectorOrdering(st, g.route.Name),
-				Source:   source("model", g.route.Source.EntityName, "config.route.model", mappings...),
+				Source:   source("model", g.models[0], "config.route.model", mappings...),
 			})
 		}
 		for _, pg := range g.proxies {
@@ -748,6 +748,10 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				// Each WebSocket route therefore serves one model.
 				// A lifecycle route instead merges its models into one plugin,
 				// as type "api" models do.
+				entityRoute := c.entityRouteName(kindModel, m.Name)
+				if entityRoute != "" {
+					key += "|route:" + entityRoute
+				}
 				if websocket {
 					key += "|" + m.Name
 				}
@@ -764,7 +768,8 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					for _, b := range bases {
 						paths = append(paths, aimap.RoutePaths(b, spec, format, mantlePaths)...)
 					}
-					routeName := uniqueModelRouteName(sec+"-"+spec.RouteLabel, st.usedRouteNames)
+					routeName := uniqueModelRouteName(
+						routePrefix(entityRoute)+sec+"-"+spec.RouteLabel, st.usedRouteNames)
 					g = &routeGroup{
 						route: buildModelRoute(
 							m.Config.Route, routeName,
@@ -775,11 +780,12 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					if websocket {
 						st.websocketRoutes[routeName] = g.route.Protocols
 					}
+					g.route.Tags = withRouteTag(g.route.Tags, entityRoute)
 					if lifecycle {
 						g.route.Tags = append(g.route.Tags, aimap.ResponsesLifecycleRouteTag)
 					}
 
-					g.route.Source = source("model", m.Name, "config.route")
+					g.route.Source = c.modelRouteSource(m.Name, entityRoute)
 					st.groups[key] = g
 					st.order = append(st.order, key)
 				}
@@ -1277,10 +1283,14 @@ func (c *Converter) convertVideoLifecycle(
 	if !ok {
 		return nil
 	}
-	routeName := uniqueModelRouteName(candidate.section+"-"+lifecycle.Label, st.usedRouteNames)
+	entityRoute := c.entityRouteName(kindModel, candidate.model.Name)
+	routeName := uniqueModelRouteName(
+		routePrefix(entityRoute)+candidate.section+"-"+lifecycle.Label, st.usedRouteNames)
 	route := buildVideoLifecycleRoute(candidate.model.Config.Route, routeName, basePaths(candidate.model),
 		candidate.spec, lifecycle.Methods)
-	route.Source = source("model", candidate.model.Name, "config.route")
+	route.Tags = withRouteTag(route.Tags[:len(route.Tags)-1], entityRoute)
+	route.Tags = append(route.Tags, aimap.VideoLifecycleRouteTag)
+	route.Source = c.modelRouteSource(candidate.model.Name, entityRoute)
 	service.Routes = append(service.Routes, route)
 
 	targets := make([]map[string]any, 0, len(candidate.targets))
@@ -1419,7 +1429,7 @@ func authStrategyKey(refs []string) string {
 // Models in skipped and targets that checkTarget rejects are left out.
 func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) []videoLifecycleCandidate {
 	var candidates []videoLifecycleCandidate
-	sharedRoutes := map[string][]int{}
+	routeSet := map[string][]int{}
 	var sharedOrder []string
 	// explicitVideo holds the models that list video. A video capability
 	// from "*" gives no lifecycle warning.
@@ -1499,11 +1509,11 @@ func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) 
 			if err != nil {
 				key = m.Name
 			}
-			key = section + "|" + key
-			if _, ok := sharedRoutes[key]; !ok {
+			key = section + "|" + c.entityRouteName(kindModel, m.Name) + "|" + key
+			if _, ok := routeSet[key]; !ok {
 				sharedOrder = append(sharedOrder, key)
 			}
-			sharedRoutes[key] = append(sharedRoutes[key], i)
+			routeSet[key] = append(routeSet[key], i)
 			candidates = append(candidates, videoLifecycleCandidate{
 				index: i, model: m, targets: lifecycleTargets, spec: spec, section: section,
 			})
@@ -1511,7 +1521,7 @@ func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) 
 	}
 
 	for _, key := range sharedOrder {
-		indexes := sharedRoutes[key]
+		indexes := routeSet[key]
 		if len(indexes) < 2 { //nolint:mnd
 			continue
 		}
@@ -2981,4 +2991,29 @@ func setEndpointUpstreamURL(target map[string]any, section string, spec aimap.En
 	if opts["upstream_url"] == nil {
 		opts["upstream_url"] = url
 	}
+}
+
+func routePrefix(route string) string {
+	if route == "" {
+		return ""
+	}
+	return route + "-"
+}
+
+// withRouteTag adds the tag of the Route to tags. A Kong route of an
+// inline route keeps its tags.
+func withRouteTag(tags []string, route string) []string {
+	if route == "" {
+		return tags
+	}
+	return append(tags, aimap.EncodeRoute(route))
+}
+
+// modelRouteSource returns the source of a model Kong route. A Route
+// holds the matchers, so it owns the route.
+func (c *Converter) modelRouteSource(model, routeName string) *kong.Source {
+	if routeName != "" {
+		return source(kindRoute, routeName, "config")
+	}
+	return source("model", model, "config.route")
 }

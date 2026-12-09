@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "public" is already used by MCP server "m1"
+  source:
+    kind: mcp_server
+    name: m2
+    fields:
+      - config.route.ref
+  severity: ERROR
