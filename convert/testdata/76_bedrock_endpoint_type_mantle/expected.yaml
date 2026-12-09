@@ -5,8 +5,7 @@ services:
     routes:
       - name: openai-chat
         paths:
-          - /ai/v1/chat/completions
-          - /ai/openai/v1/chat/completions
+          - /ai/chat/completions
         methods:
           - POST
           - OPTIONS
