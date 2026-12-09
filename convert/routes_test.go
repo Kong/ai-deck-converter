@@ -162,7 +162,7 @@ models:
 `))
 	require.NoError(t, err)
 	c := newConverter(doc, Options{})
-	c.minRuntimeVersion = aimap.Version{Major: 2, Minor: 4}
+	c.minRuntimeVersion = aimap.Version{Major: 2, Minor: 3}
 	c.buildRegistries()
 	c.resolveRoutes()
 	require.Equal(t, []string{"r", "a"}, issueNames(c, UnsupportedInMinRuntimeVersion))

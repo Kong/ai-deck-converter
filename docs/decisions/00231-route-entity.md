@@ -65,7 +65,7 @@ error.
 
 ## Version gate
 
-`aimap.FeatureRoute` starts at release 2.5. A document with `routes` or a
+`aimap.FeatureRoute` starts at release 2.4. A document with `routes` or a
 `ref` below that release gets `UNSUPPORTED_IN_MIN_RUNTIME_VERSION`, as
 `docs/decisions/00225-dataplane-conversion-compatability.md` says.
 

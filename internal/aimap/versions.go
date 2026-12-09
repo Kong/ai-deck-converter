@@ -166,7 +166,7 @@ var featureSince = map[Feature]Version{
 	FeatureIntelligentBalancer:           mustVersion("2.4"),
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
-	FeatureRoute:                         mustVersion("2.5"),
+	FeatureRoute:                         mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an
