@@ -10,21 +10,37 @@ services:
           - POST
           - OPTIONS
         strip_path: false
-routes:
   - name: budget-status
+    url: http://budget-status.upstream.local
+    routes:
+      - name: budget-status
+        paths:
+          - ~/budgets/?$
+        plugins:
+          - name: key-auth
+            config:
+              anonymous: budget-status-anonymous
+              key_names:
+                - x-api-key
+          - name: ai-budget-status
+            config:
+              resource: /budgets
+              timeout: 1000
+routes:
+  - name: budget-status-well-known
     paths:
-      - ~/budgets/?$
       - ~/\.well-known/budget-status/?$
+    methods:
+      - GET
     plugins:
-      - name: key-auth
+      - name: request-termination
         config:
-          anonymous: budget-status-anonymous
-          key_names:
-            - x-api-key
-      - name: ai-budget-status
+          status_code: 307
+      - name: response-transformer
         config:
-          resource: /budgets
-          timeout: 1000
+          add:
+            headers:
+              - Location:/budgets
 consumers:
   - username: budget-status-anonymous
     custom_id: budget-status-anonymous

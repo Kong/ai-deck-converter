@@ -1,8 +1,7 @@
 package convert
 
 import (
-	"net/url"
-	"regexp"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -14,16 +13,18 @@ import (
 const (
 	budgetStatusName      = "budget-status"
 	budgetStatusWellKnown = "/.well-known/budget-status"
+	// budgetStatusServiceURL is a placeholder. The plugin answers and calls no
+	// upstream.
+	budgetStatusServiceURL         = "http://budget-status.upstream.local"
+	budgetStatusWellKnownRouteName = budgetStatusName + "-well-known"
 
 	minBudgetStatusTimeout = 100
 	maxBudgetStatusTimeout = 10000
 )
 
-var budgetResourceURLPattern = regexp.MustCompile(`^https?://[^/\s]+`)
-
-// convertBudgetStatus makes the Route of the budget status endpoint. The Route
-// has no Service. It authenticates with every auth strategy of a converted
-// model, because the endpoint answers 401 without a credential.
+// convertBudgetStatus makes the Service and Routes of the budget status
+// endpoint. The endpoint Route uses every auth strategy of a converted model.
+// Each auth plugin falls back to a Consumer that the plugin accepts.
 func (c *Converter) convertBudgetStatus() {
 	b := c.src.BudgetStatus
 	if b == nil || b.Enabled == nil || !*b.Enabled {
@@ -65,18 +66,18 @@ func (c *Converter) convertBudgetStatus() {
 		// The plugin ends the request, so the path matches itself alone.
 		route := kong.Route{
 			Name:  budgetStatusName,
-			Paths: []string{aimap.AnchorPath(budgetStatusRoutePath(resource))},
+			Paths: []string{aimap.AnchorPath(resource)},
 			Plugins: append(authPlugins, kong.Plugin{
 				Name:   aimap.BudgetStatusPlugin,
 				Config: budgetStatusPluginConfig(b.Options, resource),
 			}),
 		}
-		// The data plane redirects the well-known path only when the Route
-		// matches it.
-		if b.Options.Resource != "" {
-			route.Paths = append(route.Paths, aimap.AnchorPath(budgetStatusWellKnown))
-		}
-		c.out.Routes = append(c.out.Routes, route)
+		c.out.Services = append(c.out.Services, kong.Service{
+			Name:   budgetStatusName,
+			URL:    budgetStatusServiceURL,
+			Routes: []kong.Route{route},
+		})
+		c.out.Routes = append(c.out.Routes, budgetStatusWellKnownRoute(resource))
 		return nil
 	})
 }
@@ -99,17 +100,26 @@ func (c *Converter) budgetStatusAuthStrategies() []string {
 	return refs
 }
 
-// budgetStatusRoutePath returns the path part of a valid resource. A URL
-// without a path gives "/".
-func budgetStatusRoutePath(resource string) string {
-	if strings.HasPrefix(resource, "/") {
-		return resource
+// budgetStatusWellKnownRoute redirects the well-known path to the resource.
+// It has no auth plugins, so every client can find the endpoint.
+func budgetStatusWellKnownRoute(resource string) kong.Route {
+	return kong.Route{
+		Name:    budgetStatusWellKnownRouteName,
+		Paths:   []string{aimap.AnchorPath(budgetStatusWellKnown)},
+		Methods: []string{"GET"},
+		Plugins: []kong.Plugin{
+			{
+				Name:   "request-termination",
+				Config: map[string]any{"status_code": http.StatusTemporaryRedirect},
+			},
+			{
+				Name: "response-transformer",
+				Config: map[string]any{
+					"add": map[string]any{"headers": []any{"Location:" + resource}},
+				},
+			},
+		},
 	}
-	u, err := url.Parse(resource)
-	if err != nil || u.Path == "" {
-		return "/"
-	}
-	return u.Path
 }
 
 func budgetStatusPluginConfig(o aigw.BudgetStatusOptions, resource string) map[string]any {
@@ -129,9 +139,9 @@ func (c *Converter) validateBudgetStatusOptions(src ConversionIssueSource, o aig
 		return c.fail(src.at("options.timeout"), ConfigFieldInvalid,
 			"options.timeout %d must be between %d and %d", *t, minBudgetStatusTimeout, maxBudgetStatusTimeout)
 	}
-	if r := o.Resource; r != "" && !strings.HasPrefix(r, "/") && !budgetResourceURLPattern.MatchString(r) {
+	if r := o.Resource; r != "" && !strings.HasPrefix(r, "/") {
 		return c.fail(src.at("options.resource"), ConfigFieldInvalid,
-			`options.resource %q must start with "/" or be an http or https URL`, r)
+			`options.resource %q must be a path that starts with "/"`, r)
 	}
 	return nil
 }

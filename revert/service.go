@@ -76,7 +76,7 @@ func (r *Reverter) revertServices() error {
 		}
 	}
 
-	// Only the budget status endpoint is a Route without a Service.
+	// A budget status Route without a Service comes from an older output.
 	for i := range r.src.Routes {
 		rt := &r.src.Routes[i]
 		routesSeen[rt.Name] = true
