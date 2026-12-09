@@ -1,6 +1,6 @@
-# The intelligent balancer with cost_quality_tradeoff custom. The weighted
-# strategy reads custom_cost_quality_tradeoff as a percent of the tradeoff.
-# The margin strategy reads it as the margin, in points of pass rate.
+# The intelligent balancer with cost_quality_tradeoff type custom. The
+# weighted strategy reads its value as a percent of the tradeoff. The margin
+# strategy reads it as the margin, in points of pass rate.
 models:
   - name: weighted-custom-model
     type: model
@@ -13,8 +13,9 @@ models:
       balancer:
         algorithm: intelligent
         strategy: weighted
-        cost_quality_tradeoff: custom
-        custom_cost_quality_tradeoff: 30
+        cost_quality_tradeoff:
+          type: custom
+          value: 30
         classifier:
           type: custom
           url: https://classifier.internal
@@ -40,8 +41,9 @@ models:
       balancer:
         algorithm: intelligent
         strategy: margin
-        cost_quality_tradeoff: custom
-        custom_cost_quality_tradeoff: 15
+        cost_quality_tradeoff:
+          type: custom
+          value: 15
         classifier:
           type: custom
           url: https://classifier.internal

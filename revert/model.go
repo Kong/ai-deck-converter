@@ -614,17 +614,13 @@ func (r *Reverter) modelGroupFor(
 	g.model.Config.ResponseStreaming = getStr(cfg, "response_streaming")
 	g.model.Config.Proxy = proxyFromConfig(getMap(cfg, "proxy_config"))
 	g.model.Config.MaxRequestBodySize = getInt(cfg, "max_request_body_size")
-	balancer, rounded := balancerFromConfig(
+	balancer, change := balancerFromConfig(
 		getMap(cfg, "balancer"), aimap.VectorDBFromPlugin(cfg["vectordb"]), cfg["embeddings"],
 		sessionAffinityFromConfig(getMap(cfg, "conversation_state")),
 	)
 	g.model.Config.Balancer = balancer
-	if rounded != nil {
-		if err := r.warn("model %q: the intelligent balancer %s %v is not a whole custom number, so it "+
-			"reverts as the nearest, %s %v, and the balancer may behave differently",
-			name, rounded.field, rounded.from, aimap.CustomCostQualityTradeoffKey, rounded.to); err != nil {
-			return nil, err
-		}
+	if err := r.warnTradeoffChange(name, change); err != nil {
+		return nil, err
 	}
 	acc.groups[key] = g
 	acc.order = append(acc.order, key)
@@ -1416,22 +1412,39 @@ func restoreCloudAuth(v any) any {
 	return out
 }
 
-// customRounding is a data plane number that reverts to the nearest custom
-// number because no whole custom number gives it.
-type customRounding struct {
-	field string
-	from  any
-	to    float64
+// tradeoffChange is a data plane number that revert cannot keep as it is.
+// A dropped number has no API value. Otherwise it reverts as the nearest custom
+// number, to.
+type tradeoffChange struct {
+	field   string
+	from    any
+	to      float64
+	dropped bool
+}
+
+// warnTradeoffChange warns about a data plane number that revert changes or
+// drops.
+func (r *Reverter) warnTradeoffChange(model string, change *tradeoffChange) error {
+	switch {
+	case change == nil:
+		return nil
+	case change.dropped:
+		return r.warn("model %q: no API cost_quality_tradeoff gives the intelligent balancer %s %v, so "+
+			"revert drops it, and the balancer may behave differently", model, change.field, change.from)
+	default:
+		return r.warn("model %q: the intelligent balancer %s %v is not a whole custom number, so it "+
+			"reverts as the nearest, cost_quality_tradeoff value %v, and the balancer may behave differently",
+			model, change.field, change.from, change.to)
+	}
 }
 
 // balancerFromConfig reverses convert.balancerConfig, dropping the implicit
 // {algorithm: round-robin} default the forward converter emits. The hoisted
 // config keys are folded back into the balancer block, mirroring convert. It
-// also returns the data plane number that reverted to the nearest custom
-// number, if any.
+// also returns the data plane number that revert changes or drops, if any.
 func balancerFromConfig(
 	cfg map[string]any, vectordb, embeddings, sessionAffinity any,
-) (*aigw.Balancer, *customRounding) {
+) (*aigw.Balancer, *tradeoffChange) {
 	algo := getStr(cfg, "algorithm")
 	fields := map[string]any{}
 	for k, v := range cfg {
@@ -1439,9 +1452,9 @@ func balancerFromConfig(
 			fields[k] = v
 		}
 	}
-	var rounded *customRounding
+	var change *tradeoffChange
 	if algo == aimap.IntelligentAlgorithm {
-		rounded = intelligentFromConfig(fields)
+		change = intelligentFromConfig(fields)
 		if classifier, ok := fields["classifier"].(map[string]any); ok {
 			fields["classifier"] = aimap.ClassifierFromPlugin(classifier)
 		}
@@ -1456,28 +1469,24 @@ func balancerFromConfig(
 		fields["session_affinity"] = sessionAffinity
 	}
 	if len(cfg) == 0 && len(fields) == 0 {
-		return nil, rounded
+		return nil, change
 	}
 	if algo == "round-robin" && len(fields) == 0 {
-		return nil, rounded
+		return nil, change
 	}
-	return &aigw.Balancer{Algorithm: algo, Fields: fields}, rounded
+	return &aigw.Balancer{Algorithm: algo, Fields: fields}, change
 }
 
 // intelligentFromConfig changes the intelligent balancer tradeoff fields of
-// the ai-proxy-advanced form back to the API form. The API has no margin
-// field: the cost_quality_tradeoff preset or the custom number sets it.
-// Without a strategy the balancer is weighted. A number that no preset gives
-// becomes the nearest custom number. When no whole custom number gives it,
-// intelligentFromConfig returns the rounding. A number outside the custom
-// range stays a number for the weighted strategy, and the margin strategy
-// drops it.
-func intelligentFromConfig(fields map[string]any) *customRounding {
+// the ai-proxy-advanced form back to the API cost_quality_tradeoff object.
+// The API has no margin field. A preset or a custom number sets it. Without a
+// strategy the balancer is weighted.
+func intelligentFromConfig(fields map[string]any) *tradeoffChange {
 	margin, hasMargin := fields["margin"]
 	delete(fields, "margin")
-	if v, ok := fields["cost_quality_tradeoff"]; ok {
-		fields["cost_quality_tradeoff"] = aimap.CostQualityTradeoffFromPlugin(v)
-	}
+	number, hasNumber := fields["cost_quality_tradeoff"]
+	delete(fields, "cost_quality_tradeoff")
+	preset, isPreset := aimap.PresetFromPlugin(number)
 	var custom float64
 	var exact, hasCustom bool
 	var field string
@@ -1485,22 +1494,31 @@ func intelligentFromConfig(fields map[string]any) *customRounding {
 	switch fields["strategy"] {
 	case aimap.MarginStrategy:
 		if hasMargin {
-			custom, exact, hasCustom = aimap.CustomFromMargin(fields["cost_quality_tradeoff"], margin)
+			custom, exact, hasCustom = aimap.CustomFromMargin(preset, margin)
 			field, from = "margin", margin
 		}
 	case nil, aimap.WeightedStrategy:
-		custom, exact, hasCustom = aimap.CustomFromPlugin(fields["cost_quality_tradeoff"])
-		field, from = "cost_quality_tradeoff", fields["cost_quality_tradeoff"]
+		if hasNumber && !isPreset {
+			custom, exact, hasCustom = aimap.CustomFromPlugin(number)
+			field, from = "cost_quality_tradeoff", number
+		}
 	}
-	if !hasCustom {
+	switch {
+	case hasCustom:
+		tradeoff := aimap.CostQualityTradeoff{Type: aimap.CustomCostQualityTradeoff, Value: custom}
+		fields["cost_quality_tradeoff"] = tradeoff.ToAPI()
+	case isPreset:
+		fields["cost_quality_tradeoff"] = aimap.CostQualityTradeoff{Type: preset}.ToAPI()
+		return nil
+	case hasNumber:
+		return &tradeoffChange{field: "cost_quality_tradeoff", from: number, dropped: true}
+	default:
 		return nil
 	}
-	fields["cost_quality_tradeoff"] = aimap.CustomCostQualityTradeoff
-	fields[aimap.CustomCostQualityTradeoffKey] = custom
 	if exact {
 		return nil
 	}
-	return &customRounding{field: field, from: from, to: custom}
+	return &tradeoffChange{field: field, from: from, to: custom}
 }
 
 // deriveModelName derives a model name from an alias when no ai-models entry

@@ -5,14 +5,15 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strings"
 )
 
 const (
 	// IntelligentAlgorithm is the balancer algorithm that FeatureIntelligentBalancer
 	// gates.
 	IntelligentAlgorithm = "intelligent"
-	// DefaultCostQualityTradeoff is the API default. The data plane requires a
-	// value for the intelligent algorithm.
+	// DefaultCostQualityTradeoff is the API default type. The data plane
+	// requires a value for the intelligent algorithm.
 	DefaultCostQualityTradeoff = "balanced"
 	// DefaultIntelligentVersion is the only intelligent algorithm version.
 	DefaultIntelligentVersion = "v1"
@@ -21,11 +22,9 @@ const (
 	WeightedStrategy = "weighted"
 	// MarginStrategy is the intelligent strategy that reads margin.
 	MarginStrategy = "margin"
-	// CustomCostQualityTradeoff is the cost_quality_tradeoff value that takes
-	// its number from CustomCostQualityTradeoffKey.
+	// CustomCostQualityTradeoff is the cost_quality_tradeoff type that takes
+	// its number from the value field.
 	CustomCostQualityTradeoff = "custom"
-	// CustomCostQualityTradeoffKey is the API field of the custom number.
-	CustomCostQualityTradeoffKey = "custom_cost_quality_tradeoff"
 )
 
 // IntelligentStrategies are the strategy values of the intelligent balancer.
@@ -33,16 +32,94 @@ var IntelligentStrategies = []string{WeightedStrategy, MarginStrategy}
 
 // IntelligentAPIOnlyKeys are intelligent balancer fields that the
 // ai-proxy-advanced schema does not have.
-var IntelligentAPIOnlyKeys = []string{"version", CustomCostQualityTradeoffKey}
+var IntelligentAPIOnlyKeys = []string{"version"}
 
-// The ai-proxy-advanced cost_quality_tradeoff reads 0 as the cheapest target
-// and 1 as the highest quality.
-const (
-	tradeoffMin = 0.0
-	tradeoffMax = 1.0
-)
+// CostQualityTradeoffTypes are the API cost_quality_tradeoff types.
+var CostQualityTradeoffTypes = []string{"cost", "balanced", "quality", CustomCostQualityTradeoff}
 
-// The plugin numbers of the API values. At 0.5 the best and the cheapest
+// CostQualityTradeoff is the API cost_quality_tradeoff object.
+type CostQualityTradeoff struct {
+	Type string
+	// Value is the custom number. Only the custom type has one.
+	Value float64
+}
+
+// ToAPI returns the API form of t.
+func (t CostQualityTradeoff) ToAPI() map[string]any {
+	if t.Type != CustomCostQualityTradeoff {
+		return map[string]any{"type": t.Type}
+	}
+	return map[string]any{"type": t.Type, "value": int(t.Value)}
+}
+
+// TradeoffError is an invalid API cost_quality_tradeoff. Field is the key of
+// the object that is wrong, or empty for the whole object.
+type TradeoffError struct {
+	Field   string
+	Missing bool
+	Msg     string
+}
+
+func (e *TradeoffError) Error() string { return e.Msg }
+
+// ParseCostQualityTradeoff reads an API cost_quality_tradeoff. Nil gives the
+// default type.
+func ParseCostQualityTradeoff(v any) (CostQualityTradeoff, error) {
+	if v == nil {
+		return CostQualityTradeoff{Type: DefaultCostQualityTradeoff}, nil
+	}
+	obj, ok := v.(map[string]any)
+	if !ok {
+		return CostQualityTradeoff{}, &TradeoffError{
+			Msg: fmt.Sprintf("cost_quality_tradeoff %v is not an object with a type", v),
+		}
+	}
+	for _, key := range slices.Sorted(maps.Keys(obj)) {
+		if key != "type" && key != "value" {
+			return CostQualityTradeoff{}, &TradeoffError{
+				Field: key, Msg: fmt.Sprintf("cost_quality_tradeoff has an unknown field %s", key),
+			}
+		}
+	}
+	typ := obj["type"]
+	if typ == nil {
+		return CostQualityTradeoff{}, &TradeoffError{
+			Field: "type", Missing: true, Msg: "cost_quality_tradeoff needs a type",
+		}
+	}
+	name, _ := typ.(string)
+	if !slices.Contains(CostQualityTradeoffTypes, name) {
+		return CostQualityTradeoff{}, &TradeoffError{
+			Field: "type",
+			Msg: fmt.Sprintf("cost_quality_tradeoff type %v is not %s",
+				typ, strings.Join(CostQualityTradeoffTypes, ", ")),
+		}
+	}
+	value := obj["value"]
+	if name != CustomCostQualityTradeoff {
+		if value != nil {
+			return CostQualityTradeoff{}, &TradeoffError{
+				Field: "value", Msg: "cost_quality_tradeoff value is only allowed when the type is custom",
+			}
+		}
+		return CostQualityTradeoff{Type: name}, nil
+	}
+	if value == nil {
+		return CostQualityTradeoff{}, &TradeoffError{
+			Field: "value", Missing: true, Msg: "cost_quality_tradeoff type custom needs a value",
+		}
+	}
+	n, ok := CustomValue(value)
+	if !ok {
+		return CostQualityTradeoff{}, &TradeoffError{
+			Field: "value",
+			Msg:   fmt.Sprintf("cost_quality_tradeoff value %v is not a whole number from 0 to 100", value),
+		}
+	}
+	return CostQualityTradeoff{Type: name, Value: n}, nil
+}
+
+// The plugin numbers of the API presets. At 0.5 the best and the cheapest
 // target often tie, so balanced leans toward quality. Cost keeps some weight
 // on quality.
 const (
@@ -51,41 +128,33 @@ const (
 	tradeoffQuality  = 1.0
 )
 
-// costQualityTradeoffs maps the API values to the ai-proxy-advanced number.
+// costQualityTradeoffs maps the API presets to the ai-proxy-advanced number.
 var costQualityTradeoffs = map[string]float64{
 	"cost":     tradeoffCost,
 	"balanced": tradeoffBalanced,
 	"quality":  tradeoffQuality,
 }
 
-// CostQualityTradeoffToPlugin returns the plugin number for an API value. It
-// also accepts a number. It returns false for any other value.
-func CostQualityTradeoffToPlugin(v any) (float64, bool) {
-	if s, ok := v.(string); ok {
-		n, known := costQualityTradeoffs[s]
-		return n, known
-	}
-	n, ok := toFloat(v)
-	// The negated range check also rejects NaN.
-	if !ok || !(n >= tradeoffMin && n <= tradeoffMax) {
-		return 0, false
-	}
-	return n, true
+// CostQualityTradeoffToPlugin returns the plugin number for an API preset. It
+// returns false for any other value.
+func CostQualityTradeoffToPlugin(preset string) (float64, bool) {
+	n, ok := costQualityTradeoffs[preset]
+	return n, ok
 }
 
-// CostQualityTradeoffFromPlugin returns the API value for a plugin number. A
-// number with no API value stays a number.
-func CostQualityTradeoffFromPlugin(v any) any {
+// PresetFromPlugin returns the API preset for a plugin number. It returns
+// false when no preset gives the number.
+func PresetFromPlugin(v any) (string, bool) {
 	n, ok := toFloat(v)
 	if !ok {
-		return v
+		return "", false
 	}
 	for name, want := range costQualityTradeoffs {
 		if n == want {
-			return name
+			return name, true
 		}
 	}
-	return v
+	return "", false
 }
 
 // The margin strategy margins of the presets, in points of pass rate.
@@ -95,44 +164,19 @@ const (
 	marginQuality  = 0.0
 )
 
-// A numeric cost_quality_tradeoff takes the nearest preset. The bounds are
-// the midpoints between the preset numbers.
-const (
-	costBelow    = (tradeoffCost + tradeoffBalanced) / 2
-	qualityAbove = (tradeoffBalanced + tradeoffQuality) / 2
-)
-
-// presetMargins maps the API cost_quality_tradeoff values to the margin
-// strategy margin. The API has no margin field.
+// presetMargins maps the API presets to the margin strategy margin. The API
+// has no margin field.
 var presetMargins = map[string]float64{
 	"cost":     marginCost,
 	"balanced": marginBalanced,
 	"quality":  marginQuality,
 }
 
-// PresetMargin returns the margin for a cost_quality_tradeoff value and the
-// preset it comes from. A number from 0 to 1 takes the nearest preset.
-// PresetMargin returns false for any other value.
-func PresetMargin(v any) (float64, string, bool) {
-	if s, ok := v.(string); ok {
-		n, known := presetMargins[s]
-		if !known {
-			return 0, "", false
-		}
-		return n, s, true
-	}
-	n, ok := CostQualityTradeoffToPlugin(v)
-	if !ok {
-		return 0, "", false
-	}
-	preset := "balanced"
-	switch {
-	case n < costBelow:
-		preset = "cost"
-	case n > qualityAbove:
-		preset = "quality"
-	}
-	return presetMargins[preset], preset, true
+// PresetMargin returns the margin for an API preset. It returns false for any
+// other value.
+func PresetMargin(preset string) (float64, bool) {
+	n, ok := presetMargins[preset]
+	return n, ok
 }
 
 // customMax is the largest custom number. The weighted strategy reads it as a
@@ -187,14 +231,14 @@ func CustomFromPlugin(v any) (n float64, exact, ok bool) {
 
 // CustomFromMargin returns the custom number for a margin strategy margin: the
 // whole number nearest to it. exact is false when the margin is more than
-// customEpsilon from it. ok is false when the tradeoff preset gives the same
-// margin, or for anything but a margin from 0 to 100.
-func CustomFromMargin(tradeoff, margin any) (n float64, exact, ok bool) {
+// customEpsilon from it. ok is false when the preset gives the same margin,
+// or for anything but a margin from 0 to 100.
+func CustomFromMargin(preset string, margin any) (n float64, exact, ok bool) {
 	m, ok := toFloat(margin)
 	if !ok {
 		return 0, false, false
 	}
-	if preset, _, ok := PresetMargin(tradeoff); ok && preset == m {
+	if presetMargin, ok := PresetMargin(preset); ok && presetMargin == m {
 		return 0, false, false
 	}
 	return nearestCustom(m)

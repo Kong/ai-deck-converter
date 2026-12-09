@@ -13,36 +13,101 @@ func TestCostQualityTradeoff(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]struct {
-		in     any
+		in     string
 		want   float64
 		wantOK bool
 	}{
-		"cost":           {in: "cost", want: 0.4, wantOK: true},
-		"balanced":       {in: "balanced", want: 0.7, wantOK: true},
-		"quality":        {in: "quality", want: 1, wantOK: true},
-		"number":         {in: 0.25, want: 0.25, wantOK: true},
-		"integer":        {in: 1, want: 1, wantOK: true},
-		"unknown string": {in: "fast"},
-		"below zero":     {in: -0.1},
-		"above one":      {in: 2},
-		"wrong type":     {in: true},
-		"not a number":   {in: math.NaN()},
+		"cost":     {in: "cost", want: 0.4, wantOK: true},
+		"balanced": {in: "balanced", want: 0.7, wantOK: true},
+		"quality":  {in: "quality", want: 1, wantOK: true},
+		"custom":   {in: "custom"},
+		"unknown":  {in: "fast"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			got, ok := CostQualityTradeoffToPlugin(tc.in)
 			require.Equal(t, tc.wantOK, ok)
-			if tc.wantOK {
-				require.InDelta(t, tc.want, got, 0)
-			}
+			require.InDelta(t, tc.want, got, 0)
 		})
 	}
 
-	require.Equal(t, "cost", CostQualityTradeoffFromPlugin(0.4))
-	require.Equal(t, "balanced", CostQualityTradeoffFromPlugin(0.7))
-	require.Equal(t, "quality", CostQualityTradeoffFromPlugin(1.0))
-	require.InDelta(t, 0.25, CostQualityTradeoffFromPlugin(0.25), 0)
+	for number, want := range map[any]string{0.4: "cost", 0.7: "balanced", 1.0: "quality", 1: "quality"} {
+		got, ok := PresetFromPlugin(number)
+		require.True(t, ok, number)
+		require.Equal(t, want, got)
+	}
+	for _, number := range []any{0.25, "cost", nil} {
+		_, ok := PresetFromPlugin(number)
+		require.False(t, ok, number)
+	}
+}
+
+func TestParseCostQualityTradeoff(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		in          any
+		want        CostQualityTradeoff
+		wantField   string
+		wantMissing bool
+		wantErr     string
+	}{
+		"missing is balanced": {in: nil, want: CostQualityTradeoff{Type: "balanced"}},
+		"cost":                {in: map[string]any{"type": "cost"}, want: CostQualityTradeoff{Type: "cost"}},
+		"quality":             {in: map[string]any{"type": "quality"}, want: CostQualityTradeoff{Type: "quality"}},
+		"null value":          {in: map[string]any{"type": "cost", "value": nil}, want: CostQualityTradeoff{Type: "cost"}},
+		"custom": {
+			in:   map[string]any{"type": "custom", "value": 30},
+			want: CostQualityTradeoff{Type: "custom", Value: 30},
+		},
+		"string": {in: "cost", wantErr: "cost_quality_tradeoff cost is not an object with a type"},
+		"number": {in: 0.3, wantErr: "cost_quality_tradeoff 0.3 is not an object with a type"},
+		"no type": {
+			in: map[string]any{"value": 30}, wantField: "type", wantMissing: true,
+			wantErr: "cost_quality_tradeoff needs a type",
+		},
+		"unknown type": {
+			in: map[string]any{"type": "fast"}, wantField: "type",
+			wantErr: "cost_quality_tradeoff type fast is not cost, balanced, quality, custom",
+		},
+		"unknown field": {
+			in: map[string]any{"type": "cost", "extra": 1}, wantField: "extra",
+			wantErr: "cost_quality_tradeoff has an unknown field extra",
+		},
+		"value with a preset": {
+			in: map[string]any{"type": "cost", "value": 30}, wantField: "value",
+			wantErr: "cost_quality_tradeoff value is only allowed when the type is custom",
+		},
+		"custom without a value": {
+			in: map[string]any{"type": "custom"}, wantField: "value", wantMissing: true,
+			wantErr: "cost_quality_tradeoff type custom needs a value",
+		},
+		"custom with a fraction": {
+			in: map[string]any{"type": "custom", "value": 12.5}, wantField: "value",
+			wantErr: "cost_quality_tradeoff value 12.5 is not a whole number from 0 to 100",
+		},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			got, err := ParseCostQualityTradeoff(tc.in)
+			if tc.wantErr == "" {
+				require.NoError(t, err)
+				require.Equal(t, tc.want, got)
+				return
+			}
+			var tradeoffErr *TradeoffError
+			require.ErrorAs(t, err, &tradeoffErr)
+			require.Equal(t, tc.wantErr, tradeoffErr.Msg)
+			require.Equal(t, tc.wantField, tradeoffErr.Field)
+			require.Equal(t, tc.wantMissing, tradeoffErr.Missing)
+		})
+	}
+
+	require.Equal(t, map[string]any{"type": "cost"}, CostQualityTradeoff{Type: "cost"}.ToAPI())
+	require.Equal(t, map[string]any{"type": "custom", "value": 30},
+		CostQualityTradeoff{Type: "custom", Value: 30}.ToAPI())
 }
 
 func TestClassifierAuthRoundTrip(t *testing.T) {
@@ -88,29 +153,14 @@ func TestClassifierAuthDropped(t *testing.T) {
 func TestPresetMargin(t *testing.T) {
 	t.Parallel()
 
-	cases := map[string]struct {
-		in         any
-		want       float64
-		wantPreset string
-		wantOK     bool
-	}{
-		"cost":           {in: "cost", want: 20, wantPreset: "cost", wantOK: true},
-		"balanced":       {in: "balanced", want: 10, wantPreset: "balanced", wantOK: true},
-		"quality":        {in: "quality", want: 0, wantPreset: "quality", wantOK: true},
-		"low number":     {in: 0.1, want: 20, wantPreset: "cost", wantOK: true},
-		"middle number":  {in: 0.7, want: 10, wantPreset: "balanced", wantOK: true},
-		"high number":    {in: 0.9, want: 0, wantPreset: "quality", wantOK: true},
-		"unknown string": {in: "fast"},
-		"out of range":   {in: 2},
+	for preset, want := range map[string]float64{"cost": 20, "balanced": 10, "quality": 0} {
+		got, ok := PresetMargin(preset)
+		require.True(t, ok, preset)
+		require.InDelta(t, want, got, 0, preset)
 	}
-	for name, tc := range cases {
-		t.Run(name, func(t *testing.T) {
-			t.Parallel()
-			got, preset, ok := PresetMargin(tc.in)
-			require.Equal(t, tc.wantOK, ok)
-			require.InDelta(t, tc.want, got, 0)
-			require.Equal(t, tc.wantPreset, preset)
-		})
+	for _, other := range []string{"custom", "fast", ""} {
+		_, ok := PresetMargin(other)
+		require.False(t, ok, other)
 	}
 }
 
@@ -190,7 +240,7 @@ func TestCustomFromMargin(t *testing.T) {
 	t.Parallel()
 
 	cases := map[string]struct {
-		tradeoff  any
+		tradeoff  string
 		margin    any
 		want      float64
 		wantExact bool
@@ -200,8 +250,7 @@ func TestCustomFromMargin(t *testing.T) {
 		"preset margin as an integer": {tradeoff: "cost", margin: 20},
 		"other margin":                {tradeoff: "balanced", margin: 15.0, want: 15, wantExact: true, wantOK: true},
 		"margin of another preset":    {tradeoff: "balanced", margin: 0.0, want: 0, wantExact: true, wantOK: true},
-		"numeric tradeoff preset":     {tradeoff: 0.1, margin: 20.0},
-		"no tradeoff":                 {tradeoff: nil, margin: 10.0, want: 10, wantExact: true, wantOK: true},
+		"no tradeoff":                 {tradeoff: "", margin: 10.0, want: 10, wantExact: true, wantOK: true},
 		"half rounds up":              {tradeoff: "balanced", margin: 12.5, want: 13, wantOK: true},
 		"rounds down":                 {tradeoff: "balanced", margin: 12.4, want: 12, wantOK: true},
 		"above 100":                   {tradeoff: "balanced", margin: 120.0},
