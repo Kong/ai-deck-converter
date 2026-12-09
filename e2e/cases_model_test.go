@@ -565,7 +565,7 @@ func requireRoutesLoaded(t *testing.T, gateway *Gateway, names ...string) int {
 // route with one ai-model-selector.
 func testRouteModels(t *testing.T, license string) {
 	mock := startMockUpstream(t)
-	configPath := convertCase(t, "route_models", "2.5", patchMockUpstream(mock.Port, mockAuthHeaderValue))
+	configPath := convertCase(t, "route_models", "2.4", patchMockUpstream(mock.Port, mockAuthHeaderValue))
 
 	gateway := startGateway(t, GatewayOptions{
 		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:aigw-master"),
