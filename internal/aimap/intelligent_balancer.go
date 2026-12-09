@@ -29,8 +29,16 @@ var IntelligentAPIOnlyKeys = []string{"version"}
 // The ai-proxy-advanced cost_quality_tradeoff reads 0 as the cheapest target
 // and 1 as the highest quality.
 const (
-	tradeoffCost     = 0.0
-	tradeoffBalanced = 0.5
+	tradeoffMin = 0.0
+	tradeoffMax = 1.0
+)
+
+// The plugin numbers of the API values. At 0.5 the best and the cheapest
+// target often tie, so balanced leans toward quality. Cost keeps some weight
+// on quality.
+const (
+	tradeoffCost     = 0.4
+	tradeoffBalanced = 0.7
 	tradeoffQuality  = 1.0
 )
 
@@ -50,7 +58,7 @@ func CostQualityTradeoffToPlugin(v any) (float64, bool) {
 	}
 	n, ok := toFloat(v)
 	// The negated range check also rejects NaN.
-	if !ok || !(n >= tradeoffCost && n <= tradeoffQuality) {
+	if !ok || !(n >= tradeoffMin && n <= tradeoffMax) {
 		return 0, false
 	}
 	return n, true
@@ -78,11 +86,11 @@ const (
 	marginQuality  = 0.0
 )
 
-// A numeric cost_quality_tradeoff takes the cost preset below costBelow and
-// the quality preset above qualityAbove.
+// A numeric cost_quality_tradeoff takes the nearest preset. The bounds are
+// the midpoints between the preset numbers.
 const (
-	costBelow    = 0.25
-	qualityAbove = 0.75
+	costBelow    = (tradeoffCost + tradeoffBalanced) / 2
+	qualityAbove = (tradeoffBalanced + tradeoffQuality) / 2
 )
 
 // presetMargins maps the API cost_quality_tradeoff values to the margin

@@ -32,11 +32,11 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 	}{
 		"default tradeoff is balanced": {
 			balancer:     `{algorithm: intelligent, ` + intelligentClassifier + `}`,
-			wantTradeoff: 0.5,
+			wantTradeoff: 0.7,
 		},
 		"cost": {
 			balancer:     `{algorithm: intelligent, cost_quality_tradeoff: cost, ` + intelligentClassifier + `}`,
-			wantTradeoff: 0,
+			wantTradeoff: 0.4,
 		},
 		"number passes through": {
 			balancer:     `{algorithm: intelligent, cost_quality_tradeoff: 0.3, ` + intelligentClassifier + `}`,
@@ -44,19 +44,19 @@ func TestIntelligentBalancerConfig(t *testing.T) {
 		},
 		"weighted strategy passes through": {
 			balancer:     `{algorithm: intelligent, strategy: weighted, ` + intelligentClassifier + `}`,
-			wantTradeoff: 0.5,
+			wantTradeoff: 0.7,
 			wantStrategy: "weighted",
 		},
 		"margin strategy takes the balanced margin by default": {
 			balancer:     `{algorithm: intelligent, strategy: margin, ` + intelligentClassifier + `}`,
-			wantTradeoff: 0.5,
+			wantTradeoff: 0.7,
 			wantStrategy: "margin",
 			wantMargin:   10,
 		},
 		"margin strategy takes the cost margin": {
 			balancer: `{algorithm: intelligent, strategy: margin, cost_quality_tradeoff: cost, ` +
 				intelligentClassifier + `}`,
-			wantTradeoff: 0,
+			wantTradeoff: 0.4,
 			wantStrategy: "margin",
 			wantMargin:   20,
 		},

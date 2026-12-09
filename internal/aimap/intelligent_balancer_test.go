@@ -15,8 +15,8 @@ func TestCostQualityTradeoff(t *testing.T) {
 		want   float64
 		wantOK bool
 	}{
-		"cost":           {in: "cost", want: 0, wantOK: true},
-		"balanced":       {in: "balanced", want: 0.5, wantOK: true},
+		"cost":           {in: "cost", want: 0.4, wantOK: true},
+		"balanced":       {in: "balanced", want: 0.7, wantOK: true},
 		"quality":        {in: "quality", want: 1, wantOK: true},
 		"number":         {in: 0.25, want: 0.25, wantOK: true},
 		"integer":        {in: 1, want: 1, wantOK: true},
@@ -37,8 +37,8 @@ func TestCostQualityTradeoff(t *testing.T) {
 		})
 	}
 
-	require.Equal(t, "cost", CostQualityTradeoffFromPlugin(0))
-	require.Equal(t, "balanced", CostQualityTradeoffFromPlugin(0.5))
+	require.Equal(t, "cost", CostQualityTradeoffFromPlugin(0.4))
+	require.Equal(t, "balanced", CostQualityTradeoffFromPlugin(0.7))
 	require.Equal(t, "quality", CostQualityTradeoffFromPlugin(1.0))
 	require.InDelta(t, 0.25, CostQualityTradeoffFromPlugin(0.25), 0)
 }
@@ -96,7 +96,7 @@ func TestPresetMargin(t *testing.T) {
 		"balanced":       {in: "balanced", want: 10, wantPreset: "balanced", wantOK: true},
 		"quality":        {in: "quality", want: 0, wantPreset: "quality", wantOK: true},
 		"low number":     {in: 0.1, want: 20, wantPreset: "cost", wantOK: true},
-		"middle number":  {in: 0.5, want: 10, wantPreset: "balanced", wantOK: true},
+		"middle number":  {in: 0.7, want: 10, wantPreset: "balanced", wantOK: true},
 		"high number":    {in: 0.9, want: 0, wantPreset: "quality", wantOK: true},
 		"unknown string": {in: "fast"},
 		"out of range":   {in: 2},

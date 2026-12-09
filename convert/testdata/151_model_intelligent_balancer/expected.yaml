@@ -93,7 +93,7 @@ plugins:
           name: jev-latest
           type: custom
           url: http://classifier.internal:8080
-        cost_quality_tradeoff: 0.5
+        cost_quality_tradeoff: 0.7
         margin: 10
         strategy: margin
       genai_category: text/generation
