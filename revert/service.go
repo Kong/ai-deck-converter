@@ -79,8 +79,8 @@ func (r *Reverter) revertServices() error {
 	// A budget status Route without a Service comes from an older output.
 	for i := range r.src.Routes {
 		rt := &r.src.Routes[i]
-		routesSeen[rt.Name] = true
 		if plugins := r.routePlugins(rt); isBudgetStatusRoute(plugins) {
+			routesSeen[rt.Name] = true
 			r.out.BudgetStatus = revertBudgetStatus(plugins)
 		}
 	}
