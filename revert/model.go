@@ -170,6 +170,7 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 	}
 
 	routeProxies, redirect := r.mergeableAliasFKs(findPlugins(plugins, "ai-proxy-advanced"))
+	mantleRoute := slices.ContainsFunc(routeProxies, hasMantleTarget)
 	if err := r.warnSharedRouteFKs(rt, routeProxies); err != nil {
 		return err
 	}
@@ -253,9 +254,27 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 				capability = match.capability
 				spec = &match.spec
 				ties = match.ties
+				suffixes := []aimap.EndpointSpec{match.spec}
+				// A mantle target gives every target of its route the mantle paths.
+				if mantleRoute {
+					suffixes = suffixes[:0]
+					for _, suffix := range aimap.MantlePathSuffixes(llmFormat, match.spec) {
+						mantleSpec := match.spec
+						mantleSpec.PathSuffix = suffix
+						suffixes = append(suffixes, mantleSpec)
+					}
+					slices.SortStableFunc(suffixes, func(a, b aimap.EndpointSpec) int {
+						return len(b.PathSuffix) - len(a.PathSuffix)
+					})
+				}
 				for _, p := range rt.Paths {
-					if b, ok := basePathFor(p, match.spec); ok {
-						bases = append(bases, b)
+					for _, s := range suffixes {
+						if b, ok := basePathFor(p, s); ok {
+							if !mantleRoute || !slices.Contains(bases, b) {
+								bases = append(bases, b)
+							}
+							break
+						}
 					}
 				}
 			} else if routeType == "llm/v1/chat" {
@@ -1487,4 +1506,17 @@ func dropEndpointUpstreamURL(d *defoldedTarget, section string, spec *aimap.Endp
 			return
 		}
 	}
+}
+
+// hasMantleTarget reports whether proxy has a bedrock target with the mantle
+// endpoint type.
+func hasMantleTarget(proxy *kong.Plugin) bool {
+	for _, raw := range getSlice(proxy.Config, "targets") {
+		target, _ := raw.(map[string]any)
+		options := getMap(getMap(getMap(target, "model"), "options"), "bedrock")
+		if getStr(options, "endpoint_type") == aimap.BedrockEndpointTypeMantle {
+			return true
+		}
+	}
+	return false
 }

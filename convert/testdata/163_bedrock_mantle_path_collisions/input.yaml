@@ -1,0 +1,44 @@
+# A mantle target gives its openai route the /v1 and /openai/v1 paths. Each
+# path that another route of the same model has goes to one route only.
+# mixed: the openai chat route serves both targets, so bedrock-chat leaves out
+# its path. The runtime target has no openai Responses, so bedrock-responses
+# keeps /openai/v1/responses and its sub-paths.
+# hf: the openai chat route serves hf-zephyr, so huggingface-generate leaves
+# out /v1/chat/completions.
+model_providers:
+  - name: bedrock-prod
+    type: bedrock
+    config:
+      auth:
+        type: aws
+        access_key_id: "{vault://ai/aws-access-key-id}"
+        secret_access_key: "{vault://ai/aws-secret-access-key}"
+  - name: hf-prod
+    type: huggingface
+    config:
+      auth: {type: bearer, token: "{vault://ai/hf-token}"}
+models:
+  - name: mixed
+    type: model
+    capabilities: [generate, agentic]
+    formats: [{type: bedrock}, {type: openai}]
+    config:
+      route: {paths: [/mixed]}
+    targets:
+      - name: amazon.nova-pro-v1:0
+        provider: bedrock-prod
+        config: {type: bedrock, region: us-east-1}
+      - name: openai.gpt-oss-120b
+        provider: bedrock-prod
+        config: {type: bedrock, region: us-east-1, endpoint_type: mantle}
+  - name: hf
+    type: model
+    capabilities: [generate]
+    formats: [{type: "*"}]
+    config:
+      route: {paths: [/hf]}
+    targets:
+      - name: openai.gpt-oss-120b
+        provider: bedrock-prod
+        config: {type: bedrock, region: us-east-1, endpoint_type: mantle}
+      - {name: hf-zephyr, provider: hf-prod}

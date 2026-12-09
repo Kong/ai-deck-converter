@@ -1,0 +1,32 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "mixed": route "openai-chat" and route "bedrock-chat" both have path "/mixed/openai/v1/chat/completions". Route "openai-chat" serves its targets on this path in the openai format. Route "bedrock-chat" leaves out the path.'
+  source:
+    kind: model
+    name: mixed
+    fields:
+      - formats
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "mixed": route "openai-responses" and route "bedrock-responses" both have path "/mixed/openai/v1/responses". Route "bedrock-responses" has targets or methods that route "openai-responses" does not serve. Route "bedrock-responses" keeps the path, and route "openai-responses" leaves it out.'
+  source:
+    kind: model
+    name: mixed
+    fields:
+      - formats
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "hf": route "openai-chat-2" and route "huggingface-generate" both have path "/hf/v1/chat/completions". Route "openai-chat-2" serves its targets on this path in the openai format. Route "huggingface-generate" leaves out the path.'
+  source:
+    kind: model
+    name: hf
+    fields:
+      - formats
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "mixed": route "bedrock-responses" keeps path "/mixed/openai/v1/responses" and its sub-paths. Route "openai-responses-lifecycle" leaves out path "~/mixed/openai/v1/responses/.+".'
+  source:
+    kind: model
+    name: mixed
+    fields:
+      - formats
+  severity: WARNING
