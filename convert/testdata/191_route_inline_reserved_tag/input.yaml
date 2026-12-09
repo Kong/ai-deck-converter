@@ -1,0 +1,25 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+models:
+  - name: gpt-a
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {tags: ["ai-gateway-route:mine", team-a]}}
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights-mcp.example.com/mcp
+    config: {route: {paths: [/mcp/flights], tags: ["ai-gateway-route:mine"]}}
+    tools: []
+agents:
+  - type: http
+    name: helper
+    config:
+      url: https://helper.internal/api
+      route: {paths: [/agent], tags: ["ai-gateway-route:mine"]}

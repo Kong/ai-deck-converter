@@ -11,7 +11,6 @@ import (
 // routeSet collects the Routes that the reverted entities share.
 type routeSet struct {
 	r      *Reverter
-	routes map[string]string
 	order  []string
 	byName map[string]aigw.Route
 }
@@ -19,7 +18,7 @@ type routeSet struct {
 // revertRoutes makes a Route of each Kong route tag. Each entity with
 // the tag gets config.route.ref instead of the route fields.
 func (r *Reverter) revertRoutes() error {
-	s := &routeSet{r: r, routes: map[string]string{}, byName: map[string]aigw.Route{}}
+	s := &routeSet{r: r, byName: map[string]aigw.Route{}}
 	for i := range r.out.Models {
 		m := &r.out.Models[i]
 		rc := &m.Config.Route

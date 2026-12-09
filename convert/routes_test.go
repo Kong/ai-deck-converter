@@ -179,3 +179,21 @@ models:
 	c.resolveRoutes()
 	require.Equal(t, before, c.src.Models[0].Config.Route)
 }
+
+func TestResolveRoutesDisabledModelMakesNoClaim(t *testing.T) {
+	c := resolveFor(t, routeBase+`
+models:
+  - name: off
+    enabled: false
+    formats: [{type: passthrough}]
+    config: {route: {ref: r}}
+  - name: on
+    formats: [{type: passthrough}]
+    config: {route: {ref: r}}
+`)
+	require.Empty(t, c.issues)
+	require.Len(t, c.src.Models, 2)
+	require.Equal(t, "r", c.entityRouteName(kindModel, "on"))
+	require.Empty(t, c.entityRouteName(kindModel, "off"))
+	require.Equal(t, []string{"/ai"}, c.src.Models[1].Config.Route.Paths)
+}

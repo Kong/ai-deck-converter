@@ -31,6 +31,7 @@ func entityRouteKey(kind, name string) string { return kind + "\x00" + name }
 // It removes each Route and entity that cannot convert. It changes c.src, so
 // it runs once, before the first model pass.
 func (c *Converter) resolveRoutes() {
+	c.dropReservedRouteTags()
 	users := c.routeUsers()
 	removed := map[routeUser]bool{}
 	if !c.supports(aimap.FeatureRoute) {
@@ -55,12 +56,36 @@ func (c *Converter) resolveRoutes() {
 	c.applyEffectiveRoutes(c.routeUsers())
 }
 
+// dropReservedRouteTags removes the reserved route tag prefix from the inline
+// route tags of each entity. Revert would else read such a tag as a Route.
+func (c *Converter) dropReservedRouteTags() {
+	drop := func(kind, name string, tags *[]string) {
+		if !slices.ContainsFunc(*tags, aimap.IsRouteTag) {
+			return
+		}
+		c.warn(issueSource(kind, name).at("config.route.tags"), ConfigFieldDropped,
+			"%s %q sets a route tag with the prefix %q. The converter uses this prefix for its own tag.",
+			kind, name, "ai-gateway-route:")
+		*tags = slices.DeleteFunc(slices.Clone(*tags), aimap.IsRouteTag)
+	}
+	for i := range c.src.Models {
+		drop(kindModel, c.src.Models[i].Name, &c.src.Models[i].Config.Route.Tags)
+	}
+	for i := range c.src.MCPServers {
+		drop(kindMCPServer, c.src.MCPServers[i].Name, &c.src.MCPServers[i].Config.Route.Tags)
+	}
+	for i := range c.src.Agents {
+		drop(kindAgent, c.src.Agents[i].Name, &c.src.Agents[i].Config.Route.Tags)
+	}
+}
+
 // routeUsers returns each model, MCP server, and agent with a ref, in the
-// order that run converts them.
+// order that run converts them. It skips a disabled model, which makes no output.
 func (c *Converter) routeUsers() []routeUser {
 	var users []routeUser
-	for i, m := range c.src.Models {
-		if m.Config.Route.Ref != "" {
+	for i := range c.src.Models {
+		m := &c.src.Models[i]
+		if m.Config.Route.Ref != "" && !isDisabled(m) {
 			users = append(users, routeUser{kindModel, i, m.Name, m.Config.Route.Ref})
 		}
 	}
@@ -395,9 +420,6 @@ func (c *Converter) outRouteOwner(name string) (string, bool) {
 	owner := func(r kong.Route) string {
 		if r.Source == nil {
 			return "another entity"
-		}
-		if r.Source.EntityType == kindModel {
-			return fmt.Sprintf("%s %q", kindModel, r.Source.EntityName)
 		}
 		return fmt.Sprintf("%s %q", r.Source.EntityType, r.Source.EntityName)
 	}
