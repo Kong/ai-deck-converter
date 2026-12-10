@@ -350,10 +350,14 @@ func unquoteRegex(s string) (string, bool) {
 }
 
 // agentCoversPath reports whether agent paths can match listPath. No paths
-// match every path. A regex that Go cannot compile is assumed to match.
+// match every path. A pattern list path is covered by the same pattern or by
+// a plain path at or above its literal prefix.
 func agentCoversPath(paths []string, listPath string) bool {
-	if len(paths) == 0 || strings.HasPrefix(listPath, "~") {
+	if len(paths) == 0 {
 		return true
+	}
+	if pattern, ok := strings.CutPrefix(listPath, "~"); ok {
+		return agentCoversPattern(pattern, paths)
 	}
 	for _, p := range paths {
 		if regex, ok := strings.CutPrefix(p, "~"); ok {
@@ -367,6 +371,58 @@ func agentCoversPath(paths []string, listPath string) bool {
 		}
 	}
 	return false
+}
+
+// agentCoversPattern reports whether agent paths can match the pattern of a
+// pattern list path. A different pattern is undecidable, so it does not cover.
+func agentCoversPattern(pattern string, paths []string) bool {
+	prefix := regexLiteralPrefix(pattern)
+	for _, p := range paths {
+		if p == "~"+pattern {
+			return true
+		}
+		if strings.HasPrefix(p, "~") {
+			continue
+		}
+		if prefix == "" || strings.HasPrefix(prefix, p) || regexMatchesPath(pattern, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// regexLiteralPrefix returns the literal part of pattern before its first
+// metacharacter. A leading start anchor is not part of that part.
+func regexLiteralPrefix(pattern string) string {
+	var b strings.Builder
+	for i := 0; i < len(pattern); i++ {
+		ch := pattern[i]
+		switch ch {
+		case '^':
+			if i == 0 {
+				continue
+			}
+			return b.String()
+		case '\\':
+			if i+1 == len(pattern) {
+				return b.String()
+			}
+			i++
+			if isAlnumByte(pattern[i]) {
+				return b.String()
+			}
+			b.WriteByte(pattern[i])
+		case '.', '+', '*', '?', '(', ')', '[', ']', '{', '}', '$', '|':
+			return b.String()
+		default:
+			b.WriteByte(ch)
+		}
+	}
+	return b.String()
+}
+
+func isAlnumByte(ch byte) bool {
+	return ch >= '0' && ch <= '9' || ch >= 'A' && ch <= 'Z' || ch >= 'a' && ch <= 'z'
 }
 
 // regexMatchesPath reports whether a Kong regex path can match path or

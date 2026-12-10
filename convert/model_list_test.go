@@ -2,23 +2,58 @@ package convert
 
 import "testing"
 
+const (
+	defaultListPath = "/claude-code/v1/models"
+	// regexBaseListPath is the list path of the base path ~/v[0-9]+/model,
+	// as plainListPath passes it to agentCoversPath.
+	regexBaseListPath = `~/v[0-9]+/model/models/?$`
+)
+
 func TestAgentCoversPath(t *testing.T) {
 	for name, tc := range map[string]struct {
-		paths []string
-		want  bool
+		listPath string
+		paths    []string
+		want     bool
 	}{
-		"no paths":        {nil, true},
-		"equal":           {[]string{"/claude-code/v1/models"}, true},
-		"prefix":          {[]string{"/claude-code"}, true},
-		"other path":      {[]string{"/agents"}, false},
-		"matching regex":  {[]string{`~/claude-code/v1/models$`}, true},
-		"other regex":     {[]string{`~/agents/[^/]+$`}, false},
-		"invalid for RE2": {[]string{`~/claude-code(?=x)`}, true},
+		"no paths":        {paths: nil, want: true},
+		"equal":           {paths: []string{"/claude-code/v1/models"}, want: true},
+		"prefix":          {paths: []string{"/claude-code"}, want: true},
+		"other path":      {paths: []string{"/agents"}, want: false},
+		"matching regex":  {paths: []string{`~/claude-code/v1/models$`}, want: true},
+		"other regex":     {paths: []string{`~/agents/[^/]+$`}, want: false},
+		"invalid for RE2": {paths: []string{`~/claude-code(?=x)`}, want: true},
+		// A regex base path makes the list path a regex. An agent on another
+		// path does not cover it.
+		"regex list, no paths":       {listPath: regexBaseListPath, paths: nil, want: true},
+		"regex list, same regex":     {listPath: regexBaseListPath, paths: []string{regexBaseListPath}, want: true},
+		"regex list, literal prefix": {listPath: regexBaseListPath, paths: []string{"/v"}, want: true},
+		"regex list, matching path":  {listPath: regexBaseListPath, paths: []string{"/v1/model/models"}, want: true},
+		"regex list, other path":     {listPath: regexBaseListPath, paths: []string{"/agents"}, want: false},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if got := agentCoversPath(tc.paths, "/claude-code/v1/models"); got != tc.want {
-				t.Errorf("agentCoversPath(%v) = %v, want %v", tc.paths, got, tc.want)
+			listPath := tc.listPath
+			if listPath == "" {
+				listPath = defaultListPath
+			}
+			if got := agentCoversPath(tc.paths, listPath); got != tc.want {
+				t.Errorf("agentCoversPath(%v, %q) = %v, want %v", tc.paths, listPath, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestRegexLiteralPrefix(t *testing.T) {
+	for pattern, want := range map[string]string{
+		"/v[0-9]+/model/models/?$":          "/v",
+		"^/deployments/(?<id>[^/]+)/models": "/deployments/",
+		`/a\.b/models`:                      "/a.b/models",
+		`\d+/models`:                        "",
+		".*":                                "",
+		"plain":                             "plain",
+		"":                                  "",
+	} {
+		if got := regexLiteralPrefix(pattern); got != want {
+			t.Errorf("regexLiteralPrefix(%q) = %q, want %q", pattern, got, want)
+		}
 	}
 }
