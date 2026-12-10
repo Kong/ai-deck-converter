@@ -38,7 +38,9 @@ func (r *Reverter) revertServices() error {
 			plugins := inheritPlugins(r.routePlugins(rt), svcAIPlugins)
 			switch {
 			case isBudgetStatusRoute(plugins):
-				r.out.BudgetStatus = revertBudgetStatus(plugins)
+				if err := r.revertBudgetStatus(rt, plugins); err != nil {
+					return err
+				}
 			case hasPlugin(plugins, "ai-proxy-advanced"):
 				if err := r.accumulateModelRoute(acc, rt, plugins); err != nil {
 					return err
@@ -81,7 +83,9 @@ func (r *Reverter) revertServices() error {
 		rt := &r.src.Routes[i]
 		if plugins := r.routePlugins(rt); isBudgetStatusRoute(plugins) {
 			routesSeen[rt.Name] = true
-			r.out.BudgetStatus = revertBudgetStatus(plugins)
+			if err := r.revertBudgetStatus(rt, plugins); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -142,13 +146,24 @@ func isBudgetStatusRoute(plugins []kong.Plugin) bool {
 	return hasPlugin(plugins, aimap.BudgetStatusPlugin)
 }
 
-func revertBudgetStatus(plugins []kong.Plugin) *aigw.BudgetStatus {
+// revertBudgetStatus warns for each plugin of the Route that is not the budget
+// status plugin or an auth plugin. budget_status has no field for it.
+func (r *Reverter) revertBudgetStatus(rt *kong.Route, plugins []kong.Plugin) error {
 	exposed := true
 	cfg := findPlugin(plugins, aimap.BudgetStatusPlugin).Config
-	return &aigw.BudgetStatus{
+	r.out.BudgetStatus = &aigw.BudgetStatus{
 		Exposed: &exposed,
 		Options: aigw.BudgetStatusOptions{
 			Timeout: getInt(cfg, "timeout"),
 		},
 	}
+	for _, p := range plugins {
+		if p.Name == aimap.BudgetStatusPlugin || authPluginNames[p.Name] {
+			continue
+		}
+		if err := r.warn("route %q: plugin %q dropped from the budget status route", rt.Name, p.Name); err != nil {
+			return err
+		}
+	}
+	return nil
 }

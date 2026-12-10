@@ -664,3 +664,27 @@ plugins:
 	require.Contains(t, joined, `plugins scoped to unknown route "plain"; dropped`)
 	require.NotContains(t, joined, `"budget-status"`)
 }
+
+func TestRevertWarnsDroppedBudgetStatusPlugin(t *testing.T) {
+	in := []byte(`_format_version: "3.0"
+services:
+  - name: budget-status
+    url: http://budget-status.upstream.local
+    routes:
+      - name: budget-status
+        paths: ["~/v1/account/budgets/?$"]
+        plugins:
+          - name: key-auth
+            config: {key_names: [x-api-key]}
+          - name: rate-limiting
+            config: {minute: 5}
+          - name: ai-budget-status
+`)
+	doc, warnings, err := revertYAML(t, in, Options{})
+	require.NoError(t, err, "revert")
+	require.NotNil(t, doc.BudgetStatus)
+	require.Equal(t, []string{`route "budget-status": plugin "rate-limiting" dropped from the budget status route`}, warnings)
+
+	_, _, err = Revert(in, Options{Strict: true})
+	require.Error(t, err, "strict revert")
+}
