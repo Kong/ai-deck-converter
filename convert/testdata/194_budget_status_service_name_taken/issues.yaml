@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: budget_status makes a Kong service with the name "budget-status", but the Kong service of agent "budget-status" has this name
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: ERROR

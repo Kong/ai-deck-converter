@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: budget_status makes a Kong consumer with the name "budget-status-anonymous", but a consumer has this name
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: ERROR

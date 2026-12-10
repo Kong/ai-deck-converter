@@ -76,6 +76,7 @@ var allFeatures = []Feature{
 	FeatureIntelligentBalancer,
 	FeatureHTTPAgentUpstreamAuth,
 	FeatureMeta,
+	FeatureBudgetStatus,
 }
 
 func TestFeatureTable(t *testing.T) {

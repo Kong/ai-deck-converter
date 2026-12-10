@@ -1,0 +1,16 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: auth strategy "team-keys" does not set config.principals.enabled to true. The budget status endpoint answers 403 to the callers that it authenticates.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: auth strategy "okta-oidc" does not set config.principals.enabled to true. The budget status endpoint answers 403 to the callers that it authenticates.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING
