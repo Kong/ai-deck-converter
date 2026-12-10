@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     instance_name: ai-model-selector.openai-chat
@@ -104,6 +111,24 @@ plugins:
           weight: 30
     route: openai-chat
     model: '@bco/chat-balanced'
+  - name: ai-models-list
+    instance_name: ai-models-list.openai-models-ai
+    config:
+      models:
+        - format: openai
+          name: '@openai/gpt-4o-mini'
+          providers:
+            - openai
+        - format: openai
+          name: '@google/gemini-2.5-flash'
+          providers:
+            - gemini
+        - format: openai
+          name: '@bco/chat-balanced'
+          providers:
+            - openai
+            - gemini
+    route: openai-models-ai
 ai_models:
   - name: '@openai/gpt-4o-mini'
   - name: '@google/gemini-2.5-flash'

@@ -28,6 +28,13 @@ services:
         strip_path: false
         tags:
           - aigw:responses-lifecycle
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 consumer_groups:
   - name: premium-users
 plugins:
@@ -157,5 +164,16 @@ plugins:
       always_use_authenticated_groups: true
       include_consumer_groups: true
     route: openai-responses-lifecycle
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: guarded
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: guarded

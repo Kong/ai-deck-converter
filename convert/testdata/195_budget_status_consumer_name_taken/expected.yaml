@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 consumers:
   - username: budget-status-anonymous
 plugins:
@@ -50,5 +57,21 @@ plugins:
       principals:
         enabled: true
     route: openai-chat
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        enabled: true
+    route: openai-models-ai
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-gpt-5-4
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: openai-gpt-5-4

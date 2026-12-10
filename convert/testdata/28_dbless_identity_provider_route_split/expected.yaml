@@ -34,6 +34,32 @@ routes:
       - http
       - https
     strip_path: false
+  - id: 2a4132ba-d9fe-5455-ad9a-e70b29f1b07d
+    name: openai-models-oidc-repro-model-a
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/oidc-repro/model-a/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: a07090d8-11d8-5854-a0c4-1bc2a8b6d0c3
+    name: openai-models-oidc-repro-model-b
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/oidc-repro/model-b/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector
@@ -116,6 +142,39 @@ plugins:
       issuer: https://your-idp.example.com/oauth2/default
     route:
       id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
+  - id: 5cb0d54a-9e8e-5df7-b45a-32780a583e4d
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: oidc-repro-model-a
+          providers:
+            - openai
+    route:
+      id: 2a4132ba-d9fe-5455-ad9a-e70b29f1b07d
+  - id: bbefa2a8-2cc8-5081-91f2-2035dfc2b119
+    name: openid-connect
+    config:
+      auth_methods:
+        - bearer
+      bearer_token_param_type:
+        - header
+      cache_tokens_salt: REPRO-SALT
+      consumer_optional: true
+      hide_credentials: true
+      issuer: https://your-idp.example.com/oauth2/default
+    route:
+      id: a07090d8-11d8-5854-a0c4-1bc2a8b6d0c3
+  - id: baf896bf-f98f-5e05-9928-bf72caf9ee2f
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: oidc-repro-model-b
+          providers:
+            - openai
+    route:
+      id: a07090d8-11d8-5854-a0c4-1bc2a8b6d0c3
 ai_models:
   - id: f8ad1382-e6e4-5c95-86fd-ab9a0c84e2b4
     name: oidc-repro-model-a

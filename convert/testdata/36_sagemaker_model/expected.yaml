@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -49,5 +56,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: '@sagemaker/claude-3-5-sonnet'
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: '@sagemaker/claude-3-5-sonnet'
+          providers:
+            - sagemaker
+    route: openai-models-ai
 ai_models:
   - name: '@sagemaker/claude-3-5-sonnet'

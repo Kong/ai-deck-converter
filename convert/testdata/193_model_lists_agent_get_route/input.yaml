@@ -1,0 +1,42 @@
+# An agent on a list path keeps it. A disabled agent and a refining agent
+# leave the list in place. An agent with hosts and no methods still owns it.
+models:
+  - name: catalog-owned
+    capabilities: [generate]
+    formats: [{type: anthropic}]
+    targets: [{name: claude-sonnet-4-5, provider: anthropic}]
+    config: {route: {paths: [/claude-code]}}
+  - name: refined
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/team]}}
+  - name: host-owned
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/hosted]}}
+agents:
+  - name: model-catalog
+    type: http
+    config:
+      url: https://catalog.internal/models
+      route: {paths: [/claude-code/v1/models], methods: [GET]}
+  - name: disabled-catalog
+    type: http
+    enabled: false
+    config:
+      url: https://catalog.internal/models
+      route: {paths: [/team/models], methods: [GET]}
+  - name: tenant-catalog
+    type: http
+    config:
+      url: https://catalog.internal/models
+      route: {paths: [/team/models], hosts: [tenant.example.com], methods: [GET]}
+  - name: host-catalog
+    type: http
+    config:
+      url: https://catalog.internal/models
+      route: {paths: [/hosted/models], hosts: [tenant.example.com]}
+model_providers:
+  - {name: openai, type: openai}
+  - {name: anthropic, type: anthropic}
+  - {name: azure, type: azure}

@@ -136,7 +136,9 @@ type proxyGroup struct {
 	// realtimeModel names the ai_models entry of a route-scoped realtime plugin.
 	// Its targets carry no model_alias. No selector presents an alias on a
 	// WebSocket route, so an aliased target is in a pool nothing selects.
-	realtimeModel     string
+	realtimeModel string
+	// unlisted is true for a listable plugin of an unlisted model.
+	unlisted          bool
 	llmFormat         string
 	genaiCategory     string
 	balancer          map[string]any
@@ -221,6 +223,8 @@ type modelPass struct {
 	// clonedPlugins holds the plugin clones the model-scoped response
 	// transformers need, deduped by name.
 	clonedPlugins map[string]kong.ClonedPlugin
+	listRoutes    map[string]*modelListRoute
+	listOrder     []string
 }
 
 // convertModels groups all (model, target, capability) tuples into routes under
@@ -267,8 +271,10 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 		tokenVaults:         map[*aigw.Model]map[string]any{},
 		bodySizes:           map[*aigw.Model]*int{},
 		clonedPlugins:       map[string]kong.ClonedPlugin{},
+		listRoutes:          map[string]*modelListRoute{},
 	}
 	c.modelRouteModels = map[string][]string{}
+	c.modelListRoutes = nil
 	lifecycleCandidates := c.videoLifecycleCandidates(skipped)
 
 	for i := range c.src.Models {
@@ -335,10 +341,15 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 			for _, alias := range pg.aliases {
 				cfg := pg.proxyConfig()
 				cfg["targets"] = withModelAlias(pg.targets, alias, pg.llmFormat)
+				var tags []string
+				if pg.unlisted {
+					tags = []string{aimap.UnlistedModelTag}
+				}
 				c.out.Plugins = append(c.out.Plugins, kong.Plugin{
 					Name:          "ai-proxy-advanced",
 					Route:         kong.NewStringRef(pg.routeName),
 					Config:        cfg,
+					Tags:          tags,
 					Model:         kong.NewStringRef(alias),
 					TargetSources: pg.targetSources,
 					Source:        pg.source,
@@ -361,6 +372,9 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 	}
 	c.out.Plugins = append(c.out.Plugins, st.guardPlugins...)
 	c.appendModelClones(st)
+	for _, key := range st.listOrder {
+		c.modelListRoutes = append(c.modelListRoutes, st.listRoutes[key])
+	}
 	return true
 }
 
@@ -465,6 +479,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 		return nil
 	}
 	bases := basePaths(m)
+	c.warnUnsupportedListed(src, m)
 
 	// extractModelAliases yields the name(s) a client uses to select this
 	// model: authored aliases, or the model name when none is authored. They
@@ -577,6 +592,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 
 	var targets []plannedTarget
 	var tokenVault map[string]any
+	var listHits []modelListHit
 	for j := range m.TargetModels {
 		tm := &m.TargetModels[j]
 		provider, providerType, problem := c.checkTarget(m, j)
@@ -968,6 +984,18 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				// it): fkScoped leaves pluginAliases empty, so emission never stamps one.
 				target := c.buildTarget(tm, provider, providerType, spec.RouteType, logging)
 				setEndpointUpstreamURL(target, sec, spec, tm)
+				if fkScoped && !websocket && !lifecycle && aimap.IsModelListFormat(format) &&
+					!(t.target.Mantle && format == "openai") &&
+					!aimap.GeminiInteractions(format, providerType, spec.RouteType) {
+					if isListedModel(m) {
+						kongProvider, _ := target["model"].(map[string]any)["provider"].(string)
+						for _, b := range bases {
+							listHits = append(listHits, modelListHit{base: b, format: format, provider: kongProvider})
+						}
+					} else {
+						pg.unlisted = true
+					}
+				}
 				// Dedup on the built target's full shape rather than
 				// (name, route_type): two targets can share a model name yet
 				// be genuinely distinct via different providers (distinct
@@ -1108,6 +1136,9 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 	// set, so these plugins can safely remain route-scoped.
 	idpPlugins, err := c.scopedAuthStrategyPlugins(src, m.Access.AuthStrategies)
 	if err != nil {
+		return err
+	}
+	if err := c.addModelListHits(st, m, aliases, listHits, idpPlugins); err != nil {
 		return err
 	}
 	for _, routeName := range routeNames {

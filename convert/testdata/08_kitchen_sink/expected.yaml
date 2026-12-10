@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: tools-mcp
     url: https://tools.internal/mcp
     routes:
@@ -124,6 +131,18 @@ plugins:
       include_consumer_groups: true
     route: openai-chat
     model: prod-chat
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - premium
+          format: openai
+          name: prod-chat
+          providers:
+            - openai
+            - anthropic
+    route: openai-models-ai
 vaults:
   - prefix: env-vault
     name: env

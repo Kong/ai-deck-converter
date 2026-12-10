@@ -351,6 +351,9 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 				g.model.Config.Model.NameHeader = getBool(cfg, "model_name_header")
 				g.headerSet = true
 			}
+			if hasTag(proxy.Tags, aimap.UnlistedModelTag) {
+				g.model.Config.Model.Listed = boolPtr(false)
+			}
 			if capability != "" {
 				if len(ties) == 0 {
 					g.capsUntied[capability] = true

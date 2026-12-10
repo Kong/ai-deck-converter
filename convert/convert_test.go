@@ -1081,7 +1081,8 @@ auth_strategies:
 
 	var oidcRoute, publicRoute, protectedRoute string
 	for _, plugin := range doc.Plugins {
-		if plugin.Name == "openid-connect" {
+		// The list route of the protected model carries the same plugin.
+		if plugin.Name == "openid-connect" && !strings.HasPrefix(plugin.Route, "openai-models") {
 			require.Empty(t, plugin.Model, "OIDC must be enforced at route scope")
 			oidcRoute = plugin.Route
 		}
@@ -1144,7 +1145,7 @@ auth_strategies:
 
 	var count int
 	for _, plugin := range doc.Plugins {
-		if plugin.Name == "openid-connect" {
+		if plugin.Name == "openid-connect" && !strings.HasPrefix(plugin.Route, "openai-models") {
 			count++
 			require.Equal(t, "openai-chat", plugin.Route)
 			require.Empty(t, plugin.Model, "uniformly guarded models share the route plugin")
@@ -2432,10 +2433,10 @@ models:
 	}
 	require.NoError(t, yaml.Unmarshal(out, &got), "unmarshal output")
 	require.Len(t, got.Services, 1)
-	require.Len(t, got.Services[0].Routes, 2)
+	require.Len(t, got.Services[0].Routes, 4, "two model routes and their list routes")
 
 	routeByPath := map[string]string{}
-	for _, route := range got.Services[0].Routes {
+	for _, route := range got.Services[0].Routes[:2] {
 		require.Len(t, route.Paths, 1)
 		routeByPath[route.Paths[0]] = route.Name
 	}
@@ -2631,7 +2632,7 @@ model_providers:
 		} `yaml:"routes"`
 	}
 	require.NoError(t, yaml.Unmarshal(out, &got), "unmarshal output")
-	require.Len(t, got.Routes, 1, "expected 1 route: %s", out)
+	require.Len(t, got.Routes, 2, "expected the model route and its list route: %s", out)
 	route := got.Routes[0]
 	require.Equal(t, []string{"ai.example.com"}, route.Hosts, "unexpected hosts")
 	require.Equal(t, []string{"GET", "POST"}, route.Methods, "unexpected methods")

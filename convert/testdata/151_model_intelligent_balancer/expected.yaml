@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-routed
+        paths:
+          - ~/routed/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-default-tradeoff
+        paths:
+          - ~/default-tradeoff/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -114,6 +128,22 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat-2
     model: default-tradeoff-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: routed-model
+          providers:
+            - openai
+    route: openai-models-routed
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: default-tradeoff-model
+          providers:
+            - openai
+    route: openai-models-default-tradeoff
 ai_models:
   - name: routed-model
   - name: default-tradeoff-model

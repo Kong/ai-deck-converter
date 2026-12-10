@@ -12,6 +12,13 @@ services:
         strip_path: false
         tags:
           - team-a
+      - name: openai-models
+        paths:
+          - ~/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: flights-mcp
     url: https://flights-mcp.example.com/mcp
     routes:
@@ -61,5 +68,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: gpt-a
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-a
+          providers:
+            - openai
+    route: openai-models
 ai_models:
   - name: gpt-a

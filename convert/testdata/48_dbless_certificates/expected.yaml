@@ -21,6 +21,19 @@ routes:
       - http
       - https
     strip_path: false
+  - id: e1681555-e877-54b2-800b-d528439c9074
+    name: openai-models
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector
@@ -53,6 +66,16 @@ plugins:
       id: 8ae36805-da7a-55b9-b056-72bde6bb937d
     model:
       id: 7b1cfd1c-89d1-5291-8bac-5a9998310a53
+  - id: ee648b13-b30e-5774-9a4e-bf8b55614c18
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: chat
+          providers:
+            - openai
+    route:
+      id: e1681555-e877-54b2-800b-d528439c9074
 certificates:
   - id: c090fb7f-2394-51b4-979f-0ffe4cfd8d14
     cert: |

@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-keys
+        paths:
+          - ~/keys/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: budget-status
     url: http://budget-status.upstream.local
     routes:
@@ -76,5 +83,18 @@ plugins:
       key_names:
         - x-api-key
     route: openai-chat
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-models-keys
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: keys
+          providers:
+            - openai
+    route: openai-models-keys
 ai_models:
   - name: keys

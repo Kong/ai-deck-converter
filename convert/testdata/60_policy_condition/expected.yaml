@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-team
+        paths:
+          - ~/team/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: rate-limiting
     condition: http.request.path ~ "^/ai"
@@ -102,6 +116,22 @@ plugins:
       strategy: local
     route: openai-chat-2
     model: team-gpt
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: guarded-gpt
+          providers:
+            - openai
+    route: openai-models-ai
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: team-gpt
+          providers:
+            - openai
+    route: openai-models-team
 ai_models:
   - name: guarded-gpt
   - name: team-gpt

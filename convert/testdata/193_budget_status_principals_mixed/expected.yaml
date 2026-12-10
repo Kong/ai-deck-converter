@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-keys
+        paths:
+          - ~/keys/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-oidc
+        paths:
+          - ~/oidc/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: budget-status
     url: http://budget-status.upstream.local
     routes:
@@ -126,6 +140,34 @@ plugins:
     config:
       issuer: https://dev-123456.okta.com/oauth2/default
     route: openai-chat-2
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        enabled: true
+    route: openai-models-keys
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: keys
+          providers:
+            - openai
+    route: openai-models-keys
+  - name: openid-connect
+    config:
+      issuer: https://dev-123456.okta.com/oauth2/default
+    route: openai-models-oidc
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: oidc
+          providers:
+            - openai
+    route: openai-models-oidc
 ai_models:
   - name: keys
   - name: oidc
