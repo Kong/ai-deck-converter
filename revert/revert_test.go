@@ -683,7 +683,9 @@ services:
 	doc, warnings, err := revertYAML(t, in, Options{})
 	require.NoError(t, err, "revert")
 	require.NotNil(t, doc.BudgetStatus)
-	require.Equal(t, []string{`route "budget-status": plugin "rate-limiting" dropped from the budget status route`}, warnings)
+	require.Equal(t,
+		[]string{`route "budget-status": plugin "rate-limiting" dropped from the budget status route`},
+		warnings)
 
 	_, _, err = Revert(in, Options{Strict: true})
 	require.Error(t, err, "strict revert")

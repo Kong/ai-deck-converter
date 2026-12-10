@@ -122,7 +122,9 @@ func serviceOwner(svc kong.Service) string {
 // warnBudgetStatusWithoutPrincipals warns for each auth strategy and global
 // authentication policy on the Route that does not enable principals. The
 // plugin answers 403 to a caller without a Kong Identity principal.
-func (c *Converter) warnBudgetStatusWithoutPrincipals(src ConversionIssueSource, refs []string, authPlugins []kong.Plugin) {
+func (c *Converter) warnBudgetStatusWithoutPrincipals(
+	src ConversionIssueSource, refs []string, authPlugins []kong.Plugin,
+) {
 	const consequence = "The budget status endpoint answers 403 to the callers that it authenticates."
 	for _, ref := range refs {
 		if idp := c.authStrategies[ref]; !principalsEnabled(idp.Config) {
