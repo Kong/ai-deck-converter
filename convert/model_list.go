@@ -372,7 +372,8 @@ func agentCoversPath(paths []string, listPath string) bool {
 			}
 			continue
 		}
-		if strings.HasPrefix(listPath, p) {
+		// The list path matches its own trailing slash.
+		if p == listPath+"/" || strings.HasPrefix(listPath, p) {
 			return true
 		}
 	}

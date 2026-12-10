@@ -26,6 +26,8 @@ func TestAgentCoversPath(t *testing.T) {
 		"matching regex":  {paths: []string{`~/claude-code/v1/models$`}, want: true},
 		"other regex":     {paths: []string{`~/agents/[^/]+$`}, want: false},
 		"invalid for RE2": {paths: []string{`~/claude-code(?=x)`}, want: true},
+		"trailing slash":  {paths: []string{"/claude-code/v1/models/"}, want: true},
+		"longer path":     {paths: []string{"/claude-code/v1/models/x"}, want: false},
 		// A regex base path makes the list path a regex. An agent on another
 		// path does not cover it.
 		"regex list, no paths":       {listPath: regexBaseListPath, paths: nil, want: true},
