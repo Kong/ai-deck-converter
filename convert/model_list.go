@@ -320,19 +320,34 @@ func unquoteRegex(s string) (string, bool) {
 	return b.String(), true
 }
 
-// agentCoversPath reports whether agent paths can match listPath, under the
-// rules of RFC 00229. No paths match every path. A regex path is assumed to
-// match.
+// agentCoversPath reports whether agent paths can match listPath. No paths
+// match every path. A regex that Go cannot compile is assumed to match.
 func agentCoversPath(paths []string, listPath string) bool {
 	if len(paths) == 0 || strings.HasPrefix(listPath, "~") {
 		return true
 	}
 	for _, p := range paths {
-		if strings.HasPrefix(p, "~") || strings.HasPrefix(listPath, p) {
+		if regex, ok := strings.CutPrefix(p, "~"); ok {
+			if regexMatchesPath(regex, listPath) {
+				return true
+			}
+			continue
+		}
+		if strings.HasPrefix(listPath, p) {
 			return true
 		}
 	}
 	return false
+}
+
+// regexMatchesPath reports whether a Kong regex path can match path or
+// path with a trailing slash. Kong anchors a regex path at the start.
+func regexMatchesPath(regex, path string) bool {
+	re, err := regexp.Compile("^(?:" + regex + ")")
+	if err != nil {
+		return true
+	}
+	return re.MatchString(path) || re.MatchString(path+"/")
 }
 
 // warnUnsupportedListed reports config.model.listed below the gate.
