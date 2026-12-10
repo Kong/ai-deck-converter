@@ -1,8 +1,10 @@
 package convert
 
 import (
+	"slices"
 	"testing"
 
+	"github.com/Kong/ai-deck-converter/internal/aigw"
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
@@ -91,5 +93,42 @@ func TestListPathOwner(t *testing.T) {
 				t.Errorf("listPathOwner(%v) = %q, want %q", tc.route.Source, got, tc.want)
 			}
 		})
+	}
+}
+
+func TestListableAlias(t *testing.T) {
+	for alias, want := range map[string]bool{
+		"gpt-5": true,
+		" x ":   true,
+		" ":     false,
+		"\t\n":  false,
+		"":      false,
+	} {
+		if got := listableAlias(alias); got != want {
+			t.Errorf("listableAlias(%q) = %v, want %v", alias, got, want)
+		}
+	}
+}
+
+func TestListableAliases(t *testing.T) {
+	m := &aigw.Model{Name: "m"}
+	m.Config.Route.Model.Values = []string{" ", "gpt-5"}
+	c := &Converter{}
+	got := c.listableAliases(m, []string{" ", "gpt-5"})
+	if !slices.Equal(got, []string{"gpt-5"}) {
+		t.Fatalf("listableAliases = %v, want [gpt-5]", got)
+	}
+	if len(c.issues) != 1 {
+		t.Fatalf("issues = %v, want one", c.issues)
+	}
+	issue := c.issues[0]
+	if issue.Code != ConfigFieldDropped || !slices.Equal(issue.Source.Fields, []string{"config.route.model.values[0]"}) {
+		t.Errorf("issue = %+v, want CONFIG_FIELD_DROPPED at config.route.model.values[0]", issue)
+	}
+
+	named := &aigw.Model{Name: " "}
+	unnamed := &Converter{}
+	if got := unnamed.listableAliases(named, []string{" "}); len(got) != 0 || len(unnamed.issues) != 0 {
+		t.Errorf("name alias: got %v issues %v, want none", got, unnamed.issues)
 	}
 }

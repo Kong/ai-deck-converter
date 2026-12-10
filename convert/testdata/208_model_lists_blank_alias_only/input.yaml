@@ -1,0 +1,8 @@
+# A model whose only alias is blank is on no list, and its group gets none.
+models:
+  - name: blank-only
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/team], model: {values: [" "]}}}
+model_providers:
+  - {name: openai, type: openai}

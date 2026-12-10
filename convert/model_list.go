@@ -2,6 +2,7 @@ package convert
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -60,7 +61,11 @@ func isListedModel(m *aigw.Model) bool {
 func (c *Converter) addModelListHits(
 	st *modelPass, m *aigw.Model, aliases []string, hits []modelListHit, authPlugins []kong.Plugin,
 ) error {
-	if !isListedModel(m) {
+	if !isListedModel(m) || len(hits) == 0 {
+		return nil
+	}
+	aliases = c.listableAliases(m, aliases)
+	if len(aliases) == 0 {
 		return nil
 	}
 	rules := listRouteRules(m.Config.Route)
@@ -96,6 +101,35 @@ func (c *Converter) addModelListHits(
 		}
 	}
 	return nil
+}
+
+// listableAliases returns the aliases that a list can carry. It warns for each
+// blank alias of config.route.model.values that it leaves out.
+func (c *Converter) listableAliases(m *aigw.Model, aliases []string) []string {
+	values := m.Config.Route.Model.Values
+	out := make([]string, 0, len(aliases))
+	for _, alias := range aliases {
+		if listableAlias(alias) {
+			out = append(out, alias)
+			continue
+		}
+		index := slices.Index(values, alias)
+		if index < 0 {
+			continue
+		}
+		c.warn(issueSource(kindModel, m.Name).at(fmt.Sprintf("config.route.model.values[%d]", index)),
+			ConfigFieldDropped,
+			"model %q: the alias in config.route.model.values[%d] is blank. "+
+				"The model list leaves it out, because ai-models-list rejects a blank entry name.",
+			m.Name, index)
+	}
+	return out
+}
+
+// listableAlias reports whether an ai-models-list entry accepts the alias.
+// The plugin requires one character that is not whitespace in the name.
+func listableAlias(alias string) bool {
+	return strings.TrimLeft(alias, " \t\n\v\f\r") != ""
 }
 
 func (lr *modelListRoute) addEntry(m *aigw.Model, alias, format, provider string) {
