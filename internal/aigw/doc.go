@@ -8,6 +8,7 @@ import "gopkg.in/yaml.v3"
 type Document struct {
 	Models         []Model         `yaml:"models,omitempty"`
 	ModelProviders []Provider      `yaml:"model_providers,omitempty"`
+	Routes         []Route         `yaml:"routes,omitempty"`
 	MCPServers     []MCPServer     `yaml:"mcp_servers,omitempty"`
 	Agents         []Agent         `yaml:"agents,omitempty"`
 	Policies       []Policy        `yaml:"policies,omitempty"`
@@ -20,6 +21,7 @@ type Document struct {
 	CACertificates []CACertificate `yaml:"ca_certificates,omitempty"`
 	Certificates   []Certificate   `yaml:"certificates,omitempty"`
 	SNIs           []SNI           `yaml:"snis,omitempty"`
+	BudgetStatus   *BudgetStatus   `yaml:"budget_status,omitempty"`
 }
 
 // documentFields mirrors Document without its UnmarshalYAML, so the decoder

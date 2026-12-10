@@ -104,9 +104,16 @@ type Converter struct {
 	tvOIDCSilent   bool
 	consumerGroups map[string]*aigw.ConsumerGroup
 	datastores     map[string]*aigw.Datastore
+	routes         map[string]*aigw.Route
+	// entityRoutes holds the Route name of each entity with a ref. The key
+	// is entityRouteKey.
+	entityRoutes map[string]string
 
 	issues []ConversionIssue
 
+	// skippedModels holds the indexes of the models that convertModels left
+	// out.
+	skippedModels map[int][]ConversionIssue
 	// modelRouteModels holds the names of the models on each model route.
 	modelRouteModels map[string][]string
 
@@ -127,6 +134,8 @@ func newConverter(doc *aigw.Document, opts Options) *Converter {
 		tvOIDCWarned:      map[string]bool{},
 		consumerGroups:    map[string]*aigw.ConsumerGroup{},
 		datastores:        map[string]*aigw.Datastore{},
+		routes:            map[string]*aigw.Route{},
+		entityRoutes:      map[string]string{},
 	}
 }
 
@@ -142,6 +151,7 @@ func (c *Converter) result() *ConversionResult {
 
 func (c *Converter) run() {
 	c.buildRegistries()
+	c.resolveRoutes()
 	c.convertGlobalPolicies()
 	c.convertCustomPolicies()
 	c.convertVaults()
@@ -157,6 +167,7 @@ func (c *Converter) run() {
 	c.warnUnreorderedResponseTransformers()
 	c.convertMCPServers()
 	c.convertAgents()
+	c.convertBudgetStatus()
 	c.convertCredentialManagers()
 	c.secureTokenVaultCallbackRoute()
 	c.revealTokenVaultCredentials()

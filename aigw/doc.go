@@ -21,6 +21,7 @@ type (
 	AuthParam         = internal.AuthParam
 	Policy            = internal.Policy
 	CustomPolicy      = internal.CustomPolicy
+	Route             = internal.Route
 	RouteConfig       = internal.RouteConfig
 	CIDRPort          = internal.CIDRPort
 	Logging           = internal.Logging
@@ -37,6 +38,7 @@ type (
 	Certificate       = internal.Certificate
 	CACertificate     = internal.CACertificate
 	SNI               = internal.SNI
+	BudgetStatus      = internal.BudgetStatus
 )
 
 func Parse(data []byte) (*Document, error) {

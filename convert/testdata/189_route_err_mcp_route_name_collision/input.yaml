@@ -1,0 +1,24 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+routes:
+  - name: public-llm-openai-chat
+    config: {paths: [/mcp]}
+  - name: public-llm
+    config: {paths: [/ai]}
+models:
+  - name: gpt
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public-llm}}
+mcp_servers:
+  - type: passthrough-listener
+    name: m
+    upstream_url: https://m.example.com/mcp
+    config: {route: {ref: public-llm-openai-chat}}
+    tools: []

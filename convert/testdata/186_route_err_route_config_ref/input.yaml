@@ -1,0 +1,18 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+routes:
+  - name: base
+    config: {paths: [/ai]}
+  - name: chained
+    config: {ref: base}
+models:
+  - name: gpt
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: chained}}

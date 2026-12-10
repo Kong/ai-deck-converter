@@ -1,4 +1,4 @@
-# A 2.4 data plane has no intelligent balancer. The intelligent model is left
+# A 2.3 data plane has no intelligent balancer. The intelligent model is left
 # out. The round-robin model still converts.
 models:
   - name: routed-model

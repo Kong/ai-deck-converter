@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "public" is already used by model "gpt", and a route serves one kind of entity
+  source:
+    kind: mcp_server
+    name: m
+    fields:
+      - config.route.ref
+  severity: ERROR

@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: model "by-llm" and model "by-model" share the route "public-openai-chat", but read the model name from different sources. The order of the ai-model-selector sources decides the model for a request that names a model in more than one source.
+  source:
+    kind: model
+    name: by-llm
+    fields:
+      - config.route.model
+  severity: WARNING

@@ -3,6 +3,8 @@ package revert
 import (
 	"sort"
 
+	"github.com/Kong/ai-deck-converter/internal/aigw"
+	"github.com/Kong/ai-deck-converter/internal/aimap"
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
@@ -35,6 +37,10 @@ func (r *Reverter) revertServices() error {
 			rt := &svc.Routes[j]
 			plugins := inheritPlugins(r.routePlugins(rt), svcAIPlugins)
 			switch {
+			case isBudgetStatusRoute(plugins):
+				if err := r.revertBudgetStatus(rt, plugins); err != nil {
+					return err
+				}
 			case hasPlugin(plugins, "ai-proxy-advanced"):
 				if err := r.accumulateModelRoute(acc, rt, plugins); err != nil {
 					return err
@@ -67,6 +73,17 @@ func (r *Reverter) revertServices() error {
 				name = pr.route.Name
 			}
 			if err := r.revertAgent(svc, pr.route, name, pr.plugins, svcPlugins); err != nil {
+				return err
+			}
+		}
+	}
+
+	// A budget status Route without a Service comes from an older output.
+	for i := range r.src.Routes {
+		rt := &r.src.Routes[i]
+		if plugins := r.routePlugins(rt); isBudgetStatusRoute(plugins) {
+			routesSeen[rt.Name] = true
+			if err := r.revertBudgetStatus(rt, plugins); err != nil {
 				return err
 			}
 		}
@@ -121,4 +138,32 @@ func inheritPlugins(routePlugins, inherited []kong.Plugin) []kong.Plugin {
 		}
 	}
 	return out
+}
+
+// isBudgetStatusRoute reports whether plugins hold the budget status plugin.
+// Its auth plugins come from the model auth strategies, so revert drops them.
+func isBudgetStatusRoute(plugins []kong.Plugin) bool {
+	return hasPlugin(plugins, aimap.BudgetStatusPlugin)
+}
+
+// revertBudgetStatus warns for each plugin of the Route that is not the budget
+// status plugin or an auth plugin. budget_status has no field for it.
+func (r *Reverter) revertBudgetStatus(rt *kong.Route, plugins []kong.Plugin) error {
+	exposed := true
+	cfg := findPlugin(plugins, aimap.BudgetStatusPlugin).Config
+	r.out.BudgetStatus = &aigw.BudgetStatus{
+		Exposed: &exposed,
+		Options: aigw.BudgetStatusOptions{
+			Timeout: getInt(cfg, "timeout"),
+		},
+	}
+	for _, p := range plugins {
+		if p.Name == aimap.BudgetStatusPlugin || authPluginNames[p.Name] {
+			continue
+		}
+		if err := r.warn("route %q: plugin %q dropped from the budget status route", rt.Name, p.Name); err != nil {
+			return err
+		}
+	}
+	return nil
 }

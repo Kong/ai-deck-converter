@@ -12,7 +12,8 @@ models:
         paths: [ /cheap ]
       balancer:
         algorithm: intelligent
-        cost_quality_tradeoff: cost
+        cost_quality_tradeoff:
+          type: cost
         session_affinity:
           enabled: true
           storage:
@@ -54,7 +55,8 @@ models:
         paths: [ /premium ]
       balancer:
         algorithm: intelligent
-        cost_quality_tradeoff: quality
+        cost_quality_tradeoff:
+          type: quality
         session_affinity:
           enabled: true
           storage:

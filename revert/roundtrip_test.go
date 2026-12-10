@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -17,6 +18,8 @@ import (
 const noStrategyTokenVault = "revert does not lift auth strategy token_vault or the callback route"
 
 const noExchange = "revert does not lift token-vault-exchange or the callback route"
+
+const sameRouteAlias = "revert merges plugins that share a route and an ai-models entry"
 
 // roundTripSkip lists forward golden cases whose reverse direction is not (yet)
 // implemented, so the round-trip gate skips them instead of failing. The
@@ -33,6 +36,8 @@ var roundTripSkip = map[string]string{
 	"149_shared_api_model_body_size":                 "revert does not split type api models that share one route",
 	"151_token_vault_realtime_websocket":             noExchange,
 	"156_auth_strategy_token_vault_second_datastore": noStrategyTokenVault,
+	"174_route_alias_conflict":                       sameRouteAlias,
+	"175_route_name_is_alias":                        sameRouteAlias,
 }
 
 // TestRoundTrip verifies that reverting the forward converter's output and
@@ -97,7 +102,8 @@ func unexpectedIssues(t *testing.T, dir string, issues []convert.ConversionIssue
 	for _, issue := range issues {
 		known := issue.Severity == convert.Warning &&
 			(slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return reflect.DeepEqual(f, issue) }) ||
-				wildcard[issue.Source.Name] && wildcardWarning(issue))
+				wildcard[issue.Source.Name] && wildcardWarning(issue) ||
+				slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return samePrincipalsWarning(f, issue) }))
 		if !known {
 			out = append(out, issue)
 		}
@@ -144,6 +150,20 @@ func wildcardWarning(issue convert.ConversionIssue) bool {
 	}
 	return issue.Code == convert.BehaviorMayDiffer && (slices.Equal(fields, []string{"targets"}) ||
 		len(fields) == 2 && strings.HasPrefix(fields[0], "capabilities[") && strings.HasPrefix(fields[1], "targets["))
+}
+
+// quotedName matches a quoted name in an issue reason.
+var quotedName = regexp.MustCompile(`"[^"]*"`)
+
+// samePrincipalsWarning reports whether a and b are one budget status
+// principals warning. Revert gives auth strategies and policies new names, so
+// the names in the reasons can differ.
+func samePrincipalsWarning(a, b convert.ConversionIssue) bool {
+	if a.Code != convert.BehaviorMayDiffer || !reflect.DeepEqual(a.Source, b.Source) ||
+		!strings.Contains(a.Reason, "config.principals.enabled") {
+		return false
+	}
+	return quotedName.ReplaceAllString(a.Reason, `""`) == quotedName.ReplaceAllString(b.Reason, `""`)
 }
 
 // latestConvertOptions targets the newest known release, as the convert

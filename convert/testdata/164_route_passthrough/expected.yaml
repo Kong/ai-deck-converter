@@ -1,0 +1,31 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: public-openai-passthrough
+        paths:
+          - /ai
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
+plugins:
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: gpt-5
+            provider: openai
+          route_type: passthrough
+    route: public-openai-passthrough
+ai_models:
+  - name: pass

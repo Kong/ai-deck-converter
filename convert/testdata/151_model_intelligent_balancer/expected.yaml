@@ -41,6 +41,7 @@ plugins:
           url: https://classifier.internal
         cost_quality_tradeoff: 1
         retries: 3
+        strategy: weighted
       conversation_state:
         enabled: true
         strategy: local
@@ -92,7 +93,9 @@ plugins:
           name: jev-latest
           type: custom
           url: http://classifier.internal:8080
-        cost_quality_tradeoff: 0.5
+        cost_quality_tradeoff: 0.7
+        margin: 10
+        strategy: margin
       genai_category: text/generation
       llm_format: openai
       max_request_body_size: 50000000

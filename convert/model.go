@@ -3,6 +3,7 @@ package convert
 import (
 	"cmp"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"math"
@@ -251,6 +252,7 @@ func (c *Converter) convertModels() {
 		*c.out = out
 		c.issues = c.issues[:issueCount]
 	}
+	c.skippedModels = skipped
 }
 
 // convertModelsPass converts every model not in skipped. When a model fails,
@@ -314,7 +316,7 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 				Route:    kong.NewStringRef(g.route.Name),
 				Config:   selectorCfg,
 				Ordering: c.selectorOrdering(st, g.route.Name),
-				Source:   source("model", g.route.Source.EntityName, "config.route.model", mappings...),
+				Source:   source("model", g.models[0], "config.route.model", mappings...),
 			})
 		}
 		for _, pg := range g.proxies {
@@ -757,6 +759,10 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				// Each WebSocket route therefore serves one model.
 				// A lifecycle route instead merges its models into one plugin,
 				// as type "api" models do.
+				entityRoute := c.entityRouteName(kindModel, m.Name)
+				if entityRoute != "" {
+					key += "|route:" + entityRoute
+				}
 				if websocket {
 					key += "|" + m.Name
 				}
@@ -769,7 +775,8 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				}
 				g := st.groups[key]
 				if g == nil {
-					routeName := uniqueModelRouteName(sec+"-"+spec.RouteLabel, st.usedRouteNames)
+					routeName := uniqueModelRouteName(
+						routePrefix(entityRoute)+sec+"-"+spec.RouteLabel, st.usedRouteNames)
 					g = &routeGroup{
 						route: buildModelRoute(
 							m.Config.Route, routeName,
@@ -780,11 +787,12 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					if websocket {
 						st.websocketRoutes[routeName] = g.route.Protocols
 					}
+					g.route.Tags = withRouteTag(g.route.Tags, entityRoute)
 					if lifecycle {
 						g.route.Tags = append(g.route.Tags, aimap.ResponsesLifecycleRouteTag)
 					}
 
-					g.route.Source = source("model", m.Name, "config.route")
+					g.route.Source = c.modelRouteSource(m.Name, entityRoute)
 					st.groups[key] = g
 					st.order = append(st.order, key)
 				}
@@ -1291,10 +1299,14 @@ func (c *Converter) convertVideoLifecycle(
 	if !ok {
 		return nil
 	}
-	routeName := uniqueModelRouteName(candidate.section+"-"+lifecycle.Label, st.usedRouteNames)
+	entityRoute := c.entityRouteName(kindModel, candidate.model.Name)
+	routeName := uniqueModelRouteName(
+		routePrefix(entityRoute)+candidate.section+"-"+lifecycle.Label, st.usedRouteNames)
 	route := buildVideoLifecycleRoute(candidate.model.Config.Route, routeName, basePaths(candidate.model),
 		candidate.spec, lifecycle.Methods)
-	route.Source = source("model", candidate.model.Name, "config.route")
+	route.Tags = withRouteTag(route.Tags[:len(route.Tags)-1], entityRoute)
+	route.Tags = append(route.Tags, aimap.VideoLifecycleRouteTag)
+	route.Source = c.modelRouteSource(candidate.model.Name, entityRoute)
 	service.Routes = append(service.Routes, route)
 
 	targets := make([]map[string]any, 0, len(candidate.targets))
@@ -1433,7 +1445,7 @@ func authStrategyKey(refs []string) string {
 // Models in skipped and targets that checkTarget rejects are left out.
 func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) []videoLifecycleCandidate {
 	var candidates []videoLifecycleCandidate
-	sharedRoutes := map[string][]int{}
+	routeSet := map[string][]int{}
 	var sharedOrder []string
 	// explicitVideo holds the models that list video. A video capability
 	// from "*" gives no lifecycle warning.
@@ -1513,11 +1525,11 @@ func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) 
 			if err != nil {
 				key = m.Name
 			}
-			key = section + "|" + key
-			if _, ok := sharedRoutes[key]; !ok {
+			key = section + "|" + c.entityRouteName(kindModel, m.Name) + "|" + key
+			if _, ok := routeSet[key]; !ok {
 				sharedOrder = append(sharedOrder, key)
 			}
-			sharedRoutes[key] = append(sharedRoutes[key], i)
+			routeSet[key] = append(routeSet[key], i)
 			candidates = append(candidates, videoLifecycleCandidate{
 				index: i, model: m, targets: lifecycleTargets, spec: spec, section: section,
 			})
@@ -1525,7 +1537,7 @@ func (c *Converter) videoLifecycleCandidates(skipped map[int][]ConversionIssue) 
 	}
 
 	for _, key := range sharedOrder {
-		indexes := sharedRoutes[key]
+		indexes := routeSet[key]
 		if len(indexes) < 2 { //nolint:mnd
 			continue
 		}
@@ -2074,11 +2086,22 @@ func intelligentBalancerConfig(cfg map[string]any) {
 	for _, key := range aimap.IntelligentAPIOnlyKeys {
 		delete(cfg, key)
 	}
-	tradeoff, ok := cfg["cost_quality_tradeoff"]
-	if !ok {
-		tradeoff = aimap.DefaultCostQualityTradeoff
+	tradeoff, _ := aimap.ParseCostQualityTradeoff(cfg["cost_quality_tradeoff"])
+	margin := cfg["strategy"] == aimap.MarginStrategy
+	preset := tradeoff.Type
+	switch {
+	case tradeoff.Type == aimap.CustomCostQualityTradeoff && margin:
+		cfg["margin"] = tradeoff.Value
+		// The margin strategy does not read the tradeoff. The data plane
+		// requires one.
+		preset = aimap.DefaultCostQualityTradeoff
+	case tradeoff.Type == aimap.CustomCostQualityTradeoff:
+		cfg["cost_quality_tradeoff"] = aimap.CustomToPlugin(tradeoff.Value)
+		preset = ""
+	case margin:
+		cfg["margin"], _ = aimap.PresetMargin(preset)
 	}
-	if n, ok := aimap.CostQualityTradeoffToPlugin(tradeoff); ok {
+	if n, ok := aimap.CostQualityTradeoffToPlugin(preset); ok {
 		cfg["cost_quality_tradeoff"] = n
 	}
 	if classifier, ok := cfg["classifier"].(map[string]any); ok {
@@ -2087,8 +2110,8 @@ func intelligentBalancerConfig(cfg map[string]any) {
 }
 
 // checkIntelligentBalancer fails the model when an intelligent balancer field
-// has no ai-proxy-advanced value. A strategy other than the data plane one
-// gives a warning, because the data plane has no strategy field.
+// has no ai-proxy-advanced value. The cost_quality_tradeoff sets the margin of
+// the margin strategy.
 func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.Model) error {
 	b := m.Config.Balancer
 	if balancerAlgorithm(b) != aimap.IntelligentAlgorithm {
@@ -2102,17 +2125,19 @@ func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.
 		return c.fail(src.at("config.balancer.version"), ConfigFieldInvalid,
 			"model %q: intelligent balancer version %v is unknown", m.Name, v)
 	}
-	if v, ok := b.Fields["strategy"]; ok && v != aimap.DefaultIntelligentStrategy {
-		c.warn(src.at("config.balancer.strategy"), BehaviorMayDiffer,
-			"model %q: the data plane has no intelligent balancer strategy and uses %q, not %v",
-			m.Name, aimap.DefaultIntelligentStrategy, v)
+	strategy, hasStrategy := b.Fields["strategy"]
+	if hasStrategy && !slices.Contains(aimap.IntelligentStrategies, fmt.Sprint(strategy)) {
+		return c.fail(src.at("config.balancer.strategy"), ConfigFieldInvalid,
+			"model %q: intelligent balancer strategy %v is not %s",
+			m.Name, strategy, strings.Join(aimap.IntelligentStrategies, " or "))
 	}
-	if v, ok := b.Fields["cost_quality_tradeoff"]; ok {
-		if _, known := aimap.CostQualityTradeoffToPlugin(v); !known {
-			return c.fail(src.at("config.balancer.cost_quality_tradeoff"), ConfigFieldInvalid,
-				"model %q: cost_quality_tradeoff %v is not cost, balanced, quality or a number from 0 to 1",
-				m.Name, v)
-		}
+	if _, ok := b.Fields["margin"]; ok {
+		return c.fail(src.at("config.balancer.margin"), ConfigFieldInvalid,
+			"model %q: config.balancer.margin is not a model field. The cost_quality_tradeoff sets it.",
+			m.Name)
+	}
+	if err := c.checkTradeoff(src, m.Name, b); err != nil {
+		return err
 	}
 	classifier, ok := b.Fields["classifier"].(map[string]any)
 	if !ok {
@@ -2129,6 +2154,34 @@ func (c *Converter) checkIntelligentBalancer(src ConversionIssueSource, m *aigw.
 			m.Name, strings.Join(dropped, ", "))
 	}
 	return nil
+}
+
+// legacyCustomTradeoffKey is the custom number field of an earlier API. The
+// plugin schema does not have it.
+const legacyCustomTradeoffKey = "custom_cost_quality_tradeoff"
+
+// checkTradeoff fails the model when cost_quality_tradeoff is not a valid API
+// object.
+func (c *Converter) checkTradeoff(src ConversionIssueSource, model string, b *aigw.Balancer) error {
+	if _, ok := b.Fields[legacyCustomTradeoffKey]; ok {
+		return c.fail(src.at("config.balancer."+legacyCustomTradeoffKey), ConfigFieldInvalid,
+			"model %q: %s is not a model field. Use cost_quality_tradeoff {type: custom, value}.",
+			model, legacyCustomTradeoffKey)
+	}
+	_, err := aimap.ParseCostQualityTradeoff(b.Fields["cost_quality_tradeoff"])
+	var tradeoffErr *aimap.TradeoffError
+	if !errors.As(err, &tradeoffErr) {
+		return nil
+	}
+	field := "config.balancer.cost_quality_tradeoff"
+	if tradeoffErr.Field != "" {
+		field += "." + tradeoffErr.Field
+	}
+	code := ConfigFieldInvalid
+	if tradeoffErr.Missing {
+		code = MissingRequiredConfigField
+	}
+	return c.fail(src.at(field), code, "model %q: %s", model, tradeoffErr.Msg)
 }
 
 // balancerExtra pulls a hoisted field out of the balancer block so it can be
@@ -2954,4 +3007,29 @@ func setEndpointUpstreamURL(target map[string]any, section string, spec aimap.En
 	if opts["upstream_url"] == nil {
 		opts["upstream_url"] = url
 	}
+}
+
+func routePrefix(route string) string {
+	if route == "" {
+		return ""
+	}
+	return route + "-"
+}
+
+// withRouteTag adds the tag of the Route to tags. A Kong route of an
+// inline route keeps its tags.
+func withRouteTag(tags []string, route string) []string {
+	if route == "" {
+		return tags
+	}
+	return append(tags, aimap.EncodeRoute(route))
+}
+
+// modelRouteSource returns the source of a model Kong route. A Route
+// holds the matchers, so it owns the route.
+func (c *Converter) modelRouteSource(model, routeName string) *kong.Source {
+	if routeName != "" {
+		return source(kindRoute, routeName, "config")
+	}
+	return source("model", model, "config.route")
 }

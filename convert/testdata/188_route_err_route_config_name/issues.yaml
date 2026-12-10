@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_IGNORED
+  reason: route "public" sets config.name. The name of the route names the Kong routes.
+  source:
+    kind: route
+    name: public
+    fields:
+      - config.name
+  severity: WARNING

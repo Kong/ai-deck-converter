@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: route "openai-chat" of model "inline" can match the same requests as route "public-openai-chat" of route "public". Kong sends each such request to only one of these routes.
+  source:
+    kind: model
+    name: inline
+    fields:
+      - config.route
+  severity: WARNING

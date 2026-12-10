@@ -99,6 +99,7 @@ type ModelPathSelectorConfig struct {
 }
 
 type ModelRouteConfig struct {
+	Ref                     string              `yaml:"ref,omitempty"`
 	Name                    string              `yaml:"name,omitempty"`
 	Paths                   []string            `yaml:"paths,omitempty"`
 	Hosts                   []string            `yaml:"hosts,omitempty"`

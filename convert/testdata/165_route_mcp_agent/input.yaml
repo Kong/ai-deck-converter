@@ -1,0 +1,17 @@
+routes:
+  - name: mcp-route
+    config: {paths: [/mcp/flights]}
+  - name: agent-route
+    config: {paths: [/agent]}
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights-mcp.example.com/mcp
+    config: {route: {ref: mcp-route}}
+    tools: []
+agents:
+  - type: http
+    name: helper
+    config:
+      url: https://helper.internal/api
+      route: {ref: agent-route}

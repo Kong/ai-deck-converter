@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: model "second" uses the alias "fast" on the route "public-openai-chat", but model "first" already uses it there. Both models make plugins with the same route and ai_models scope.
+  source:
+    kind: model
+    name: second
+    fields:
+      - config.route.model.values
+  severity: WARNING

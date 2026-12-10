@@ -141,7 +141,7 @@ func routeConfig(rt *kong.Route, entityName string) aigw.RouteConfig {
 		PreserveHost: rt.PreserveHost,
 		Tags:         rt.Tags,
 	}
-	if rt.Name != entityName+"-route" {
+	if name, _ := aimap.DecodeRoute(rt.Tags); name == "" && rt.Name != entityName+"-route" {
 		rc.Name = rt.Name
 	}
 	return rc

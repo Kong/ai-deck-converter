@@ -1,0 +1,120 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /weighted-custom/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat-2
+        paths:
+          - /margin-custom/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: intelligent
+        classifier:
+          context_window: 32768
+          name: jev-latest
+          type: custom
+          url: https://classifier.internal
+        cost_quality_tradeoff: 0.3
+        strategy: weighted
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: '{vault://env/openai-key}'
+          description: gpt-4o-mini
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: weighted-custom-model
+            name: gpt-4o-mini
+            provider: openai
+          route_type: llm/v1/chat
+        - auth:
+            header_name: Authorization
+            header_value: '{vault://env/openai-key}'
+          description: gpt-4.1
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: weighted-custom-model
+            name: gpt-4.1
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: weighted-custom-model
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: intelligent
+        classifier:
+          context_window: 32768
+          name: jev-latest
+          type: custom
+          url: https://classifier.internal
+        cost_quality_tradeoff: 0.7
+        margin: 15
+        strategy: margin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: '{vault://env/openai-key}'
+          description: gpt-4o-mini
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: margin-custom-model
+            name: gpt-4o-mini
+            provider: openai
+          route_type: llm/v1/chat
+        - auth:
+            header_name: Authorization
+            header_value: '{vault://env/openai-key}'
+          description: gpt-4.1
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: margin-custom-model
+            name: gpt-4.1
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: margin-custom-model
+ai_models:
+  - name: weighted-custom-model
+  - name: margin-custom-model

@@ -122,6 +122,8 @@ const (
 	// FeatureHTTPAgentUpstreamAuth is the signing of an http agent request by
 	// ai-a2a-proxy. Older releases only sign A2A requests.
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
+	// FeatureBudgetStatus is the ai-proxy-advanced route_type llm/v1/budgets.
+	FeatureBudgetStatus Feature = "budget-status"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -161,9 +163,10 @@ var featureSince = map[Feature]Version{
 	FeatureSanitizerAllWithCredentials:   mustVersion("2.3"),
 	FeatureClonedPlugins:                 mustVersion("2.1"),
 	FeatureSessionAffinity:               mustVersion("2.4"),
-	FeatureIntelligentBalancer:           mustVersion("2.5"),
+	FeatureIntelligentBalancer:           mustVersion("2.4"),
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
+	FeatureBudgetStatus:                  mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an

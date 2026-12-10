@@ -22,3 +22,17 @@ func TestTagsToLabelsSkipsForeignTags(t *testing.T) {
 	require.Equal(t, map[string]string{"env": "prod"}, labels)
 	require.Equal(t, []string{"no-separator", "other/x:y"}, rest)
 }
+
+func TestRouteTagRoundTrip(t *testing.T) {
+	tag := EncodeRoute("public-llm")
+	require.Equal(t, "ai-gateway-route:public-llm", tag)
+	require.True(t, IsRouteTag(tag))
+
+	name, rest := DecodeRoute([]string{"a", tag, "b"})
+	require.Equal(t, "public-llm", name)
+	require.Equal(t, []string{"a", "b"}, rest)
+
+	name, rest = DecodeRoute([]string{"a"})
+	require.Empty(t, name)
+	require.Equal(t, []string{"a"}, rest)
+}

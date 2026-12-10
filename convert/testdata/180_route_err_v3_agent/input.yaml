@@ -1,0 +1,14 @@
+routes:
+  - name: public
+    config: {paths: [/agent]}
+agents:
+  - type: http
+    name: a1
+    config:
+      url: https://a.internal/api
+      route: {ref: public}
+  - type: http
+    name: a2
+    config:
+      url: https://a.internal/api
+      route: {ref: public}

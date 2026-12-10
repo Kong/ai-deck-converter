@@ -112,3 +112,23 @@ func EncodeRealtimeModel(name string) string {
 func DecodeRealtimeModel(tags []string) (name string, rest []string) {
 	return decodeTaggedValue(tags, realtimeModelTag)
 }
+
+// routeTag namespaces the tag that names the Route entity of a Kong
+// route.
+const routeTag = "ai-gateway-route:"
+
+// IsRouteTag reports whether tag has the prefix of EncodeRoute.
+func IsRouteTag(tag string) bool {
+	return strings.HasPrefix(tag, routeTag)
+}
+
+// EncodeRoute renders a Route name as a tag Kong can carry.
+func EncodeRoute(name string) string {
+	return routeTag + name
+}
+
+// DecodeRoute finds the tag written by EncodeRoute and returns the
+// Route name, along with the remaining tags in input order.
+func DecodeRoute(tags []string) (name string, rest []string) {
+	return decodeTaggedValue(tags, routeTag)
+}

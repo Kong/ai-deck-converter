@@ -108,12 +108,14 @@ const (
 	kindModelProvider    = "model_provider"
 	kindMCPServer        = "mcp_server"
 	kindAgent            = "agent"
+	kindRoute            = "route"
 	kindPolicy           = "policy"
 	kindCustomPolicy     = "custom_policy"
 	kindAuthStrategy     = "auth_strategy"
 	kindConsumer         = "consumer"
 	kindConsumerGroup    = "consumer_group"
 	kindSNI              = "sni"
+	kindBudgetStatus     = "budget_status"
 	kindConversionOption = "option"
 )
 

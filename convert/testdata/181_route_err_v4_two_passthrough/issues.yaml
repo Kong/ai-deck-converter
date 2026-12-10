@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: route "public" is already used by passthrough model "p1", and a route serves one passthrough model
+  source:
+    kind: model
+    name: p2
+    fields:
+      - config.route.ref
+  severity: ERROR
