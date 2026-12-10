@@ -1,4 +1,5 @@
 # An unlisted model leaves its group. A group of unlisted models gets no list.
+# An unlisted model with nothing to list gets no warning.
 models:
   - name: shown
     capabilities: [generate]
@@ -12,6 +13,10 @@ models:
     capabilities: [generate]
     targets: [{name: gpt-5, provider: openai}]
     config: {route: {paths: [/private]}, model: {listed: false}}
+  - name: hidden-raw
+    formats: [{type: passthrough}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/raw]}, model: {listed: false}}
 model_providers:
   - {name: openai, type: openai}
   - {name: anthropic, type: anthropic}
