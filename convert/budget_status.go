@@ -42,10 +42,12 @@ func (c *Converter) convertBudgetStatus() {
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
 			return err
 		}
-		authPlugins, err := c.scopedAuthStrategyPlugins(src, c.budgetStatusAuthStrategies())
+		refs := c.budgetStatusAuthStrategies()
+		authPlugins, err := c.scopedAuthStrategyPlugins(src, refs)
 		if err != nil {
 			return err
 		}
+		c.warnBudgetStatusWithoutPrincipals(src, refs, authPlugins)
 		// The fallback Consumer has no request-termination plugin.
 		// A request without a credential then reaches the budget status plugin.
 		for i := range authPlugins {
@@ -77,6 +79,29 @@ func (c *Converter) convertBudgetStatus() {
 		c.out.Routes = append(c.out.Routes, budgetStatusWellKnownRoute())
 		return nil
 	})
+}
+
+// warnBudgetStatusWithoutPrincipals warns for each auth strategy and global
+// authentication policy on the Route that does not enable principals. The
+// plugin answers 403 to a caller without a Kong Identity principal.
+func (c *Converter) warnBudgetStatusWithoutPrincipals(src ConversionIssueSource, refs []string, authPlugins []kong.Plugin) {
+	const consequence = "The budget status endpoint answers 403 to the callers that it authenticates."
+	for _, ref := range refs {
+		if idp := c.authStrategies[ref]; !principalsEnabled(idp.Config) {
+			c.warn(src.at("enabled"), BehaviorMayDiffer,
+				"auth strategy %q does not set config.principals.enabled to true. "+consequence, ref)
+		}
+	}
+	p := c.globalAuthPolicy()
+	if p == nil || principalsEnabled(p.Config) {
+		return
+	}
+	// A Route plugin of the same name replaces the global plugin.
+	if slices.ContainsFunc(authPlugins, func(a kong.Plugin) bool { return a.Name == p.Type }) {
+		return
+	}
+	c.warn(src.at("enabled"), BehaviorMayDiffer,
+		"global authentication policy %q does not set config.principals.enabled to true. "+consequence, p.Name)
 }
 
 // budgetStatusAuthStrategies returns the auth strategy names of the enabled

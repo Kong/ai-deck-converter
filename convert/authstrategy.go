@@ -784,7 +784,7 @@ func (c *Converter) warnAuthStrategyOverrides(idp *aigw.AuthStrategy) {
 			idp.Name, v, anonymousConsumerName)
 	}
 	c.warnOIDCRedisOverride(src, idp)
-	if idp.Type == "key-auth" && keyAuthPrincipalsEnabled(idp.Config) {
+	if idp.Type == "key-auth" && principalsEnabled(idp.Config) {
 		if v, ok := idp.Config["identity_realms"]; ok && !isEmptyConfigValue(v) {
 			c.warn(src.at("config.identity_realms"), ConfigFieldOverridden,
 				"auth strategy %q enables config.principals "+
@@ -886,12 +886,12 @@ func withoutAnonymousFallback(p kong.Plugin) kong.Plugin {
 // as identity_realms is set by the DP to the default realm.
 // See https://github.com/Kong/kong-ee/blob/master/kong/plugins/key-auth/schema.lua#L63
 func forceKeyAuthIdentityRealms(cfg map[string]any) {
-	if keyAuthPrincipalsEnabled(cfg) {
+	if principalsEnabled(cfg) {
 		cfg["identity_realms"] = []any{}
 	}
 }
 
-func keyAuthPrincipalsEnabled(cfg map[string]any) bool {
+func principalsEnabled(cfg map[string]any) bool {
 	principals, ok := cfg["principals"].(map[string]any)
 	if !ok {
 		return false
