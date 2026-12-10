@@ -35,6 +35,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-fireworks
+        paths:
+          - ~/fireworks/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-fireworks
+        paths:
+          - ~/fireworks/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -194,5 +208,21 @@ plugins:
           route_type: llm/v1/chat
     route: anthropic-messages
     model: fireworks-llama
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: fireworks-llama
+          providers:
+            - fireworks
+    route: openai-models-fireworks
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: fireworks-llama
+          providers:
+            - fireworks
+    route: anthropic-models-fireworks
 ai_models:
   - name: fireworks-llama

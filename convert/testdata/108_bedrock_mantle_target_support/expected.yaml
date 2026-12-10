@@ -58,6 +58,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-mantle-openai
+        paths:
+          - ~/mantle-openai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-mantle-anthropic
+        paths:
+          - ~/mantle-anthropic/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -273,6 +287,22 @@ plugins:
           route_type: llm/v1/chat
     route: anthropic-messages
     model: mantle-anthropic
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: mantle-openai
+          providers:
+            - openai
+    route: openai-models-mantle-openai
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: mantle-anthropic
+          providers:
+            - bedrock
+    route: anthropic-models-mantle-anthropic
 ai_models:
   - name: mantle-openai
   - name: mantle-anthropic

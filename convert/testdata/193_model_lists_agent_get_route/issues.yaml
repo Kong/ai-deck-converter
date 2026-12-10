@@ -1,0 +1,16 @@
+- code: ROUTING_CONFLICT
+  reason: agent "model-catalog" answers GET on /claude-code/v1/models, so the converter makes no model list there. Set config.model.listed to false on the models of that path to clear this warning.
+  source:
+    kind: agent
+    name: model-catalog
+    fields:
+      - config.route
+  severity: WARNING
+- code: ROUTING_CONFLICT
+  reason: agent "host-catalog" answers GET on /hosted/models, so the converter makes no model list there. Set config.model.listed to false on the models of that path to clear this warning.
+  source:
+    kind: agent
+    name: host-catalog
+    fields:
+      - config.route
+  severity: WARNING

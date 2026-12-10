@@ -1,0 +1,161 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: anthropic-messages
+        paths:
+          - /claude-code/v1/messages
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat
+        paths:
+          - /team/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat-2
+        paths:
+          - /hosted/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-team
+        paths:
+          - ~/team/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+  - name: model-catalog
+    url: https://catalog.internal/models
+    routes:
+      - name: model-catalog-route
+        paths:
+          - /claude-code/v1/models
+        methods:
+          - GET
+  - name: disabled-catalog
+    url: https://catalog.internal/models
+    enabled: false
+    routes:
+      - name: disabled-catalog-route
+        paths:
+          - /team/models
+        methods:
+          - GET
+  - name: tenant-catalog
+    url: https://catalog.internal/models
+    routes:
+      - name: tenant-catalog-route
+        paths:
+          - /team/models
+        hosts:
+          - tenant.example.com
+        methods:
+          - GET
+  - name: host-catalog
+    url: https://catalog.internal/models
+    routes:
+      - name: host-catalog-route
+        paths:
+          - /hosted/models
+        hosts:
+          - tenant.example.com
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 32000000
+      sources:
+        - body_path: model
+          source: body
+    route: anthropic-messages
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      max_request_body_size: 32000000
+      targets:
+        - description: claude-sonnet-4-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: catalog-owned
+            name: claude-sonnet-4-5
+            options:
+              anthropic_version: "2023-06-01"
+            provider: anthropic
+          route_type: llm/v1/chat
+    route: anthropic-messages
+    model: catalog-owned
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: refined
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: refined
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: host-owned
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: host-owned
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: refined
+          providers:
+            - openai
+    route: openai-models-team
+ai_models:
+  - name: catalog-owned
+  - name: refined
+  - name: host-owned

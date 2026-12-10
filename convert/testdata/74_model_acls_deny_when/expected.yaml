@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -52,6 +59,17 @@ plugins:
       include_consumer_groups: true
     route: openai-chat
     model: gpt-5-2
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            deny_when:
+              - principal.metadata.admin != 'true'
+          format: openai
+          name: gpt-5-2
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - id: 5b3e8cba-2cb7-4fd4-888e-20a6727230f2
     name: gpt-5-2

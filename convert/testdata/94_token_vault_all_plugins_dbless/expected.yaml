@@ -27,6 +27,19 @@ routes:
       - http
       - https
     strip_path: false
+  - id: 3bda94df-f08f-527d-81a6-abbdde5e81bd
+    name: anthropic-models-ai
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/ai/v1/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
   - id: b0d3e53d-2a03-51d9-886a-95a81bf161d7
     name: tools-a-route
     service:
@@ -254,6 +267,16 @@ plugins:
       id: bb559a54-dc17-5c0f-b946-b0d9c5cebd7a
     model:
       id: 0a6904fa-4d19-5e62-aa3c-ab58139fcc54
+  - id: 2814e357-7e9d-58e1-b771-471fff293b80
+    name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude
+          providers:
+            - anthropic
+    route:
+      id: 3bda94df-f08f-527d-81a6-abbdde5e81bd
 ai_models:
   - id: 0a6904fa-4d19-5e62-aa3c-ab58139fcc54
     name: claude

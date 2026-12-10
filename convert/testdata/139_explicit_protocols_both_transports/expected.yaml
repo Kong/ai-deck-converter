@@ -12,6 +12,15 @@ services:
         protocols:
           - https
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - https
+        strip_path: false
   - name: ai-gateway-websocket
     url: ws://ai-gateway.upstream.local
     routes:
@@ -69,5 +78,13 @@ plugins:
     route: openai-realtime
     tags:
       - ai-gateway-realtime-model:chat-and-realtime
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: chat-and-realtime
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: chat-and-realtime

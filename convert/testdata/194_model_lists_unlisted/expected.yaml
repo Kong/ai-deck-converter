@@ -1,0 +1,114 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /team/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat-2
+        paths:
+          - /private/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-team
+        paths:
+          - ~/team/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: shown
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: shown
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5-mini
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: hidden
+            name: gpt-5-mini
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: hidden
+    tags:
+      - ai-gateway-model-unlisted
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: hidden-alone
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: hidden-alone
+    tags:
+      - ai-gateway-model-unlisted
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: shown
+          providers:
+            - openai
+    route: openai-models-team
+ai_models:
+  - name: shown
+  - name: hidden
+  - name: hidden-alone

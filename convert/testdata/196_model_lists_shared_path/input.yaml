@@ -1,0 +1,15 @@
+# An OpenAI model on /v1 and an Anthropic model on / share /v1/models.
+models:
+  - name: claude
+    capabilities: [generate]
+    formats: [{type: anthropic}]
+    targets: [{name: claude-sonnet-4-5, provider: anthropic}]
+    config: {route: {paths: [/]}}
+  - name: gpt
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/v1]}}
+model_providers:
+  - {name: openai, type: openai}
+  - {name: anthropic, type: anthropic}
+  - {name: azure, type: azure}

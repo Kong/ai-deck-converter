@@ -35,6 +35,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-together
+        paths:
+          - ~/together/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-together-messages
+        paths:
+          - ~/together-messages/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -150,6 +164,22 @@ plugins:
           route_type: llm/v1/chat
     route: anthropic-messages
     model: together-messages
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: together-chat
+          providers:
+            - togetherai
+    route: openai-models-together
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: together-messages
+          providers:
+            - togetherai
+    route: anthropic-models-together-messages
 ai_models:
   - name: together-chat
   - name: together-messages

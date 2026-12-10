@@ -35,6 +35,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-meta
+        paths:
+          - ~/meta/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-meta
+        paths:
+          - ~/meta/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -139,5 +153,21 @@ plugins:
           route_type: llm/v1/chat
     route: anthropic-messages
     model: muse-spark
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: muse-spark
+          providers:
+            - meta
+    route: openai-models-meta
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: muse-spark
+          providers:
+            - meta
+    route: anthropic-models-meta
 ai_models:
   - name: muse-spark

@@ -34,6 +34,32 @@ routes:
       - http
       - https
     strip_path: false
+  - id: 6a8d49c6-197b-5290-9168-2ab7b0aecb79
+    name: openai-models-xai-chat
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/xai-chat/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 03abeb80-4f4c-5e48-b74c-881d3b8c0606
+    name: openai-models-openai-chat
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-chat/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector
@@ -96,6 +122,26 @@ plugins:
       id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     model:
       id: 1eabdb41-bfad-51da-9ce5-6c2683bbb5f5
+  - id: 621e5782-430f-598d-943f-a8810f192337
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: xai-chat
+          providers:
+            - xai
+    route:
+      id: 6a8d49c6-197b-5290-9168-2ab7b0aecb79
+  - id: 5cb0d54a-9e8e-5df7-b45a-32780a583e4d
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-chat
+          providers:
+            - openai
+    route:
+      id: 03abeb80-4f4c-5e48-b74c-881d3b8c0606
 ai_models:
   - id: 7e73ac51-6578-51cd-b62d-e00779580f2b
     name: xai-chat

@@ -1,0 +1,18 @@
+# An unlisted model leaves its group. A group of unlisted models gets no list.
+models:
+  - name: shown
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/team]}}
+  - name: hidden
+    capabilities: [generate]
+    targets: [{name: gpt-5-mini, provider: openai}]
+    config: {route: {paths: [/team]}, model: {listed: false}}
+  - name: hidden-alone
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/private]}, model: {listed: false}}
+model_providers:
+  - {name: openai, type: openai}
+  - {name: anthropic, type: anthropic}
+  - {name: azure, type: azure}

@@ -12,6 +12,15 @@ services:
         strip_path: false
         tags:
           - ai-gateway-route:public
+      - name: public-openai-models
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
   - name: inline-mcp
     url: https://m.example.com/mcp
     routes:
@@ -55,5 +64,13 @@ plugins:
           route_type: llm/v1/chat
     route: public-openai-chat
     model: gpt
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt
+          providers:
+            - openai
+    route: public-openai-models
 ai_models:
   - name: gpt

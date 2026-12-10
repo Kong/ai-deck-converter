@@ -245,6 +245,79 @@ services:
         regex_priority: 0
         request_buffering: true
         response_buffering: true
+      - name: anthropic-models
+        paths:
+          - ~/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+      - name: anthropic-models-2
+        paths:
+          - ~/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        headers:
+          X-Client:
+            - internal
+        strip_path: false
+      - name: openai-models
+        paths:
+          - ~/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+      - name: anthropic-models-team-b
+        paths:
+          - ~/team-b/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+      - name: anthropic-models-compat
+        paths:
+          - ~/compat/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+      - name: anthropic-models-model-m1
+        paths:
+          - ~/model/m1/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+      - name: openai-models-compat
+        paths:
+          - ~/compat/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
 consumers:
   - username: anonymous
     custom_id: anonymous
@@ -2402,6 +2475,278 @@ plugins:
       message: ok
       status_code: 200
     route: openai-files
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      key_names:
+        - x-api-key
+    route: anthropic-models
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      issuer: https://sso.example.com/oauth2/default
+    route: anthropic-models
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: model-02
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-04
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-11
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-17
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-08
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-28
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-29
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-31
+          providers:
+            - xai
+        - format: anthropic
+          name: model-33
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-35
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-48
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-23
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-43
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-19
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-58
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-64
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-60
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-71
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-06
+          providers:
+            - anthropic
+    route: anthropic-models
+  - name: openid-connect
+    config:
+      issuer: https://ci.example.com
+    route: anthropic-models-2
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: org/model-06
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-08
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-02
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-19
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-28
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-04
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-43
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-33
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-48
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-11
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-60
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-23
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-17
+          providers:
+            - anthropic
+        - format: anthropic
+          name: model-64
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-35
+          providers:
+            - anthropic
+    route: anthropic-models-2
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      key_names:
+        - x-api-key
+    route: openai-models
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      issuer: https://sso.example.com/oauth2/default
+    route: openai-models
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: model-13
+          providers:
+            - openai
+    route: openai-models
+  - name: openid-connect
+    config:
+      issuer: https://sso.example.com/oauth2/default
+    route: anthropic-models-team-b
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: org/model-04
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-06
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-35
+          providers:
+            - anthropic
+        - format: anthropic
+          name: org/model-17
+          providers:
+            - anthropic
+    route: anthropic-models-team-b
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      key_names:
+        - x-api-key
+    route: anthropic-models-compat
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      issuer: https://sso.example.com/oauth2/default
+    route: anthropic-models-compat
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: org/model-23
+          providers:
+            - openai
+        - format: anthropic
+          name: org/model-35
+          providers:
+            - openai
+        - format: anthropic
+          name: org/model-04
+          providers:
+            - openai
+        - format: anthropic
+          name: org/model-08
+          providers:
+            - openai
+        - format: anthropic
+          name: org/model-06
+          providers:
+            - openai
+        - format: anthropic
+          name: org/model-17
+          providers:
+            - openai
+        - format: anthropic
+          name: org/model-48
+          providers:
+            - openai
+    route: anthropic-models-compat
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: model-38
+          providers:
+            - anthropic
+    route: anthropic-models-model-m1
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      key_names:
+        - x-api-key
+    route: openai-models-compat
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      issuer: https://sso.example.com/oauth2/default
+    route: openai-models-compat
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: model-31
+          providers:
+            - xai
+    route: openai-models-compat
 ai_models:
   - name: model-02
   - name: org/model-04

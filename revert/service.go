@@ -3,6 +3,8 @@ package revert
 import (
 	"sort"
 
+	"github.com/Kong/ai-deck-converter/internal/aimap"
+
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
@@ -35,6 +37,8 @@ func (r *Reverter) revertServices() error {
 			rt := &svc.Routes[j]
 			plugins := inheritPlugins(r.routePlugins(rt), svcAIPlugins)
 			switch {
+			case hasPlugin(plugins, aimap.ModelListPlugin):
+				// The converter makes list routes from the models.
 			case hasPlugin(plugins, "ai-proxy-advanced"):
 				if err := r.accumulateModelRoute(acc, rt, plugins); err != nil {
 					return err

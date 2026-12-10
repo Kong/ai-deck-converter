@@ -126,7 +126,7 @@ agents:
 		services = append(services, svc.Name)
 	}
 	require.Equal(t, []string{"ai-gateway", "healthy-agent"}, services)
-	require.Len(t, result.Output.Services[0].Routes, 1)
+	require.Len(t, result.Output.Services[0].Routes, 2, "the chat route and its list route")
 	targets := result.Output.Plugins[1].Config["targets"].([]map[string]any)
 	require.Len(t, targets, 1, "the crashing model adds no target to the shared route")
 }

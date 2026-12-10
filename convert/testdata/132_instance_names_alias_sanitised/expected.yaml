@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     instance_name: ai-model-selector.openai-chat
@@ -67,6 +74,19 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: '@anthropic/claude-opus-4-6'
+  - name: ai-models-list
+    instance_name: ai-models-list.openai-models-ai
+    config:
+      models:
+        - format: openai
+          name: '@openai/gpt-4o-mini'
+          providers:
+            - openai
+        - format: openai
+          name: '@anthropic/claude-opus-4-6'
+          providers:
+            - anthropic
+    route: openai-models-ai
 ai_models:
   - name: '@openai/gpt-4o-mini'
   - name: '@anthropic/claude-opus-4-6'

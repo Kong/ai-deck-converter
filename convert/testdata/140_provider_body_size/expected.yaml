@@ -31,6 +31,34 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: anthropic-models-claude
+        paths:
+          - ~/claude/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-claude-small
+        paths:
+          - ~/claude-small/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-mixed
+        paths:
+          - ~/mixed/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-unpublished
+        paths:
+          - ~/unpublished/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -174,6 +202,40 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat-2
     model: unpublished
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-default
+          providers:
+            - anthropic
+    route: anthropic-models-claude
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-explicit
+          providers:
+            - anthropic
+    route: anthropic-models-claude-small
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: mixed
+          providers:
+            - anthropic
+            - openai
+    route: openai-models-mixed
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: unpublished
+          providers:
+            - openai
+            - mistral
+    route: openai-models-unpublished
 ai_models:
   - name: claude-default
   - name: claude-explicit

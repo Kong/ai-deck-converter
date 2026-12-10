@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -90,6 +97,24 @@ plugins:
       include_consumer_groups: true
     route: openai-chat
     model: '@kong/gpt-4o-alias'
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: '@kong/gpt-4o'
+          providers:
+            - openai
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: '@kong/gpt-4o-alias'
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: '@kong/gpt-4o'
     tags:

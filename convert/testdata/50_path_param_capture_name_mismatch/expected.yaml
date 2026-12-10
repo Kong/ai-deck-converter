@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-openai-other-group
+        paths:
+          - ~/openai/(?<other_group>[^:/]+)/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -40,5 +47,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: mismatch-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: mismatch-model
+          providers:
+            - openai
+    route: openai-models-openai-other-group
 ai_models:
   - name: mismatch-model

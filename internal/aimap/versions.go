@@ -124,6 +124,9 @@ const (
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
 	// FeatureRoute is the Route entity and the field config.route.ref.
 	FeatureRoute Feature = "route"
+	// FeatureModelLists is the ai-models-list plugin and the model field
+	// config.model.listed.
+	FeatureModelLists Feature = "model-lists"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -167,6 +170,7 @@ var featureSince = map[Feature]Version{
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 	FeatureRoute:                         mustVersion("2.4"),
+	FeatureModelLists:                    mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an

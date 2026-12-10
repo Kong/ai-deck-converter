@@ -17,6 +17,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models
+        paths:
+          - ~/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     instance_name: ai-model-selector.openai-chat
@@ -80,5 +87,14 @@ plugins:
           route_type: llm/v1/embeddings
     route: openai-embeddings
     model: gpt-5-2
+  - name: ai-models-list
+    instance_name: ai-models-list.openai-models
+    config:
+      models:
+        - format: openai
+          name: gpt-5-2
+          providers:
+            - openai
+    route: openai-models
 ai_models:
   - name: gpt-5-2
