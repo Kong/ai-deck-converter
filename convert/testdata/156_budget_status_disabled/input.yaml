@@ -1,5 +1,5 @@
 budget_status:
-  enabled: false
+  exposed: false
 models:
   - name: keys
     type: model

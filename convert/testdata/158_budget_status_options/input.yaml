@@ -1,5 +1,5 @@
 budget_status:
-  enabled: true
+  exposed: true
   options:
     timeout: 1000
 models:

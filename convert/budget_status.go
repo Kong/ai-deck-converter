@@ -28,7 +28,7 @@ const (
 // Each auth plugin falls back to a Consumer that the plugin accepts.
 func (c *Converter) convertBudgetStatus() {
 	b := c.src.BudgetStatus
-	if b == nil || b.Enabled == nil || !*b.Enabled {
+	if b == nil || b.Exposed == nil || !*b.Exposed {
 		return
 	}
 	src := issueSource(kindBudgetStatus, budgetStatusName)
@@ -37,7 +37,7 @@ func (c *Converter) convertBudgetStatus() {
 		if !c.supports(aimap.FeatureBudgetStatus) {
 			// The plugin does not exist below the gate, so the endpoint stays
 			// out.
-			c.reportUnsupported(src.at("enabled"), Warning, aimap.FeatureBudgetStatus, "budget_status")
+			c.reportUnsupported(src.at("exposed"), Warning, aimap.FeatureBudgetStatus, "budget_status")
 			return errSkipEntity
 		}
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
@@ -60,20 +60,20 @@ func (c *Converter) convertBudgetStatus() {
 		if len(authPlugins) > 0 {
 			// A Consumer of the user can have plugins that block the request.
 			if c.hasConsumer(aimap.BudgetStatusAnonymousConsumer) {
-				return c.fail(src.at("enabled"), ConfigFieldInvalid,
+				return c.fail(src.at("exposed"), ConfigFieldInvalid,
 					"budget_status makes a Kong consumer with the name %q, but a consumer has this name",
 					aimap.BudgetStatusAnonymousConsumer)
 			}
 			c.ensurePlainConsumer(aimap.BudgetStatusAnonymousConsumer)
 		}
 		if len(authPlugins) == 0 && c.globalAuthPolicy() == nil {
-			c.warn(src.at("enabled"), BehaviorMayDiffer,
+			c.warn(src.at("exposed"), BehaviorMayDiffer,
 				"no converted model has an auth strategy and no global authentication policy exists. "+
 					"The budget status endpoint answers 401 to every request.")
 		}
 		// The plugin ends the request, so the path matches itself alone.
 		route := kong.Route{
-			Source: source(kindBudgetStatus, budgetStatusName, "enabled"),
+			Source: source(kindBudgetStatus, budgetStatusName, "exposed"),
 			Name:   budgetStatusName,
 			Paths:  []string{aimap.AnchorPath(budgetStatusPath)},
 			Plugins: append(authPlugins, kong.Plugin{
@@ -97,14 +97,14 @@ func (c *Converter) convertBudgetStatus() {
 func (c *Converter) checkBudgetStatusNames(src ConversionIssueSource) error {
 	for _, svc := range c.out.Services {
 		if svc.Name == budgetStatusName {
-			return c.fail(src.at("enabled"), ConfigFieldInvalid,
+			return c.fail(src.at("exposed"), ConfigFieldInvalid,
 				"budget_status makes a Kong service with the name %q, but the Kong service of %s has this name",
 				budgetStatusName, serviceOwner(svc))
 		}
 	}
 	for _, name := range []string{budgetStatusName, budgetStatusWellKnownRouteName} {
 		if owner, ok := c.outRouteOwner(name); ok {
-			return c.fail(src.at("enabled"), ConfigFieldInvalid,
+			return c.fail(src.at("exposed"), ConfigFieldInvalid,
 				"budget_status makes a Kong route with the name %q, but the Kong route of %s has this name",
 				name, owner)
 		}
@@ -126,7 +126,7 @@ func (c *Converter) warnBudgetStatusWithoutPrincipals(src ConversionIssueSource,
 	const consequence = "The budget status endpoint answers 403 to the callers that it authenticates."
 	for _, ref := range refs {
 		if idp := c.authStrategies[ref]; !principalsEnabled(idp.Config) {
-			c.warn(src.at("enabled"), BehaviorMayDiffer,
+			c.warn(src.at("exposed"), BehaviorMayDiffer,
 				"auth strategy %q does not set config.principals.enabled to true. "+consequence, ref)
 		}
 	}
@@ -138,7 +138,7 @@ func (c *Converter) warnBudgetStatusWithoutPrincipals(src ConversionIssueSource,
 	if slices.ContainsFunc(authPlugins, func(a kong.Plugin) bool { return a.Name == p.Type }) {
 		return
 	}
-	c.warn(src.at("enabled"), BehaviorMayDiffer,
+	c.warn(src.at("exposed"), BehaviorMayDiffer,
 		"global authentication policy %q does not set config.principals.enabled to true. "+consequence, p.Name)
 }
 
@@ -164,7 +164,7 @@ func (c *Converter) budgetStatusAuthStrategies() []string {
 // It has no auth plugins, so every client can find the endpoint.
 func budgetStatusWellKnownRoute() kong.Route {
 	return kong.Route{
-		Source:  source(kindBudgetStatus, budgetStatusName, "enabled"),
+		Source:  source(kindBudgetStatus, budgetStatusName, "exposed"),
 		Name:    budgetStatusWellKnownRouteName,
 		Paths:   []string{aimap.AnchorPath(budgetStatusWellKnown)},
 		Methods: []string{"GET"},

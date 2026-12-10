@@ -20,5 +20,5 @@
     kind: budget_status
     name: budget-status
     fields:
-      - enabled
+      - exposed
   severity: WARNING

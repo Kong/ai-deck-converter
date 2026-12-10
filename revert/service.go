@@ -143,10 +143,10 @@ func isBudgetStatusRoute(plugins []kong.Plugin) bool {
 }
 
 func revertBudgetStatus(plugins []kong.Plugin) *aigw.BudgetStatus {
-	enabled := true
+	exposed := true
 	cfg := findPlugin(plugins, aimap.BudgetStatusPlugin).Config
 	return &aigw.BudgetStatus{
-		Enabled: &enabled,
+		Exposed: &exposed,
 		Options: aigw.BudgetStatusOptions{
 			Timeout: getInt(cfg, "timeout"),
 		},

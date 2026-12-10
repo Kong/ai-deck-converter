@@ -37,6 +37,6 @@ auth_strategies:
       key_names:
         - x-api-key
 budget_status:
-  enabled: true
+  exposed: true
   options:
     timeout: 1000

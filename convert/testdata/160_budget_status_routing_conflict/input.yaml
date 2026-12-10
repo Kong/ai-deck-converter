@@ -1,5 +1,5 @@
 budget_status:
-  enabled: true
+  exposed: true
 agents:
   # The agent route matches the budget status path, so Kong sends each such
   # request to only one of the two routes.

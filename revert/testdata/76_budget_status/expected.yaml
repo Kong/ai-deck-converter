@@ -83,4 +83,4 @@ auth_strategies:
     config:
       issuer: https://dev-123456.okta.com/oauth2/default
 budget_status:
-  enabled: true
+  exposed: true

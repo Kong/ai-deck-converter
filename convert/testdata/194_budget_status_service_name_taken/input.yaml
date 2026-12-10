@@ -1,5 +1,5 @@
 budget_status:
-  enabled: true
+  exposed: true
 agents:
   # The agent Service takes the name of the budget status Service, so the
   # endpoint is left out.
