@@ -1,5 +1,6 @@
-# An agent on a list path keeps it. A disabled agent and a refining agent
-# leave the list in place. An agent with hosts and no methods still owns it.
+# An agent on a list path keeps it. A disabled agent, a refining agent and an
+# OPTIONS-only agent leave the list in place. An agent with hosts and no
+# methods still owns it.
 models:
   - name: catalog-owned
     capabilities: [generate]
@@ -14,6 +15,10 @@ models:
     capabilities: [generate]
     targets: [{name: gpt-5, provider: openai}]
     config: {route: {paths: [/hosted]}}
+  - name: preflight
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/preflight]}}
 agents:
   - name: model-catalog
     type: http
@@ -36,6 +41,11 @@ agents:
     config:
       url: https://catalog.internal/models
       route: {paths: [/hosted/models], hosts: [tenant.example.com]}
+  - name: preflight-catalog
+    type: http
+    config:
+      url: https://catalog.internal/models
+      route: {paths: [/preflight/models], methods: [OPTIONS]}
 model_providers:
   - {name: openai, type: openai}
   - {name: anthropic, type: anthropic}

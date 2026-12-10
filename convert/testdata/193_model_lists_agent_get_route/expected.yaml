@@ -24,9 +24,23 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-chat-3
+        paths:
+          - /preflight/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
       - name: openai-models-team
         paths:
           - ~/team/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-preflight
+        paths:
+          - ~/preflight/models/?$
         methods:
           - GET
           - OPTIONS
@@ -66,6 +80,14 @@ services:
           - /hosted/models
         hosts:
           - tenant.example.com
+  - name: preflight-catalog
+    url: https://catalog.internal/models
+    routes:
+      - name: preflight-catalog-route
+        paths:
+          - /preflight/models
+        methods:
+          - OPTIONS
 plugins:
   - name: ai-model-selector
     config:
@@ -147,6 +169,32 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat-2
     model: host-owned
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-3
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: preflight
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-3
+    model: preflight
   - name: ai-models-list
     config:
       models:
@@ -155,7 +203,16 @@ plugins:
           providers:
             - openai
     route: openai-models-team
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: preflight
+          providers:
+            - openai
+    route: openai-models-preflight
 ai_models:
   - name: catalog-owned
   - name: refined
   - name: host-owned
+  - name: preflight

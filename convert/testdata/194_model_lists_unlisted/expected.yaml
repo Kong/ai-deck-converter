@@ -17,6 +17,10 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-passthrough
+        paths:
+          - /raw
+        strip_path: false
       - name: openai-models-team
         paths:
           - ~/team/models/?$
@@ -100,6 +104,23 @@ plugins:
     model: hidden-alone
     tags:
       - ai-gateway-model-unlisted
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: gpt-5
+            provider: openai
+          route_type: passthrough
+    route: openai-passthrough
   - name: ai-models-list
     config:
       models:
@@ -112,3 +133,4 @@ ai_models:
   - name: shown
   - name: hidden
   - name: hidden-alone
+  - name: hidden-raw
