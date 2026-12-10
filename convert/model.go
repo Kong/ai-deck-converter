@@ -984,7 +984,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				target := c.buildTarget(tm, provider, providerType, spec.RouteType, logging)
 				setEndpointUpstreamURL(target, sec, spec, tm)
 				if fkScoped && !websocket && !lifecycle && aimap.IsModelListFormat(format) &&
-					!(t.target.Mantle && format == "openai") &&
+					(!t.target.Mantle || format != "openai") &&
 					!aimap.GeminiInteractions(format, providerType, spec.RouteType) {
 					if isListedModel(m) {
 						kongProvider, _ := target["model"].(map[string]any)["provider"].(string)
