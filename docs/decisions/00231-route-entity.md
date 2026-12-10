@@ -63,26 +63,19 @@ error.
 # Reference-level explanation
 [reference-level-explanation]: #reference-level-explanation
 
-## Version gate
-
-`aimap.FeatureRoute` starts at release 2.4. A document with `routes` or a
-`ref` below that release gets `UNSUPPORTED_IN_MIN_RUNTIME_VERSION`, as
-`docs/decisions/00225-dataplane-conversion-compatability.md` says.
-
 ## Resolve pass
 
 `resolveRoutes` in `convert/routes.go` runs once after `buildRegistries`. It
 changes `c.src`, so it cannot run inside the repeated model pass. It does
 these steps in order:
 
-1. Check the gate.
-2. Check each Route. A duplicate name, or a Route with `config.ref`, is an
+1. Check each Route. A duplicate name, or a Route with `config.ref`, is an
    error. A `config.name` gives a warning.
-3. Check each `ref`. A ref with matchers next to it is an error.
-4. Drop the disabled Routes and the entities that use them, without an issue.
-5. Claim each Route in the order that `run` converts entities. The first claim
+2. Check each `ref`. A ref with matchers next to it is an error.
+3. Drop the disabled Routes and the entities that use them, without an issue.
+4. Claim each Route in the order that `run` converts entities. The first claim
    wins. A later entity that breaks a rule is left out with an error.
-6. Replace `config.route` of each entity with a copy of the Route config.
+5. Replace `config.route` of each entity with a copy of the Route config.
 
 | Rule | Error                                                           |
 | ---- | --------------------------------------------------------------- |

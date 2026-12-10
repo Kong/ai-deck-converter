@@ -122,8 +122,6 @@ const (
 	// FeatureHTTPAgentUpstreamAuth is the signing of an http agent request by
 	// ai-a2a-proxy. Older releases only sign A2A requests.
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
-	// FeatureRoute is the Route entity and the field config.route.ref.
-	FeatureRoute Feature = "route"
 	// FeatureBudgetStatus is the ai-proxy-advanced route_type llm/v1/budgets.
 	FeatureBudgetStatus Feature = "budget-status"
 )
@@ -168,7 +166,6 @@ var featureSince = map[Feature]Version{
 	FeatureIntelligentBalancer:           mustVersion("2.4"),
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
-	FeatureRoute:                         mustVersion("2.4"),
 	FeatureBudgetStatus:                  mustVersion("2.4"),
 }
 

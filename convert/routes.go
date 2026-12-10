@@ -34,19 +34,6 @@ func (c *Converter) resolveRoutes() {
 	c.dropReservedRouteTags()
 	users := c.routeUsers()
 	removed := map[routeUser]bool{}
-	if !c.supports(aimap.FeatureRoute) {
-		for _, r := range c.src.Routes {
-			c.reportUnsupported(issueSource(kindRoute, r.Name), Error, aimap.FeatureRoute, "name")
-		}
-		for _, u := range users {
-			c.reportUnsupported(issueSource(u.kind, u.name), Error, aimap.FeatureRoute, "config.route.ref")
-			removed[u] = true
-		}
-		c.src.Routes = nil
-		c.rebuildRoutes()
-		c.removeRouteUsers(removed)
-		return
-	}
 
 	c.checkRoutes()
 	users = c.checkRouteRefs(users, removed)

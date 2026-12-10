@@ -39,7 +39,6 @@ func TestVersionLess(t *testing.T) {
 
 // allFeatures lists every Feature constant. A new constant must be added here.
 var allFeatures = []Feature{
-	FeatureRoute,
 	FeatureTargetCostList,
 	FeaturePolicyCondition,
 	FeaturePolicyExpressions,

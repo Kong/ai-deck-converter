@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	publicaigw "github.com/Kong/ai-deck-converter/aigw"
-	"github.com/Kong/ai-deck-converter/internal/aimap"
 	"github.com/stretchr/testify/require"
 )
 
@@ -151,22 +150,6 @@ models:
 	require.Empty(t, c.issues)
 	require.Len(t, c.src.Models, 1)
 	require.Equal(t, "b", c.src.Models[0].Name)
-	require.Empty(t, c.src.Routes)
-}
-
-func TestResolveRoutesBelowGate(t *testing.T) {
-	doc, err := publicaigw.Parse([]byte(routeBase + `
-models:
-  - {name: a, config: {route: {ref: r}}}
-  - {name: b, config: {route: {paths: [/inline]}}}
-`))
-	require.NoError(t, err)
-	c := newConverter(doc, Options{})
-	c.minRuntimeVersion = aimap.Version{Major: 2, Minor: 3}
-	c.buildRegistries()
-	c.resolveRoutes()
-	require.Equal(t, []string{"r", "a"}, issueNames(c, UnsupportedInMinRuntimeVersion))
-	require.Len(t, c.src.Models, 1)
 	require.Empty(t, c.src.Routes)
 }
 
