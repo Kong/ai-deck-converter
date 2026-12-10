@@ -38,7 +38,7 @@ func (r *Reverter) revertConsumers() error {
 		if name == "" {
 			name = c.CustomID
 		}
-		if isSynthesizedAnonymousConsumer(c) || isBudgetStatusAnonymousConsumer(c) {
+		if isSynthesizedAnonymousConsumer(c) || isBudgetStatusAnonymousConsumer(c) && r.hasBudgetStatusRoute() {
 			// Converter-generated auth-strategy infrastructure, not
 			// user-declared state; recreated automatically on the next convert.
 			continue
@@ -84,6 +84,24 @@ func isBudgetStatusAnonymousConsumer(c *kong.Consumer) bool {
 		return false
 	}
 	return len(c.Groups) == 0 && len(c.KeyAuthCredentials) == 0 && len(c.Plugins) == 0
+}
+
+// hasBudgetStatusRoute reports whether a Route of the source has the budget
+// status plugin. Without one, a budget-status-anonymous Consumer is the user's.
+func (r *Reverter) hasBudgetStatusRoute() bool {
+	for i := range r.src.Services {
+		for j := range r.src.Services[i].Routes {
+			if isBudgetStatusRoute(r.routePlugins(&r.src.Services[i].Routes[j])) {
+				return true
+			}
+		}
+	}
+	for i := range r.src.Routes {
+		if isBudgetStatusRoute(r.routePlugins(&r.src.Routes[i])) {
+			return true
+		}
+	}
+	return false
 }
 
 // isSynthesizedAnonymousConsumer reports whether c matches exactly what

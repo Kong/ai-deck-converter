@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"fmt"
 	"net/http"
 	"slices"
 
@@ -42,6 +43,9 @@ func (c *Converter) convertBudgetStatus() {
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
 			return err
 		}
+		if err := c.checkBudgetStatusNames(src); err != nil {
+			return err
+		}
 		refs := c.budgetStatusAuthStrategies()
 		authPlugins, err := c.scopedAuthStrategyPlugins(src, refs)
 		if err != nil {
@@ -54,6 +58,12 @@ func (c *Converter) convertBudgetStatus() {
 			authPlugins[i] = withAnonymousFallback(authPlugins[i], aimap.BudgetStatusAnonymousConsumer)
 		}
 		if len(authPlugins) > 0 {
+			// A Consumer of the user can have plugins that block the request.
+			if c.hasConsumer(aimap.BudgetStatusAnonymousConsumer) {
+				return c.fail(src.at("enabled"), ConfigFieldInvalid,
+					"budget_status makes a Kong consumer with the name %q, but a consumer has this name",
+					aimap.BudgetStatusAnonymousConsumer)
+			}
 			c.ensurePlainConsumer(aimap.BudgetStatusAnonymousConsumer)
 		}
 		if len(authPlugins) == 0 && c.globalAuthPolicy() == nil {
@@ -79,6 +89,34 @@ func (c *Converter) convertBudgetStatus() {
 		c.out.Routes = append(c.out.Routes, budgetStatusWellKnownRoute())
 		return nil
 	})
+}
+
+// checkBudgetStatusNames fails when an entity of the output already has the
+// name of the budget status Service or of one of its Routes. Two entities of
+// one name get one ID in db-less mode.
+func (c *Converter) checkBudgetStatusNames(src ConversionIssueSource) error {
+	for _, svc := range c.out.Services {
+		if svc.Name == budgetStatusName {
+			return c.fail(src.at("enabled"), ConfigFieldInvalid,
+				"budget_status makes a Kong service with the name %q, but the Kong service of %s has this name",
+				budgetStatusName, serviceOwner(svc))
+		}
+	}
+	for _, name := range []string{budgetStatusName, budgetStatusWellKnownRouteName} {
+		if owner, ok := c.outRouteOwner(name); ok {
+			return c.fail(src.at("enabled"), ConfigFieldInvalid,
+				"budget_status makes a Kong route with the name %q, but the Kong route of %s has this name",
+				name, owner)
+		}
+	}
+	return nil
+}
+
+func serviceOwner(svc kong.Service) string {
+	if svc.Source == nil {
+		return "another entity"
+	}
+	return fmt.Sprintf("%s %q", svc.Source.EntityType, svc.Source.EntityName)
 }
 
 // warnBudgetStatusWithoutPrincipals warns for each auth strategy and global

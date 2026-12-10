@@ -959,13 +959,19 @@ func (c *Converter) ensureManagerAnonymousConsumer() {
 	c.ensurePlainConsumer(managerAnonymousConsumerName)
 }
 
+// hasConsumer reports whether a Consumer of the output has the name as
+// username or custom_id.
+func (c *Converter) hasConsumer(name string) bool {
+	return slices.ContainsFunc(c.out.Consumers, func(k kong.Consumer) bool {
+		return k.Username == name || k.CustomID == name
+	})
+}
+
 // ensurePlainConsumer appends a Consumer without plugins when no Consumer has
 // the name as username or custom_id.
 func (c *Converter) ensurePlainConsumer(name string) {
-	for i := range c.out.Consumers {
-		if c.out.Consumers[i].Username == name || c.out.Consumers[i].CustomID == name {
-			return
-		}
+	if c.hasConsumer(name) {
+		return
 	}
 	c.out.Consumers = append(c.out.Consumers, kong.Consumer{
 		Username: name,
