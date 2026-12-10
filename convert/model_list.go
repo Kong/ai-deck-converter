@@ -244,6 +244,33 @@ func (c *Converter) usedRouteNames() map[string]bool {
 	return used
 }
 
+// agentRouteOwners returns the agent name of each Route that an agent uses.
+// An agent route with a Route ref has the Route as its source.
+func (c *Converter) agentRouteOwners() map[string]string {
+	owners := map[string]string{}
+	for i := range c.src.Agents {
+		if route := c.entityRouteName(kindAgent, c.src.Agents[i].Name); route != "" {
+			owners[route] = c.src.Agents[i].Name
+		}
+	}
+	return owners
+}
+
+// agentOfRoute returns the agent that owns the output route. A route of a
+// shared Route has the Route as its source.
+func agentOfRoute(owners map[string]string, r kong.Route) string {
+	if r.Source == nil {
+		return ""
+	}
+	switch r.Source.EntityType {
+	case kindAgent:
+		return r.Source.EntityName
+	case kindRoute:
+		return owners[r.Source.EntityName]
+	}
+	return ""
+}
+
 // agentOwnsListPath reports whether an enabled agent route answers GET on
 // the list path. The agent keeps the path and gets a warning.
 func (c *Converter) agentOwnsListPath(lr *modelListRoute) bool {
@@ -257,12 +284,14 @@ func (c *Converter) agentOwnsListPath(lr *modelListRoute) bool {
 		Destinations: toKongCIDRPorts(lr.rules.Destinations),
 	}
 	listPath := plainListPath(lr.path)
+	owners := c.agentRouteOwners()
 	for _, svc := range c.out.Services {
 		if svc.Enabled != nil && !*svc.Enabled {
 			continue
 		}
 		for _, r := range svc.Routes {
-			if r.Source == nil || r.Source.EntityType != kindAgent {
+			agentName := agentOfRoute(owners, r)
+			if agentName == "" {
 				continue
 			}
 			if !agentCoversPath(r.Paths, listPath) {
@@ -280,10 +309,10 @@ func (c *Converter) agentOwnsListPath(lr *modelListRoute) bool {
 			if refines(agent, full) {
 				continue
 			}
-			c.warn(issueSource(kindAgent, r.Source.EntityName).at("config.route"), RoutingConflict,
+			c.warn(issueSource(kindAgent, agentName).at("config.route"), RoutingConflict,
 				"agent %q answers GET on %s, so the converter makes no model list there. "+
 					"Set config.model.listed to false on the models of that path to clear this warning.",
-				r.Source.EntityName, listPath)
+				agentName, listPath)
 			return true
 		}
 	}
