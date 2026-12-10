@@ -126,7 +126,7 @@ func (c *Converter) convertModelLists() {
 	used := c.usedRouteNames()
 	warned := map[*aigw.Model]bool{}
 	for _, lr := range c.modelListRoutes {
-		if c.agentOwnsListPath(lr) {
+		if c.entityOwnsListPath(lr) {
 			continue
 		}
 		for _, e := range lr.entries {
@@ -244,36 +244,42 @@ func (c *Converter) usedRouteNames() map[string]bool {
 	return used
 }
 
-// agentRouteOwners returns the agent name of each Route that an agent uses.
-// An agent route with a Route ref has the Route as its source.
-func (c *Converter) agentRouteOwners() map[string]string {
-	owners := map[string]string{}
+// sharedRouteOwners returns the owner of each Route that an agent or MCP
+// server uses. An entity route with a Route ref has the Route as its source.
+func (c *Converter) sharedRouteOwners() map[string]ConversionIssueSource {
+	owners := map[string]ConversionIssueSource{}
 	for i := range c.src.Agents {
 		if route := c.entityRouteName(kindAgent, c.src.Agents[i].Name); route != "" {
-			owners[route] = c.src.Agents[i].Name
+			owners[route] = issueSource(kindAgent, c.src.Agents[i].Name)
+		}
+	}
+	for i := range c.src.MCPServers {
+		if route := c.entityRouteName(kindMCPServer, c.src.MCPServers[i].Name); route != "" {
+			owners[route] = issueSource(kindMCPServer, c.src.MCPServers[i].Name)
 		}
 	}
 	return owners
 }
 
-// agentOfRoute returns the agent that owns the output route. A route of a
-// shared Route has the Route as its source.
-func agentOfRoute(owners map[string]string, r kong.Route) string {
+// listPathOwner returns the entity that owns the output route when it can take
+// the list path. A route of a shared Route has the Route as its source.
+func listPathOwner(shared map[string]ConversionIssueSource, r kong.Route) (ConversionIssueSource, bool) {
 	if r.Source == nil {
-		return ""
+		return ConversionIssueSource{}, false
 	}
 	switch r.Source.EntityType {
-	case kindAgent:
-		return r.Source.EntityName
+	case kindAgent, kindMCPServer:
+		return issueSource(r.Source.EntityType, r.Source.EntityName), true
 	case kindRoute:
-		return owners[r.Source.EntityName]
+		owner, ok := shared[r.Source.EntityName]
+		return owner, ok
 	}
-	return ""
+	return ConversionIssueSource{}, false
 }
 
-// agentOwnsListPath reports whether an enabled agent route answers GET on
-// the list path. The agent keeps the path and gets a warning.
-func (c *Converter) agentOwnsListPath(lr *modelListRoute) bool {
+// entityOwnsListPath reports whether an enabled agent or MCP server route
+// answers GET on the list path. The entity keeps the path and gets a warning.
+func (c *Converter) entityOwnsListPath(lr *modelListRoute) bool {
 	list := kong.Route{
 		Methods:      []string{"GET"},
 		Protocols:    aimap.RouteProtocols(lr.rules.Protocols, false),
@@ -284,14 +290,14 @@ func (c *Converter) agentOwnsListPath(lr *modelListRoute) bool {
 		Destinations: toKongCIDRPorts(lr.rules.Destinations),
 	}
 	listPath := plainListPath(lr.path)
-	owners := c.agentRouteOwners()
+	shared := c.sharedRouteOwners()
 	for _, svc := range c.out.Services {
 		if svc.Enabled != nil && !*svc.Enabled {
 			continue
 		}
 		for _, r := range svc.Routes {
-			agentName := agentOfRoute(owners, r)
-			if agentName == "" {
+			owner, ok := listPathOwner(shared, r)
+			if !ok {
 				continue
 			}
 			if !agentCoversPath(r.Paths, listPath) {
@@ -309,10 +315,10 @@ func (c *Converter) agentOwnsListPath(lr *modelListRoute) bool {
 			if refines(agent, full) {
 				continue
 			}
-			c.warn(issueSource(kindAgent, agentName).at("config.route"), RoutingConflict,
-				"agent %q answers GET on %s, so the converter makes no model list there. "+
+			c.warn(owner.at("config.route"), RoutingConflict,
+				"%s %q answers GET on %s, so the converter makes no model list there. "+
 					"Set config.model.listed to false on the models of that path to clear this warning.",
-				agentName, listPath)
+				owner.Kind, owner.Name, listPath)
 			return true
 		}
 	}
