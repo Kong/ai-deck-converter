@@ -2,6 +2,7 @@ package convert
 
 import (
 	"encoding/json"
+	"fmt"
 	"regexp"
 	"slices"
 	"strings"
@@ -33,9 +34,11 @@ type modelListEntry struct {
 
 // modelListHit is one listable route of a model, found during the model pass.
 type modelListHit struct {
-	base     string
-	format   string
-	provider string
+	base       string
+	format     string
+	provider   string
+	target     int
+	targetName string
 }
 
 // listRouteRules keeps the route fields that decide which requests a list
@@ -70,6 +73,13 @@ func (c *Converter) addModelListHits(
 	}
 	entityRoute := c.entityRouteName(kindModel, m.Name)
 	for _, hit := range hits {
+		provider, ok := aimap.ListProvider(hit.provider)
+		if !ok {
+			return c.fail(issueSource(kindModel, m.Name).at(fmt.Sprintf("targets[%d].provider", hit.target)),
+				ConfigFieldInvalid,
+				"model %q target %q: the model list does not accept provider type %q",
+				m.Name, hit.targetName, hit.provider)
+		}
 		path := aimap.ModelListPath(hit.base, hit.format)
 		key := path + "|" + string(rulesKey) + "|" + authStrategyKey(m.Access.AuthStrategies) +
 			"|" + entityRoute
@@ -92,7 +102,7 @@ func (c *Converter) addModelListHits(
 			lr.models = append(lr.models, m.Name)
 		}
 		for _, alias := range aliases {
-			lr.addEntry(m, alias, hit.format, hit.provider)
+			lr.addEntry(m, alias, hit.format, provider)
 		}
 	}
 	return nil

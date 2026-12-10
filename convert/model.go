@@ -989,7 +989,10 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					if isListedModel(m) {
 						kongProvider, _ := target["model"].(map[string]any)["provider"].(string)
 						for _, b := range bases {
-							listHits = append(listHits, modelListHit{base: b, format: format, provider: kongProvider})
+							listHits = append(listHits, modelListHit{
+								base: b, format: format, provider: kongProvider,
+								target: j, targetName: tm.Name,
+							})
 						}
 					} else {
 						pg.unlisted = true

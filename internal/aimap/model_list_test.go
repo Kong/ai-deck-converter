@@ -31,3 +31,28 @@ func TestReadsRequestContext(t *testing.T) {
 		}
 	}
 }
+
+func TestListProvider(t *testing.T) {
+	for in, want := range map[string]string{
+		"openai": "openai",
+		"OpenAI": "openai",
+		"acme":   "",
+		"":       "",
+	} {
+		got, ok := ListProvider(in)
+		if ok != (want != "") || (ok && got != want) {
+			t.Errorf("ListProvider(%q) = %q, %v, want %q", in, got, ok, want)
+		}
+	}
+}
+
+// Every provider that serves a route type reaches a model list entry.
+func TestSupportedProvidersAreListProviders(t *testing.T) {
+	for routeType, providers := range supportedRouteTypes {
+		for _, provider := range providers {
+			if _, ok := ListProvider(provider); !ok {
+				t.Errorf("%s provider %q is not a list provider", routeType, provider)
+			}
+		}
+	}
+}

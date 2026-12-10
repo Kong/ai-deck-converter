@@ -2,6 +2,7 @@ package aimap
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 )
 
@@ -28,6 +29,23 @@ func ModelListPath(base, format string) string {
 		return path + "/?$"
 	}
 	return AnchorPath(path)
+}
+
+// modelListProviders copies the one_of of model.provider in
+// kong/llm/schemas/init.lua. The ai-models-list plugin reads the same list
+// for config.models[].providers.
+var modelListProviders = []string{
+	"anthropic", "azure", "baseten", "bedrock", "cerebras", "cohere", "dashscope",
+	"databricks", "deepseek", "fireworks", "gemini", "huggingface", "kimi", "llama2",
+	"meta", "mistral", "ollama", "openai", "sagemaker", "togetherai", "typesafe",
+	"vercel", "vllm", "xai",
+}
+
+// ListProvider returns the providers value of a target provider type. ok is
+// false when the plugin schema rejects the value.
+func ListProvider(providerType string) (value string, ok bool) {
+	value = strings.ToLower(providerType)
+	return value, slices.Contains(modelListProviders, value)
 }
 
 // UnlistedModelTag marks the ai-proxy-advanced plugins of a model that sets
