@@ -2,6 +2,7 @@ package revert
 
 import (
 	"github.com/Kong/ai-deck-converter/internal/aigw"
+	"github.com/Kong/ai-deck-converter/internal/aimap"
 	"github.com/Kong/ai-deck-converter/internal/kong"
 )
 
@@ -37,7 +38,7 @@ func (r *Reverter) revertConsumers() error {
 		if name == "" {
 			name = c.CustomID
 		}
-		if isSynthesizedAnonymousConsumer(c) {
+		if isSynthesizedAnonymousConsumer(c) || isBudgetStatusAnonymousConsumer(c) && r.hasBudgetStatusRoute() {
 			// Converter-generated auth-strategy infrastructure, not
 			// user-declared state; recreated automatically on the next convert.
 			continue
@@ -74,6 +75,33 @@ func (r *Reverter) revertConsumers() error {
 		r.out.Consumers = append(r.out.Consumers, ac)
 	}
 	return nil
+}
+
+// isBudgetStatusAnonymousConsumer reports whether c is the plain fallback
+// Consumer that convert makes for the budget status Route.
+func isBudgetStatusAnonymousConsumer(c *kong.Consumer) bool {
+	if c.Username != aimap.BudgetStatusAnonymousConsumer && c.CustomID != aimap.BudgetStatusAnonymousConsumer {
+		return false
+	}
+	return len(c.Groups) == 0 && len(c.KeyAuthCredentials) == 0 && len(c.Plugins) == 0
+}
+
+// hasBudgetStatusRoute reports whether a Route of the source has the budget
+// status plugin. Without one, a budget-status-anonymous Consumer is the user's.
+func (r *Reverter) hasBudgetStatusRoute() bool {
+	for i := range r.src.Services {
+		for j := range r.src.Services[i].Routes {
+			if isBudgetStatusRoute(r.routePlugins(&r.src.Services[i].Routes[j])) {
+				return true
+			}
+		}
+	}
+	for i := range r.src.Routes {
+		if isBudgetStatusRoute(r.routePlugins(&r.src.Routes[i])) {
+			return true
+		}
+	}
+	return false
 }
 
 // isSynthesizedAnonymousConsumer reports whether c matches exactly what

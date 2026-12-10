@@ -1,0 +1,10 @@
+budget_status:
+  exposed: true
+agents:
+  # The agent Service takes the name of the budget status Service, so the
+  # endpoint is left out.
+  - type: http
+    name: budget-status
+    config:
+      url: https://budgets.internal/api
+      route: {paths: [/agents/budgets]}
