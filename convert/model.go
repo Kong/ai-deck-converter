@@ -775,10 +775,6 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				}
 				g := st.groups[key]
 				if g == nil {
-					var paths []string
-					for _, b := range bases {
-						paths = append(paths, aimap.RoutePath(b, spec))
-					}
 					routeName := uniqueModelRouteName(
 						routePrefix(entityRoute)+sec+"-"+spec.RouteLabel, st.usedRouteNames)
 					g = &routeGroup{
