@@ -1,0 +1,33 @@
+budget_status:
+  exposed: true
+models:
+  - name: off
+    type: model
+    enabled: false
+    capabilities: [generate]
+    formats:
+      - type: openai
+    config:
+      route:
+        paths: [/off]
+    targets:
+      - name: gpt-5.4
+        provider: openai-prod
+        config:
+          type: openai
+    access:
+      auth_strategies: [team-keys]
+model_providers:
+  - name: openai-prod
+    type: openai
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: "{vault://ai/openai-token}"
+auth_strategies:
+  - name: team-keys
+    type: key-auth
+    config:
+      key_names: [x-api-key]

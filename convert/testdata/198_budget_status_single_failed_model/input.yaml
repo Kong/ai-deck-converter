@@ -1,0 +1,23 @@
+budget_status:
+  exposed: true
+models:
+  - name: broken
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: openai
+    config:
+      route:
+        paths: [/broken]
+    targets:
+      - name: gpt-5.4
+        provider: missing-provider
+        config:
+          type: openai
+    access:
+      auth_strategies: [team-keys]
+auth_strategies:
+  - name: team-keys
+    type: key-auth
+    config:
+      key_names: [x-api-key]
