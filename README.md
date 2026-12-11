@@ -279,6 +279,14 @@ and `formats` beyond the first.
 - **`ai-models` / `ai-model-selector`.** Output uses the `ai-models` entity and
   `ai-model-selector` plugin shown in `ref/examples/models/`. If your decK/Kong
   build doesn't recognize these yet, sync the rest and add them when available.
+- **Responses API lifecycle route.** A model with the openai `agentic`
+  capability gets two routes on the same paths. `openai-responses` serves
+  `POST` and `OPTIONS`. `openai-responses-lifecycle` serves `GET`, `DELETE`
+  and `OPTIONS`, and prefix matching sends `<base>/responses/{id}` and
+  `<base>/responses/{id}/input_items` to it. `POST <base>/responses/compact`
+  has a model and goes to `openai-responses`. `POST
+  <base>/responses/{id}/cancel` also goes to `openai-responses`. It has no
+  model, so `ai-model-selector` cannot select one and the request fails.
 - **Shared gateway Service.** All model routes nest under one `ai-gateway`
   Service with the nominal url `http://ai-gateway.upstream.local`;
   `ai-proxy-advanced` overrides the real upstream per target.
@@ -360,7 +368,8 @@ and `formats` beyond the first.
   and `<base>/openai/v1/chat/completions`. Runtime targets on the route are
   reachable on all three paths. The Responses lifecycle route gets the same
   prefixes. When another route of the same model has one of these paths, only
-  one route keeps it, with a `BEHAVIOR_MAY_DIFFER` warning. The `openai` route
+  one route keeps it, with a `BEHAVIOR_MAY_DIFFER` warning. The lifecycle
+  route then also leaves out the path. The `openai` route
   keeps the path when it serves every target and method of the other route.
   Otherwise the other route keeps it.
 - **Provider Token Vault.** A Model Provider's top-level `token_vault`

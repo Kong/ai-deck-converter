@@ -52,7 +52,11 @@ func specRegex(suffix string) *regexp.Regexp {
 // A filter only applies when it leaves at least one candidate, so generic
 // configs that break one convention still resolve via the others.
 func resolveEndpoint(section, routeType, genaiCategory, routeName, routePath string) (endpointMatch, bool) {
-	caps := aimap.SectionEndpoints(section)
+	// A lifecycle spec has the paths and route type of its create spec.
+	// Only the converter makes a lifecycle route.
+	caps := slices.DeleteFunc(aimap.SectionEndpoints(section), func(ce aimap.CapabilityEndpoint) bool {
+		return aimap.IsLifecycleEndpoint(ce.Spec)
+	})
 	var cands []endpointMatch
 	for _, ce := range caps {
 		if ce.Spec.RouteType == routeType {

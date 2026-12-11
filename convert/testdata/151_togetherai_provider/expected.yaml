@@ -19,10 +19,9 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/together/responses/.+
+          - /together/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false

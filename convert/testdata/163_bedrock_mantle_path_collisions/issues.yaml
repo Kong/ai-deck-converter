@@ -23,7 +23,7 @@
       - formats
   severity: WARNING
 - code: BEHAVIOR_MAY_DIFFER
-  reason: 'model "mixed": route "bedrock-responses" keeps path "/mixed/openai/v1/responses" and its sub-paths. Route "openai-responses-lifecycle" leaves out path "~/mixed/openai/v1/responses/.+".'
+  reason: 'model "mixed": route "bedrock-responses" keeps path "/mixed/openai/v1/responses". Route "openai-responses-lifecycle" leaves out the path.'
   source:
     kind: model
     name: mixed

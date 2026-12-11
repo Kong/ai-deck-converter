@@ -68,10 +68,9 @@ services:
         response_buffering: true
       - name: openai-responses-lifecycle
         paths:
-          - ~/responses/.+
+          - /responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         protocols:
@@ -195,10 +194,9 @@ services:
         response_buffering: true
       - name: openai-responses-lifecycle-2
         paths:
-          - ~/compat/responses/.+
+          - /compat/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         protocols:

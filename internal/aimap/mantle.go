@@ -60,7 +60,7 @@ var MantlePathPrefixes = []string{"", "/v1", "/openai/v1"}
 // spec in format under every prefix of MantlePathPrefixes.
 func MantleMultiPath(format string, spec EndpointSpec) bool {
 	return format == "openai" && spec.PathSuffix != "" && spec.RouteType != PassthroughRouteType &&
-		(!spec.IsRegex || IsLifecycleEndpoint(spec))
+		!spec.IsRegex
 }
 
 // MantlePathSuffixes returns the path suffixes of spec in format on a route
@@ -71,10 +71,6 @@ func MantlePathSuffixes(format string, spec EndpointSpec) []string {
 	}
 	suffixes := make([]string, len(MantlePathPrefixes))
 	for i, prefix := range MantlePathPrefixes {
-		// A regex suffix has no leading slash. RoutePath adds it.
-		if spec.IsRegex && prefix != "" {
-			prefix = strings.TrimPrefix(prefix, "/") + "/"
-		}
 		suffixes[i] = prefix + spec.PathSuffix
 	}
 	return suffixes

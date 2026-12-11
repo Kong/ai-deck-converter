@@ -19,10 +19,9 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/ignored/responses/.+
+          - /ignored/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false

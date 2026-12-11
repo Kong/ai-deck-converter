@@ -62,11 +62,10 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/mixed/responses/.+
-          - ~/mixed/v1/responses/.+
+          - /mixed/responses
+          - /mixed/v1/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false

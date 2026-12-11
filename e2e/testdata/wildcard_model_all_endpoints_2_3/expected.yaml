@@ -48,11 +48,10 @@ routes:
     service:
       id: 947a4e23-b483-5a65-8165-da9aed24565b
     paths:
-      - ~/ai/responses/.+
-      - ~/ai/v1/responses/.+
+      - /ai/responses
+      - /ai/v1/responses
     methods:
       - GET
-      - POST
       - DELETE
       - OPTIONS
     protocols:

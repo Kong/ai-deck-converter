@@ -90,9 +90,9 @@ const (
 	HTTPAgentAuthTag = "aigw:http-agent-upstream-auth"
 
 	// ResponsesLifecycleRouteTag marks the generated companion route for the
-	// ID-addressed Responses API operations (retrieve, delete, input_items,
-	// cancel and compact). Like the video lifecycle route it is generated
-	// rather than authored, and the reverse converter ignores it.
+	// ID-addressed Responses API operations: retrieve, delete and input_items.
+	// Like the video lifecycle route it is generated rather than authored, and
+	// the reverse converter ignores it.
 	ResponsesLifecycleRouteTag = "aigw:responses-lifecycle"
 
 	// GatewayWebSocketServiceName names the Service for realtime routes.
@@ -108,6 +108,7 @@ var (
 	mPost          = []string{"POST", "OPTIONS"}
 	mGetPost       = []string{"GET", "POST", "OPTIONS"}
 	mGetPostDelete = []string{"GET", "POST", "DELETE", "OPTIONS"}
+	mGetDelete     = []string{"GET", "DELETE", "OPTIONS"}
 )
 
 // IsWebSocketEndpoint reports whether spec serves WebSocket traffic.
@@ -347,13 +348,13 @@ var EndpointTable = map[string]map[string]EndpointEntry{
 				"responses", "/responses", false, mPost, "llm/v1/responses", catTextGen,
 				&defaultBodyModelSelectorConfig, true,
 			},
-			// The regex matches a sub-path only. The create route above still
-			// serves "POST <base>/responses". Kong ranks a regex route above a
-			// prefix route of equal weight per REGEX_URL_BIT in
-			// kong/router/transform.lua.
+			// The lifecycle route has the paths of the create route above.
+			// The methods of the two routes keep them apart. Prefix matching
+			// sends the ID sub-paths to it. A regex lifecycle path fails on the
+			// data plane. No route serves "POST <base>/responses/{id}/cancel".
 			Secondary: []EndpointSpec{
 				{
-					"responses-lifecycle", "responses/.+", true, mGetPostDelete,
+					"responses-lifecycle", "/responses", false, mGetDelete,
 					"llm/v1/responses", catTextGen, nil, true,
 				},
 			},

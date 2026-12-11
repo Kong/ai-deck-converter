@@ -55,7 +55,7 @@ func TestRoutePathsMantle(t *testing.T) {
 	require.Equal(t, []string{"/a/chat/completions", "/b/chat/completions"},
 		RoutePaths(bases, chat[0], "openai", false))
 	require.Equal(t, []string{
-		"~/a/responses/.+", "~/a/v1/responses/.+", "~/a/openai/v1/responses/.+",
+		"/a/responses", "/a/v1/responses", "/a/openai/v1/responses",
 	}, RoutePaths([]string{"/a"}, agentic[1], "openai", true))
 	require.Equal(t, []string{"/a/v1/messages"},
 		RoutePaths([]string{"/a"}, messages[0], "anthropic", true))

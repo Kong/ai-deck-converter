@@ -21,11 +21,10 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/openai/(?<openai_model>[^:/]+)/responses/.+
-          - ~/alternative/path/(?<openai_model>[^:/]+)/responses/.+
+          - ~/openai/(?<openai_model>[^:/]+)/responses
+          - ~/alternative/path/(?<openai_model>[^:/]+)/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false

@@ -19,10 +19,9 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/chat/responses/.+
+          - /chat/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false

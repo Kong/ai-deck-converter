@@ -25,10 +25,9 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/two/responses/.+
+          - /two/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         protocols:
@@ -139,10 +138,9 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle-2
         paths:
-          - ~/one/responses/.+
+          - /one/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         protocols:

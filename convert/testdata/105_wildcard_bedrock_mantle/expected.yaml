@@ -23,12 +23,11 @@ services:
         strip_path: false
       - name: openai-responses-lifecycle
         paths:
-          - ~/mantle/responses/.+
-          - ~/mantle/v1/responses/.+
-          - ~/mantle/openai/v1/responses/.+
+          - /mantle/responses
+          - /mantle/v1/responses
+          - /mantle/openai/v1/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false

@@ -3,7 +3,6 @@ package convert
 import (
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/Kong/ai-deck-converter/internal/aimap"
 	"github.com/Kong/ai-deck-converter/internal/kong"
@@ -18,14 +17,14 @@ func (c *Converter) resolveMantlePathCollisions(st *modelPass) {
 	kept := map[string]*routeGroup{}
 	for _, key := range st.order {
 		mantle := st.groups[key]
-		if !mantle.mantlePaths || mantle.websocket {
+		if !mantle.mantlePaths || mantle.websocket || isResponsesLifecycle(mantle) {
 			continue
 		}
 		for _, path := range mantle.mantleExtraPaths {
 			for _, otherKey := range st.order {
 				other := st.groups[otherKey]
 				owners := sharedModels(mantle, other)
-				if other == mantle || other.dropped || other.websocket ||
+				if other == mantle || other.dropped || other.websocket || isResponsesLifecycle(other) ||
 					len(owners) == 0 || !slices.Contains(other.route.Paths, path) {
 					continue
 				}
@@ -64,30 +63,36 @@ func (c *Converter) resolveMantlePathCollisions(st *modelPass) {
 	})
 }
 
-// dropLifecyclePaths removes the lifecycle path under each path in kept. The
-// route that keeps a path also serves its sub-paths. A lifecycle regex path
-// would get those requests first.
+// dropLifecyclePaths removes from each lifecycle route the paths in kept. A
+// lifecycle route has the paths of its create route. It must lose each path
+// that its create route loses to another route.
 func (c *Converter) dropLifecyclePaths(st *modelPass, kept map[string]*routeGroup) {
 	for _, key := range st.order {
 		lifecycle := st.groups[key]
-		if !lifecycle.mantlePaths || !slices.Contains(lifecycle.route.Tags, aimap.ResponsesLifecycleRouteTag) {
+		if !lifecycle.mantlePaths || !isResponsesLifecycle(lifecycle) {
 			continue
 		}
 		for _, path := range slices.Sorted(maps.Keys(kept)) {
 			other := kept[path]
 			owners := sharedModels(lifecycle, other)
-			sub := "~" + strings.TrimPrefix(path, "~") + "/.+"
-			if len(owners) == 0 || !slices.Contains(lifecycle.mantleExtraPaths, sub) {
+			if len(owners) == 0 || !slices.Contains(lifecycle.mantleExtraPaths, path) {
 				continue
 			}
-			lifecycle.route.Paths = slices.DeleteFunc(lifecycle.route.Paths, func(p string) bool { return p == sub })
+			lifecycle.route.Paths = slices.DeleteFunc(lifecycle.route.Paths, func(p string) bool { return p == path })
+			lifecycle.dropped = len(lifecycle.route.Paths) == 0
 			for _, owner := range owners {
 				c.warn(issueSource(kindModel, owner).at("formats"), BehaviorMayDiffer,
-					"model %q: route %q keeps path %q and its sub-paths. Route %q leaves out path %q.",
-					owner, other.route.Name, path, lifecycle.route.Name, sub)
+					"model %q: route %q keeps path %q. Route %q leaves out the path.",
+					owner, other.route.Name, path, lifecycle.route.Name)
 			}
 		}
 	}
+}
+
+// isResponsesLifecycle reports whether g is a Responses lifecycle route. It
+// shares its paths with its create route. Their methods keep them apart.
+func isResponsesLifecycle(g *routeGroup) bool {
+	return slices.Contains(g.route.Tags, aimap.ResponsesLifecycleRouteTag)
 }
 
 // sharedModels returns the models of a that are also on b.
