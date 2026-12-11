@@ -23,10 +23,9 @@ services:
           - ai-gateway-route:public
       - name: public-openai-responses-lifecycle
         paths:
-          - ~/ai/responses/.+
+          - /ai/responses
         methods:
           - GET
-          - POST
           - DELETE
           - OPTIONS
         strip_path: false
