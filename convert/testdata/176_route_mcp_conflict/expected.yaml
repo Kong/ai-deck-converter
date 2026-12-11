@@ -15,7 +15,7 @@ services:
   - name: inline-mcp
     url: https://m.example.com/mcp
     routes:
-      - name: inline-mcp-route
+      - name: inline-mcp
         paths:
           - /ai/chat/completions
         plugins:

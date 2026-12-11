@@ -27,8 +27,8 @@ routes:
       - http
       - https
     strip_path: false
-  - id: b0d3e53d-2a03-51d9-886a-95a81bf161d7
-    name: tools-a-route
+  - id: 27e58bc6-c32f-5533-a604-c86436edac34
+    name: tools-a
     service:
       id: 13704072-a3fe-518c-8a11-c4c8f57f62dc
     paths:
@@ -69,7 +69,7 @@ consumers:
     username: token-vault-credential-manager-anonymous
     custom_id: token-vault-credential-manager-anonymous
 plugins:
-  - id: 566a0511-1863-5aa6-b34b-ea4d6afed819
+  - id: 767561df-9f46-5d8f-8f46-1591df43ad45
     name: ai-mcp-proxy
     config:
       auth:
@@ -98,15 +98,15 @@ plugins:
         - description: Get a report
           name: report
     route:
-      id: b0d3e53d-2a03-51d9-886a-95a81bf161d7
-  - id: fd304aa3-69b9-58cd-a501-d3f33f7b14f1
+      id: 27e58bc6-c32f-5533-a604-c86436edac34
+  - id: 80500722-17bc-5999-855f-a1dea8a18c0b
     name: openid-connect
     config:
       client_id:
         - 0oa1b2c3d4e5f6g7h8i9
       issuer: https://dev-123456.okta.com
     route:
-      id: b0d3e53d-2a03-51d9-886a-95a81bf161d7
+      id: 27e58bc6-c32f-5533-a604-c86436edac34
   - id: 8090a9c8-dcde-52c6-8a5b-777d70893ab8
     name: token-vault-callback-handler
     config:

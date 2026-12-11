@@ -77,6 +77,7 @@ var allFeatures = []Feature{
 	FeatureHTTPAgentUpstreamAuth,
 	FeatureMeta,
 	FeatureBudgetStatus,
+	FeatureMCPRouteIdentity,
 }
 
 func TestFeatureTable(t *testing.T) {

@@ -3,6 +3,7 @@ mcp_servers:
     name: partner-flights-mcp
     config:
       route:
+        name: partner-flights-mcp-route
         paths:
           - /mcp/flights
       logging:

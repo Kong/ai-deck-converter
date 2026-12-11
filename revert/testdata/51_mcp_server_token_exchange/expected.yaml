@@ -3,6 +3,7 @@ mcp_servers:
     name: mcp-no-metadata
     config:
       route:
+        name: mcp-no-metadata-route
         paths:
           - /mcp/no-meta
       logging:

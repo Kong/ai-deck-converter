@@ -3,7 +3,7 @@ services:
   - name: github-tools-mcp
     url: https://a.internal.kongair.com
     routes:
-      - name: github-tools-mcp-route
+      - name: github-tools-mcp
         paths:
           - /mcp/tools-a
           - /mcp/tools-a/.well-known/oauth-protected-resource

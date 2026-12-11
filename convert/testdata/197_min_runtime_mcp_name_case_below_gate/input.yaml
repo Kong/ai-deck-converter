@@ -1,0 +1,13 @@
+# Below the gate the route name carries the suffix "-route", so it is not the
+# identity of the server. Two names that differ only by case both convert.
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights.internal.kongair.com/mcp
+    config:
+      route: {paths: [/mcp/flights]}
+  - type: passthrough-listener
+    name: Flights-MCP
+    upstream_url: https://flights.eu.internal.kongair.com/mcp
+    config:
+      route: {paths: [/mcp/eu/flights]}

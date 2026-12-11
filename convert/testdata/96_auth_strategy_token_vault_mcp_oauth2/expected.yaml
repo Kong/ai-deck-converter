@@ -3,7 +3,7 @@ services:
   - name: secure-flights-mcp
     host: localhost
     routes:
-      - name: secure-flights-mcp-route
+      - name: secure-flights-mcp
         paths:
           - /mcp/secure-flights
           - /mcp/secure-flights/.well-known/oauth-protected-resource

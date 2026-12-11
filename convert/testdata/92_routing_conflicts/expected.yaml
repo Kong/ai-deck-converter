@@ -27,7 +27,7 @@ services:
   - name: flights-mcp
     url: https://flights-mcp.example.com/mcp
     routes:
-      - name: flights-mcp-route
+      - name: flights-mcp
         paths:
           - /mcp/flights
         plugins:

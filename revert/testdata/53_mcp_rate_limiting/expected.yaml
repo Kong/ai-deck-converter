@@ -3,6 +3,7 @@ mcp_servers:
     name: limited-vendor-mcp
     config:
       route:
+        name: limited-vendor-mcp-route
         paths:
           - /mcp/vendor
       logging:
@@ -22,6 +23,7 @@ mcp_servers:
     name: limited-flights-mcp
     config:
       route:
+        name: limited-flights-mcp-route
         paths:
           - /mcp/flights
       logging:

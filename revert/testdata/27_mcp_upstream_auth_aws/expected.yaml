@@ -3,6 +3,7 @@ mcp_servers:
     name: secure-vendor-mcp
     config:
       route:
+        name: secure-vendor-mcp-route
         paths:
           - /mcp/secure-vendor
       logging:

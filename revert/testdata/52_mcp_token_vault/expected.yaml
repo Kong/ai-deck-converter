@@ -2,6 +2,8 @@ mcp_servers:
   - type: passthrough-listener
     name: vaulted-vendor-mcp
     config:
+      route:
+        name: vaulted-vendor-mcp-route
       logging:
         payloads: false
         statistics: true
@@ -18,6 +20,8 @@ mcp_servers:
   - type: passthrough-listener
     name: bare-vaulted-vendor-mcp
     config:
+      route:
+        name: bare-vaulted-vendor-mcp-route
       logging:
         payloads: false
         statistics: true

@@ -3,7 +3,7 @@ services:
   - name: reports-mcp
     url: https://reports.internal.kongair.com
     routes:
-      - name: reports-mcp-route
+      - name: reports-mcp
         paths:
           - /mcp/reports
         plugins:
@@ -30,7 +30,7 @@ services:
   - name: flights-mcp
     url: https://flights.internal.kongair.com
     routes:
-      - name: flights-mcp-route
+      - name: flights-mcp
         paths:
           - /mcp/flights
         plugins:
@@ -58,7 +58,7 @@ services:
   - name: vendor-mcp
     url: https://vendor.example.com/mcp
     routes:
-      - name: vendor-mcp-route
+      - name: vendor-mcp
         paths:
           - /mcp/vendor
         plugins:

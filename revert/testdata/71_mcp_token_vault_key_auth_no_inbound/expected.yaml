@@ -3,6 +3,7 @@ mcp_servers:
     name: vaulted-key-auth
     config:
       route:
+        name: vaulted-key-auth-route
         paths:
           - /mcp/vaulted-key-auth
       logging:
