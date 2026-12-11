@@ -5,11 +5,13 @@ services:
     routes:
       - name: openai-chat
         paths:
-          - /inline/chat/completions
+          - /ai/chat/completions
         methods:
           - POST
           - OPTIONS
         strip_path: false
+consumers:
+  - username: budget-status-anonymous
 plugins:
   - name: ai-model-selector
     config:
@@ -26,16 +28,27 @@ plugins:
       llm_format: openai
       max_request_body_size: 50000000
       targets:
-        - description: gpt-5
+        - auth:
+            header_name: Authorization
+            header_value: '{vault://ai/openai-token}'
+          description: gpt-5.4
           logging:
             log_payloads: false
             log_statistics: true
           model:
-            model_alias: inline
-            name: gpt-5
+            model_alias: openai-gpt-5-4
+            name: gpt-5.4
             provider: openai
           route_type: llm/v1/chat
     route: openai-chat
-    model: inline
+    model: openai-gpt-5-4
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        enabled: true
+    route: openai-chat
 ai_models:
-  - name: inline
+  - name: openai-gpt-5-4

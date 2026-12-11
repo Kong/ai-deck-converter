@@ -8,20 +8,30 @@ model_providers:
 routes:
   - name: public
     config: {paths: [/ai]}
+  - name: mcp-route
+    config: {paths: [/mcp/flights]}
+  - name: agent-route
+    config: {paths: [/agent]}
 models:
-  - name: shared
+  - name: gpt-a
     capabilities: [generate]
     formats: [{type: openai}]
     targets: [{name: gpt-5, provider: openai}]
     config: {route: {ref: public}}
-  - name: inline
+  - name: gpt-b
     capabilities: [generate]
     formats: [{type: openai}]
     targets: [{name: gpt-5, provider: openai}]
-    config: {route: {paths: [/inline]}}
+    config: {route: {ref: public}}
 mcp_servers:
   - type: passthrough-listener
-    name: m
-    upstream_url: https://m.example.com/mcp
-    config: {route: {ref: public}}
+    name: flights-mcp
+    upstream_url: https://flights-mcp.example.com/mcp
+    config: {route: {ref: mcp-route}}
     tools: []
+agents:
+  - type: http
+    name: helper
+    config:
+      url: https://helper.internal/api
+      route: {ref: agent-route}

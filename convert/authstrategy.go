@@ -784,7 +784,7 @@ func (c *Converter) warnAuthStrategyOverrides(idp *aigw.AuthStrategy) {
 			idp.Name, v, anonymousConsumerName)
 	}
 	c.warnOIDCRedisOverride(src, idp)
-	if idp.Type == "key-auth" && keyAuthPrincipalsEnabled(idp.Config) {
+	if idp.Type == "key-auth" && principalsEnabled(idp.Config) {
 		if v, ok := idp.Config["identity_realms"]; ok && !isEmptyConfigValue(v) {
 			c.warn(src.at("config.identity_realms"), ConfigFieldOverridden,
 				"auth strategy %q enables config.principals "+
@@ -859,6 +859,16 @@ func hideOIDCAccessToken(cfg map[string]any) {
 	cfg[oidcUpstreamAccessTokenHeader] = nil
 }
 
+// withAnonymousFallback returns a copy of p with config.anonymous set to
+// consumer.
+func withAnonymousFallback(p kong.Plugin, consumer string) kong.Plugin {
+	cfg := make(map[string]any, len(p.Config)+1)
+	maps.Copy(cfg, p.Config)
+	cfg["anonymous"] = consumer
+	p.Config = cfg
+	return p
+}
+
 // withoutAnonymousFallback returns a copy of p without config.anonymous.
 // request-termination does not run on ws and wss routes.
 // An anonymous fallback there lets unauthenticated clients through.
@@ -876,12 +886,12 @@ func withoutAnonymousFallback(p kong.Plugin) kong.Plugin {
 // as identity_realms is set by the DP to the default realm.
 // See https://github.com/Kong/kong-ee/blob/master/kong/plugins/key-auth/schema.lua#L63
 func forceKeyAuthIdentityRealms(cfg map[string]any) {
-	if keyAuthPrincipalsEnabled(cfg) {
+	if principalsEnabled(cfg) {
 		cfg["identity_realms"] = []any{}
 	}
 }
 
-func keyAuthPrincipalsEnabled(cfg map[string]any) bool {
+func principalsEnabled(cfg map[string]any) bool {
 	principals, ok := cfg["principals"].(map[string]any)
 	if !ok {
 		return false
@@ -946,15 +956,26 @@ func (c *Converter) ensureAnonymousConsumer() {
 // because the unauthenticated caller must reach the credential manager. The
 // credential manager rejects the data requests itself.
 func (c *Converter) ensureManagerAnonymousConsumer() {
-	for i := range c.out.Consumers {
-		if c.out.Consumers[i].Username == managerAnonymousConsumerName ||
-			c.out.Consumers[i].CustomID == managerAnonymousConsumerName {
-			return
-		}
+	c.ensurePlainConsumer(managerAnonymousConsumerName)
+}
+
+// hasConsumer reports whether a Consumer of the output has the name as
+// username or custom_id.
+func (c *Converter) hasConsumer(name string) bool {
+	return slices.ContainsFunc(c.out.Consumers, func(k kong.Consumer) bool {
+		return k.Username == name || k.CustomID == name
+	})
+}
+
+// ensurePlainConsumer appends a Consumer without plugins when no Consumer has
+// the name as username or custom_id.
+func (c *Converter) ensurePlainConsumer(name string) {
+	if c.hasConsumer(name) {
+		return
 	}
 	c.out.Consumers = append(c.out.Consumers, kong.Consumer{
-		Username: managerAnonymousConsumerName,
-		CustomID: managerAnonymousConsumerName,
+		Username: name,
+		CustomID: name,
 	})
 }
 

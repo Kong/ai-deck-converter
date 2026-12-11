@@ -1,0 +1,16 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: no converted model has an auth strategy and no global authentication policy exists. The budget status endpoint answers 401 to every request.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING
+- code: ROUTING_CONFLICT
+  reason: route "budget-status" of budget_status "budget-status" can match the same requests as route "budgets-agent-route" of agent "budgets-agent". Kong sends each such request to only one of these routes.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING

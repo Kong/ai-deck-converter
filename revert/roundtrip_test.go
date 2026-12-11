@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -101,7 +102,8 @@ func unexpectedIssues(t *testing.T, dir string, issues []convert.ConversionIssue
 	for _, issue := range issues {
 		known := issue.Severity == convert.Warning &&
 			(slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return reflect.DeepEqual(f, issue) }) ||
-				wildcard[issue.Source.Name] && wildcardWarning(issue))
+				wildcard[issue.Source.Name] && wildcardWarning(issue) ||
+				slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return samePrincipalsWarning(f, issue) }))
 		if !known {
 			out = append(out, issue)
 		}
@@ -148,6 +150,20 @@ func wildcardWarning(issue convert.ConversionIssue) bool {
 	}
 	return issue.Code == convert.BehaviorMayDiffer && (slices.Equal(fields, []string{"targets"}) ||
 		len(fields) == 2 && strings.HasPrefix(fields[0], "capabilities[") && strings.HasPrefix(fields[1], "targets["))
+}
+
+// quotedName matches a quoted name in an issue reason.
+var quotedName = regexp.MustCompile(`"[^"]*"`)
+
+// samePrincipalsWarning reports whether a and b are one budget status
+// principals warning. Revert gives auth strategies and policies new names, so
+// the names in the reasons can differ.
+func samePrincipalsWarning(a, b convert.ConversionIssue) bool {
+	if a.Code != convert.BehaviorMayDiffer || !reflect.DeepEqual(a.Source, b.Source) ||
+		!strings.Contains(a.Reason, "config.principals.enabled") {
+		return false
+	}
+	return quotedName.ReplaceAllString(a.Reason, `""`) == quotedName.ReplaceAllString(b.Reason, `""`)
 }
 
 // latestConvertOptions targets the newest known release, as the convert
