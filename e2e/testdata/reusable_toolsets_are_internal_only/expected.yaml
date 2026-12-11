@@ -23,8 +23,8 @@ services:
     name: aggregate
     host: localhost
 routes:
-  - id: 6de0a097-a58c-53e1-9e29-186a6d15edd2
-    name: team-a
+  - id: b7da278e-6cd7-5fc6-8bc0-cbef184ea183
+    name: team-a-route
     service:
       id: 1fcd64ef-e422-51db-a0df-c37d58b8bfbe
     paths:
@@ -32,8 +32,8 @@ routes:
     protocols:
       - http
       - https
-  - id: f9995919-2ed7-55b3-a2f0-8b0991d10eb2
-    name: team-b
+  - id: 9ffeb599-0bf8-5581-925c-5445c0cdb425
+    name: team-b-route
     service:
       id: 15350122-8c21-5d6c-8271-8ca7a60e76a0
     paths:
@@ -41,8 +41,8 @@ routes:
     protocols:
       - http
       - https
-  - id: b1d15bc9-2190-5bdb-b087-df1c91fa8b0d
-    name: third-party
+  - id: 9c47d621-cb2a-572d-9e7a-a03481384763
+    name: third-party-route
     service:
       id: ac289cac-2b28-5a34-9cd5-c8e54c35c997
     paths:
@@ -50,8 +50,8 @@ routes:
     protocols:
       - http
       - https
-  - id: ee7dc39c-75d6-59dc-968b-13ea32c7d561
-    name: aggregate
+  - id: 698e5db5-2023-59ac-8021-74259b467359
+    name: aggregate-route
     service:
       id: 05eb9429-4518-5093-97a0-996b25774817
     paths:
@@ -63,7 +63,7 @@ consumers:
   - id: 8b1264af-6bb7-5a64-8953-351cc04ed773
     username: mcp-client
 plugins:
-  - id: bb46e341-617b-523c-acd1-1dbd2b8cc7a4
+  - id: e0b8689b-5fff-5b3d-b710-cbaaeb5cf804
     name: ai-mcp-proxy
     config:
       include_consumer_groups: true
@@ -78,10 +78,10 @@ plugins:
           name: team-a-report
           path: report
     route:
-      id: 6de0a097-a58c-53e1-9e29-186a6d15edd2
+      id: b7da278e-6cd7-5fc6-8bc0-cbef184ea183
     tags:
       - mcp-listener:aggregate-id
-  - id: ee19cc6a-ca44-593a-b889-6c01ad1c1a00
+  - id: 50175443-4101-5d48-8cca-df1851daeb64
     name: pre-function
     config:
       access:
@@ -91,10 +91,10 @@ plugins:
             return ngx.exit(ngx.HTTP_NOT_FOUND)
           end
     route:
-      id: 6de0a097-a58c-53e1-9e29-186a6d15edd2
+      id: b7da278e-6cd7-5fc6-8bc0-cbef184ea183
     tags:
       - aigw-generated:mcp-toolset-gate
-  - id: 6718abdf-11c2-5cdf-9a3f-89796562dcb6
+  - id: c1b3fb4f-aee9-59cd-bfa4-c542a643c3b2
     name: ai-mcp-proxy
     config:
       include_consumer_groups: true
@@ -109,10 +109,10 @@ plugins:
           name: team-b-report
           path: report
     route:
-      id: f9995919-2ed7-55b3-a2f0-8b0991d10eb2
+      id: 9ffeb599-0bf8-5581-925c-5445c0cdb425
     tags:
       - mcp-listener:aggregate-id
-  - id: 943c02c6-7333-5bbe-ab11-b646835d229d
+  - id: fbdd2d80-2cfc-5f6d-ad62-81d82716322a
     name: pre-function
     config:
       access:
@@ -122,10 +122,10 @@ plugins:
             return ngx.exit(ngx.HTTP_NOT_FOUND)
           end
     route:
-      id: f9995919-2ed7-55b3-a2f0-8b0991d10eb2
+      id: 9ffeb599-0bf8-5581-925c-5445c0cdb425
     tags:
       - aigw-generated:mcp-toolset-gate
-  - id: 0e8da9df-92e5-531c-a99b-1a59fb889d2c
+  - id: 522a95bc-1a42-5e02-b0b4-e0d384aa9071
     name: ai-mcp-proxy
     config:
       include_consumer_groups: true
@@ -137,8 +137,8 @@ plugins:
       tools: []
       tools_cache_ttl_seconds: 300
     route:
-      id: b1d15bc9-2190-5bdb-b087-df1c91fa8b0d
-  - id: 88f64934-d98f-5993-a725-1bd59a67d8fd
+      id: 9c47d621-cb2a-572d-9e7a-a03481384763
+  - id: bfd16503-3006-5146-8bed-aa6fa175bcc0
     name: pre-function
     config:
       access:
@@ -148,10 +148,10 @@ plugins:
             return ngx.exit(ngx.HTTP_NOT_FOUND)
           end
     route:
-      id: b1d15bc9-2190-5bdb-b087-df1c91fa8b0d
+      id: 9c47d621-cb2a-572d-9e7a-a03481384763
     tags:
       - aigw-generated:mcp-toolset-gate
-  - id: a2f18e95-4a7a-55a1-a544-3c2f0f99955b
+  - id: 702ac868-583d-5c8d-ade7-0e006b8bef35
     name: ai-mcp-proxy
     config:
       include_consumer_groups: true
@@ -164,14 +164,14 @@ plugins:
         tag: mcp-listener:aggregate-id
       tools: []
     route:
-      id: ee7dc39c-75d6-59dc-968b-13ea32c7d561
-  - id: 82615628-4f24-5e36-be56-4d1f51ba4947
+      id: 698e5db5-2023-59ac-8021-74259b467359
+  - id: 9d81b785-26fc-5d9b-b02f-3595cd69219f
     name: key-auth
     config:
       key_names:
         - apikey
     route:
-      id: ee7dc39c-75d6-59dc-968b-13ea32c7d561
+      id: 698e5db5-2023-59ac-8021-74259b467359
 keyauth_credentials:
   - id: 5a4ea264-58ef-5e59-8990-86f62d824cba
     key: mcp-e2e-secret

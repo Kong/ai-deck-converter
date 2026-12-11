@@ -63,8 +63,9 @@ func (c *Converter) convertMCPServers() {
 // produces a route the data plane rejects.
 var mcpNamePattern = regexp.MustCompile(`^[A-Za-z0-9._-]+$`)
 
-// validateMCPServerName rejects a name the Kong schemas cannot hold. A name
-// that differs only by ASCII case from an earlier server is rejected as well.
+// validateMCPServerName rejects a name the Kong schemas cannot hold. It also
+// rejects a name that differs only by ASCII case from an earlier server, from
+// the release of aimap.FeatureMCPRouteIdentity.
 func (c *Converter) validateMCPServerName(
 	src ConversionIssueSource, m *aigw.MCPServer, seenLower map[string]string,
 ) error {
@@ -74,21 +75,34 @@ func (c *Converter) validateMCPServerName(
 				"makes a Kong service or route the data plane rejects.",
 			m.Name, `^[A-Za-z0-9._-]+$`)
 	}
+	if !c.supports(aimap.FeatureMCPRouteIdentity) {
+		return nil
+	}
 	lower := strings.ToLower(m.Name)
 	if first, ok := seenLower[lower]; ok {
 		return c.fail(src.at("name"), ConfigFieldInvalid,
 			"MCP server %q differs only by case from MCP server %q. "+
-				"Kong gives both one service and route name, but APE would see two identities.",
+				"The Kong route name is the APE identity of the server. "+
+				"Two servers cannot hold one identity.",
 			m.Name, first)
 	}
 	seenLower[lower] = m.Name
 	return nil
 }
 
+// mcpRouteName returns the implicit Kong route name of an MCP server. A
+// release below aimap.FeatureMCPRouteIdentity adds the suffix "-route".
+func (c *Converter) mcpRouteName(serverName string) string {
+	if c.supports(aimap.FeatureMCPRouteIdentity) {
+		return serverName
+	}
+	return serverName + "-route"
+}
+
 func (c *Converter) convertMCPServer(
 	src ConversionIssueSource, m *aigw.MCPServer, exposed map[string]bool,
 ) (kong.Service, error) {
-	route := buildRoute(m.Config.Route, m.Name)
+	route := buildRoute(m.Config.Route, c.mcpRouteName(m.Name))
 	route.Source = source("mcp_server", m.Name, "config.route")
 	if err := c.useRoute(src, kindMCPServer, m.Name, &route); err != nil {
 		return kong.Service{}, err

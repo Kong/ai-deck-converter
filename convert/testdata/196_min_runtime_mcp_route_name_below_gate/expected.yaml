@@ -1,0 +1,44 @@
+_format_version: "3.0"
+services:
+  - name: flights-mcp
+    host: localhost
+    routes:
+      - name: flights-mcp-route
+        paths:
+          - /mcp/flights
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: conversion-listener
+              tools:
+                - description: Search flights
+                  method: GET
+                  name: search
+                  path: /search
+  - name: vendor-mcp
+    url: https://vendor-mcp.example.com/mcp
+    routes:
+      - name: vendor-inbound
+        paths:
+          - /mcp/vendor
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []
+  - name: booking
+    url: https://booking.internal
+    routes:
+      - name: booking-route
+        paths:
+          - /agents/booking

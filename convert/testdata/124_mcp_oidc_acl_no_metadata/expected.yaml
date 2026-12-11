@@ -3,7 +3,7 @@ services:
   - name: claims-mcp
     url: https://vendor.example.com/mcp
     routes:
-      - name: claims-mcp
+      - name: claims-mcp-route
         paths:
           - /mcp/claims
         plugins:

@@ -1,0 +1,19 @@
+mcp_servers:
+  - type: conversion-listener
+    name: flights-mcp
+    config:
+      route: {paths: [/mcp/flights]}
+    tools:
+      - {name: search, description: Search flights, method: GET, path: /search}
+  - type: passthrough-listener
+    name: vendor-mcp
+    upstream_url: https://vendor-mcp.example.com/mcp
+    config:
+      route: {name: vendor-inbound, paths: [/mcp/vendor]}
+    tools: []
+agents:
+  - type: http
+    name: booking
+    config:
+      url: https://booking.internal
+      route: {paths: [/agents/booking]}

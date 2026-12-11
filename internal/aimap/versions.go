@@ -124,6 +124,10 @@ const (
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
 	// FeatureBudgetStatus is the ai-proxy-advanced route_type llm/v1/budgets.
 	FeatureBudgetStatus Feature = "budget-status"
+	// FeatureMCPRouteIdentity names the implicit Kong route of an MCP server
+	// after the server. The name is the APE identity of the server. Older
+	// releases name the route "<server>-route".
+	FeatureMCPRouteIdentity Feature = "mcp-route-identity"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -167,6 +171,7 @@ var featureSince = map[Feature]Version{
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 	FeatureBudgetStatus:                  mustVersion("2.4"),
+	FeatureMCPRouteIdentity:              mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an

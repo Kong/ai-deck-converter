@@ -1197,3 +1197,66 @@ mcp_servers:
 	issue := requireIssue(t, result.Issues, Error, ConfigFieldInvalid, kindMCPServer, "ai-gateway")
 	require.Contains(t, issue.Reason, `Kong service name "ai-gateway" is generated for more than one entity`)
 }
+
+// TestConvertDefaultRouteNameBelowGate checks the implicit Kong route name
+// below the release of aimap.FeatureMCPRouteIdentity. The MCP route keeps the
+// -route suffix there, as the agent route does at every release.
+func TestConvertDefaultRouteNameBelowGate(t *testing.T) {
+	result, err := Convert([]byte(`
+mcp_servers:
+  - type: conversion-listener
+    name: flights-mcp
+    config:
+      route: {paths: [/mcp/flights]}
+    tools:
+      - {name: search, description: Search flights, method: GET, path: /search}
+agents:
+  - type: http
+    name: booking
+    config:
+      url: https://booking.internal
+      route: {paths: [/agents/booking]}
+`), Options{MinRuntimeVersion: "2.3"})
+	require.NoError(t, err)
+	require.Empty(t, result.Issues)
+	require.Equal(t, "flights-mcp-route", routeOfService(t, result.Output, "flights-mcp").Name)
+	require.Equal(t, "booking-route", routeOfService(t, result.Output, "booking").Name)
+}
+
+// TestConvertAllowsMCPServerNamesDifferingByCaseBelowGate checks that two
+// names differing only by ASCII case convert below the release of
+// aimap.FeatureMCPRouteIdentity. Kong holds a -route route for each.
+func TestConvertAllowsMCPServerNamesDifferingByCaseBelowGate(t *testing.T) {
+	result, err := Convert([]byte(`
+mcp_servers:
+  - type: listener
+    name: flights-mcp
+    config: {route: {paths: [/mcp/a]}}
+    tools: []
+  - type: listener
+    name: FLIGHTS-mcp
+    config: {route: {paths: [/mcp/b]}}
+    tools: []
+`), Options{MinRuntimeVersion: "2.3"})
+	require.NoError(t, err)
+	require.Empty(t, result.Issues)
+	require.Equal(t, "flights-mcp-route", routeOfService(t, result.Output, "flights-mcp").Name)
+	require.Equal(t, "FLIGHTS-mcp-route", routeOfService(t, result.Output, "FLIGHTS-mcp").Name)
+}
+
+// TestConvertRejectsMCPNameOutsideSchemaBelowGate checks that the Kong name
+// schema holds below the release of aimap.FeatureMCPRouteIdentity. The Kong
+// service takes the server name at every release.
+func TestConvertRejectsMCPNameOutsideSchemaBelowGate(t *testing.T) {
+	result, err := Convert([]byte(`
+mcp_servers:
+  - type: conversion-only
+    name: "bad:name"
+    config:
+      route: {paths: [/mcp/x]}
+    tools: []
+`), Options{MinRuntimeVersion: "2.3"})
+	require.NoError(t, err)
+	requireIssue(t, result.Issues, Error, ConfigFieldInvalid, kindMCPServer, "bad:name", "name")
+	require.Empty(t, result.Output.Services, "the server makes no output")
+}

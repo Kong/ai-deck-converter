@@ -30,10 +30,8 @@ func testSessionAffinitySticksToTarget(t *testing.T, license string) {
 		patchSessionAffinityTargets(targetA.Port, targetB.Port))
 
 	gateway := startGateway(t, GatewayOptions{
-		// TODO: remove this note once kong/kong-ai-gateway:2.4.0 is published.
-		// shortcut: 2.4.0 is not published yet, run with
-		// AI_GATEWAY_IMAGE=kong/kong-ai-gateway-dev:aigw-master until it is.
-		Image:  gatewayImage(t, "kong/kong-ai-gateway:2.4.0"),
+		// TODO: update this to kong/kong-ai-gateway:2.4.0 once it is published.
+		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:2.4.0-rc.2"),
 		Config: configPath,
 		// The round-robin pointer is per worker. One worker makes the control
 		// turns cover both targets on every run.
@@ -100,7 +98,8 @@ func testSessionAffinityRedisConfig(t *testing.T, license string) {
 		patchSessionAffinityRedisConfig(targetA.Port, targetB.Port, redisPort))
 
 	gateway := startGateway(t, GatewayOptions{
-		Image: gatewayImage(t, "kong/kong-ai-gateway:2.4.0"),
+		// TODO: update this to kong/kong-ai-gateway:2.4.0 once it is published.
+		Image: gatewayImage(t, "kong/kong-ai-gateway-dev:2.4.0-rc.2"),
 		// shortcut: 2.4.0 is not published yet, run with
 		// AI_GATEWAY_IMAGE=kong/kong-ai-gateway-dev:aigw-master until it is.
 		Config: configPath,

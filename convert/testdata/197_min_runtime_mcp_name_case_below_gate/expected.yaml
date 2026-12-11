@@ -1,0 +1,34 @@
+_format_version: "3.0"
+services:
+  - name: flights-mcp
+    url: https://flights.example.com/mcp
+    routes:
+      - name: flights-mcp-route
+        paths:
+          - /mcp/flights
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []
+  - name: FLIGHTS-mcp
+    url: https://flights-legacy.example.com/mcp
+    routes:
+      - name: FLIGHTS-mcp-route
+        paths:
+          - /mcp/flights-legacy
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []

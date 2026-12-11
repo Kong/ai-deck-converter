@@ -3,7 +3,7 @@ services:
   - name: keyed-mcp
     host: localhost
     routes:
-      - name: keyed-mcp
+      - name: keyed-mcp-route
         paths:
           - /mcp/keyed
         plugins:

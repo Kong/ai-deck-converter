@@ -17,7 +17,7 @@ func TestImageReleaseVersion(t *testing.T) {
 		{"kong/kong-ai-gateway:2.3", "2.3"},
 		{"kong/kong-ai-gateway-dev:2.1.0-rc.4", "2.1"},
 		{"kong/kong-ai-gateway:2.3-dbf5bbb", "2.3"},
-		{"registry.local:5000/kong/kong-ai-gateway:2.4.0", "2.4"},
+		{"kong/kong-ai-gateway-dev:2.4.0-rc.2", "2.4"},
 		{"kong/kong-ai-gateway-dev:aigw-master", ""},
 		{"kong/kong-ai-gateway-dev:latest", ""},
 		{"kong/kong-ai-gateway-dev:45610199308-40a8a7d", ""},

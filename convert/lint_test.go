@@ -416,3 +416,25 @@ func TestSharedLifecycleRoutes(t *testing.T) {
 	require.False(t, sharedLifecycleRoutes(lifecycle, other))
 	require.False(t, sharedLifecycleRoutes(lifecycle, kong.Route{Paths: lifecycle.Paths}))
 }
+
+// TestDuplicateEntityNamesBelowGate checks that the duplicate name check runs
+// at every release. Kong accepts one service of a name, whatever the route
+// names are.
+func TestDuplicateEntityNamesBelowGate(t *testing.T) {
+	result, err := Convert([]byte(`
+model_providers: [{name: openai, type: openai}]
+models:
+  - name: gpt
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/ai]}}
+mcp_servers:
+  - type: listener
+    name: ai-gateway
+    config: {route: {paths: [/mcp/x]}}
+    tools: []
+`), Options{MinRuntimeVersion: "2.3"})
+	require.NoError(t, err)
+	issue := requireIssue(t, result.Issues, Error, ConfigFieldInvalid, kindMCPServer, "ai-gateway")
+	require.Contains(t, issue.Reason, `Kong service name "ai-gateway" is generated for more than one entity`)
+}

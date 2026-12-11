@@ -1,0 +1,13 @@
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights.example.com/mcp
+    config:
+      route: {paths: [/mcp/flights]}
+    tools: []
+  - type: passthrough-listener
+    name: FLIGHTS-mcp
+    upstream_url: https://flights-legacy.example.com/mcp
+    config:
+      route: {paths: [/mcp/flights-legacy]}
+    tools: []

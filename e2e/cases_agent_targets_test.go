@@ -22,7 +22,8 @@ func testAgentTargetsFailover(t *testing.T, license string) {
 		patchAgentTargets(closedPort, backup.Port))
 
 	gateway := startGateway(t, GatewayOptions{
-		Image:  gatewayImage(t, "kong/kong-ai-gateway:2.4.0"),
+		// TODO: update this to kong/kong-ai-gateway:2.4.0 once it is published.
+		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:2.4.0-rc.2"),
 		Config: configPath,
 		Env:    []string{licenseEnv(license)},
 	})

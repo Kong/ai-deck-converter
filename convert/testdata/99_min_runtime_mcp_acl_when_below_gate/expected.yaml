@@ -3,7 +3,7 @@ services:
   - name: booking-mcp
     url: https://bookings.internal.kongair.com
     routes:
-      - name: booking-mcp
+      - name: booking-mcp-route
         paths:
           - /mcp/bookings
         plugins:

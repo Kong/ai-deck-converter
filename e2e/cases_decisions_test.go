@@ -15,7 +15,8 @@ func testOpenAIDecisionsCapability(t *testing.T, license string) {
 	configPath := convertCase(t, "openai_decisions_capability", "2.4", patchMockUpstream(mock.Port, mockAuthHeaderValue))
 
 	gateway := startGateway(t, GatewayOptions{
-		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:2.4"),
+		// TODO: update this to kong/kong-ai-gateway:2.4.0 once it is published.
+		Image:  gatewayImage(t, "kong/kong-ai-gateway-dev:2.4.0-rc.2"),
 		Config: configPath,
 		Env:    []string{licenseEnv(license)},
 	})

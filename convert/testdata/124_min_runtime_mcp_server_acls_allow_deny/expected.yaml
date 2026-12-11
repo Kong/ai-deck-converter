@@ -3,7 +3,7 @@ services:
   - name: flights-mcp
     url: https://flights.internal.kongair.com
     routes:
-      - name: flights-mcp
+      - name: flights-mcp-route
         paths:
           - /mcp/flights
         plugins:
