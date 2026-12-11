@@ -77,6 +77,7 @@ var allFeatures = []Feature{
 	FeatureHTTPAgentUpstreamAuth,
 	FeatureMeta,
 	FeatureBudgetStatus,
+	FeatureMantleStandardPath,
 }
 
 func TestFeatureTable(t *testing.T) {

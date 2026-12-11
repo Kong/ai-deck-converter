@@ -124,6 +124,11 @@ const (
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
 	// FeatureBudgetStatus is the ai-proxy-advanced route_type llm/v1/budgets.
 	FeatureBudgetStatus Feature = "budget-status"
+	// FeatureMantleStandardPath gives a route with a mantle target the standard
+	// path next to the /v1 and /openai/v1 paths. An older release serves a
+	// mantle target under the two prefixes only. Such a target then also needs
+	// its own route, apart from the runtime targets of its model.
+	FeatureMantleStandardPath Feature = "mantle-standard-path"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -167,6 +172,7 @@ var featureSince = map[Feature]Version{
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 	FeatureBudgetStatus:                  mustVersion("2.4"),
+	FeatureMantleStandardPath:            mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an

@@ -362,7 +362,11 @@ and `formats` beyond the first.
   prefixes. When another route of the same model has one of these paths, only
   one route keeps it, with a `BEHAVIOR_MAY_DIFFER` warning. The `openai` route
   keeps the path when it serves every target and method of the other route.
-  Otherwise the other route keeps it.
+  Otherwise the other route keeps it. All of this requires AI Gateway 2.4+.
+  An older release serves a mantle target under the two prefixes only, so the
+  target gets its own `openai` route, apart from the runtime targets of the
+  model. The lifecycle route keeps its one path there, and a path that two
+  routes of the model have stays on both.
 - **Provider Token Vault.** A Model Provider's top-level `token_vault`
   (`provider`, optional `subject_token_type`, `credential` and `cache`) plus
   exactly one `token-vault` datastore lowers to a `token-vault-exchange`

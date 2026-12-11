@@ -1,6 +1,9 @@
 package aimap
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 // MantlePathPrefixAuto is the mantle_openai_path_prefix value for a model
 // that has no fixed base path.
@@ -56,21 +59,37 @@ func MantleSupports(format string, spec EndpointSpec) bool {
 // serves in the openai format. The empty prefix gives the standard path.
 var MantlePathPrefixes = []string{"", "/v1", "/openai/v1"}
 
+// legacyMantlePathPrefixes are the prefixes below FeatureMantleStandardPath.
+// Those releases do not serve a mantle target on the standard path.
+var legacyMantlePathPrefixes = []string{"/v1", "/openai/v1"}
+
+func mantlePathPrefixes(standardPath bool) []string {
+	if standardPath {
+		return MantlePathPrefixes
+	}
+	return legacyMantlePathPrefixes
+}
+
 // MantleMultiPath reports whether a route that carries a mantle target serves
-// spec in format under every prefix of MantlePathPrefixes.
-func MantleMultiPath(format string, spec EndpointSpec) bool {
-	return format == "openai" && spec.PathSuffix != "" && spec.RouteType != PassthroughRouteType &&
-		(!spec.IsRegex || IsLifecycleEndpoint(spec))
+// spec in format under every mantle path prefix. standardPath is
+// FeatureMantleStandardPath. Only a release with it serves a lifecycle route
+// under the prefixes.
+func MantleMultiPath(format string, spec EndpointSpec, standardPath bool) bool {
+	if format != "openai" || spec.PathSuffix == "" || spec.RouteType == PassthroughRouteType {
+		return false
+	}
+	return !spec.IsRegex || (standardPath && IsLifecycleEndpoint(spec))
 }
 
 // MantlePathSuffixes returns the path suffixes of spec in format on a route
 // that carries a mantle target.
-func MantlePathSuffixes(format string, spec EndpointSpec) []string {
-	if !MantleMultiPath(format, spec) {
+func MantlePathSuffixes(format string, spec EndpointSpec, standardPath bool) []string {
+	if !MantleMultiPath(format, spec, standardPath) {
 		return []string{spec.PathSuffix}
 	}
-	suffixes := make([]string, len(MantlePathPrefixes))
-	for i, prefix := range MantlePathPrefixes {
+	prefixes := mantlePathPrefixes(standardPath)
+	suffixes := make([]string, len(prefixes))
+	for i, prefix := range prefixes {
 		// A regex suffix has no leading slash. RoutePath adds it.
 		if spec.IsRegex && prefix != "" {
 			prefix = strings.TrimPrefix(prefix, "/") + "/"
@@ -81,18 +100,27 @@ func MantlePathSuffixes(format string, spec EndpointSpec) []string {
 }
 
 // RoutePaths returns the route paths of spec under each base, in base order.
-// A mantle route has one path for each mantle path suffix.
-func RoutePaths(bases []string, spec EndpointSpec, format string, mantle bool) []string {
-	suffixes := []string{spec.PathSuffix}
-	if mantle {
-		suffixes = MantlePathSuffixes(format, spec)
-	}
+func RoutePaths(bases []string, spec EndpointSpec) []string {
+	return routePaths(bases, spec, []string{spec.PathSuffix})
+}
+
+// MantleRoutePaths returns the paths of a route that carries a mantle target.
+// The route has one path for each mantle path suffix.
+func MantleRoutePaths(bases []string, spec EndpointSpec, format string, standardPath bool) []string {
+	return routePaths(bases, spec, MantlePathSuffixes(format, spec, standardPath))
+}
+
+// routePaths keeps the first of equal paths. A base and a longer base of the
+// same route give the same path under different prefixes.
+func routePaths(bases []string, spec EndpointSpec, suffixes []string) []string {
 	var paths []string
 	for _, base := range bases {
 		for _, suffix := range suffixes {
 			s := spec
 			s.PathSuffix = suffix
-			paths = append(paths, RoutePath(base, s))
+			if path := RoutePath(base, s); !slices.Contains(paths, path) {
+				paths = append(paths, path)
+			}
 		}
 	}
 	return paths

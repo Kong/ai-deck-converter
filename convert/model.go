@@ -46,8 +46,8 @@ type routeGroup struct {
 	selectorShapes map[string][]string
 	// aliasOwners maps each alias on the route to the first model that uses it.
 	aliasOwners map[string]string
-	// mantlePaths is true when a mantle target gives the route the paths of
-	// every aimap.MantlePathPrefixes entry.
+	// mantlePaths is true when a mantle target gives the route one path for
+	// each mantle path prefix of the release.
 	mantlePaths bool
 	// mantleExtraPaths holds the paths that only the mantle prefixes add.
 	mantleExtraPaths []string
@@ -290,7 +290,9 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 		c.out.Plugins = append(c.out.Plugins, st.guardPlugins...)
 		return true
 	}
-	c.resolveMantlePathCollisions(st)
+	if c.supports(aimap.FeatureMantleStandardPath) {
+		c.resolveMantlePathCollisions(st)
+	}
 
 	service := kong.Service{Name: aimap.GatewayServiceName, URL: aimap.GatewayServiceURL}
 	websocketService := kong.Service{Name: aimap.GatewayWebSocketServiceName, URL: aimap.GatewayWebSocketServiceURL}
@@ -751,10 +753,17 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				if passthrough {
 					keySection = ""
 				}
+				standardPath := c.supports(aimap.FeatureMantleStandardPath)
+				mantle := t.target.Mantle && aimap.MantleMultiPath(format, spec, standardPath)
 				key := keySection + "|" +
 					spec.RouteLabel +
 					"|" + identityKey +
 					"|" + routeConfigKey
+				// Below the gate a mantle target serves the prefixed paths
+				// only. It cannot share a route with a runtime target.
+				if !standardPath {
+					key += "|mantle:" + strconv.FormatBool(mantle)
+				}
 				// Without a selector, a route cannot pick one model's plugin.
 				// Each WebSocket route therefore serves one model.
 				// A lifecycle route instead merges its models into one plugin,
@@ -780,7 +789,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					g = &routeGroup{
 						route: buildModelRoute(
 							m.Config.Route, routeName,
-							aimap.RoutePaths(bases, spec, format, false), spec.Methods, websocket),
+							aimap.RoutePaths(bases, spec), spec.Methods, websocket),
 						websocket:    websocket,
 						proxyByOwner: map[string]*proxyGroup{},
 					}
@@ -797,13 +806,14 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 					st.order = append(st.order, key)
 				}
 
-				// The group key leaves out the mantle flag, so a mantle target
-				// that joins a group later still gives it the mantle paths.
-				if t.target.Mantle && !g.mantlePaths && aimap.MantleMultiPath(format, spec) {
+				// Above the gate the group key leaves out the mantle flag, so a
+				// mantle target that joins a group later still gives it the
+				// mantle paths.
+				if mantle && !g.mantlePaths {
 					g.mantlePaths = true
-					g.route.Paths = aimap.RoutePaths(bases, spec, format, true)
+					g.route.Paths = aimap.MantleRoutePaths(bases, spec, format, standardPath)
 					g.mantleExtraPaths = slices.DeleteFunc(slices.Clone(g.route.Paths), func(p string) bool {
-						return slices.Contains(aimap.RoutePaths(bases, spec, format, false), p)
+						return slices.Contains(aimap.RoutePaths(bases, spec), p)
 					})
 				}
 				for _, selector := range selectorCfgs {

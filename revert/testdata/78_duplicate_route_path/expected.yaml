@@ -1,0 +1,30 @@
+models:
+  - type: model
+    name: openai-chat
+    capabilities:
+      - generate
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4
+        provider: openai-1
+        config:
+          type: openai
+    config:
+      route:
+        paths:
+          - /a
+        methods:
+          - POST
+      logging:
+        payloads: false
+        statistics: true
+model_providers:
+  - type: openai
+    name: openai-1
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer x

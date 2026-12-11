@@ -256,9 +256,11 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 				ties = match.ties
 				suffixes := []aimap.EndpointSpec{match.spec}
 				// A mantle target gives every target of its route the mantle paths.
+				// Revert has no min runtime version, so it reads the paths of
+				// every release.
 				if mantleRoute {
 					suffixes = suffixes[:0]
-					for _, suffix := range aimap.MantlePathSuffixes(llmFormat, match.spec) {
+					for _, suffix := range aimap.MantlePathSuffixes(llmFormat, match.spec, true) {
 						mantleSpec := match.spec
 						mantleSpec.PathSuffix = suffix
 						suffixes = append(suffixes, mantleSpec)
@@ -268,12 +270,9 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 					})
 				}
 				for _, p := range rt.Paths {
-					for _, s := range suffixes {
-						if b, ok := basePathFor(p, s); ok {
-							if !mantleRoute || !slices.Contains(bases, b) {
-								bases = append(bases, b)
-							}
-							break
+					if b, ok := routeBase(rt, p, suffixes, match.spec, llmFormat); ok {
+						if !slices.Contains(bases, b) {
+							bases = append(bases, b)
 						}
 					}
 				}
@@ -1582,6 +1581,37 @@ func dropEndpointUpstreamURL(d *defoldedTarget, section string, spec *aimap.Endp
 			return
 		}
 	}
+}
+
+// routeBase returns the base path that p has on rt. A prefixed mantle path of
+// one base is also the standard path of a longer base. The base with the most
+// mantle paths on rt wins. suffixes are ordered longest first, so the longest
+// suffix wins a tie.
+func routeBase(rt *kong.Route, p string, suffixes []aimap.EndpointSpec,
+	spec aimap.EndpointSpec, format string) (string, bool) {
+	var best string
+	var bestCount int
+	for _, s := range suffixes {
+		b, ok := basePathFor(p, s)
+		if !ok {
+			continue
+		}
+		if n := mantlePathCount(rt, b, spec, format); n > bestCount {
+			best, bestCount = b, n
+		}
+	}
+	return best, bestCount > 0
+}
+
+// mantlePathCount counts the mantle paths of base that rt has.
+func mantlePathCount(rt *kong.Route, base string, spec aimap.EndpointSpec, format string) int {
+	count := 0
+	for _, p := range aimap.MantleRoutePaths([]string{base}, spec, format, true) {
+		if slices.Contains(rt.Paths, p) {
+			count++
+		}
+	}
+	return count
 }
 
 // hasMantleTarget reports whether proxy has a bedrock target with the mantle
