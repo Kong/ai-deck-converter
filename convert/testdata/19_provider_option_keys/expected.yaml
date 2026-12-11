@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -134,5 +141,19 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: provider-options-mix
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: provider-options-mix
+          providers:
+            - llama2
+            - mistral
+            - dashscope
+            - kimi
+            - cohere
+            - huggingface
+            - databricks
+    route: openai-models-ai
 ai_models:
   - name: provider-options-mix

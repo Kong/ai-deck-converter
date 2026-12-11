@@ -172,6 +172,58 @@ routes:
       - http
       - https
     strip_path: false
+  - id: 7b96773e-e3ba-54d0-85ae-aabf67239de4
+    name: openai-models-openai-default-name
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-default-name/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 7dd50148-82f7-5e63-ab7e-d0c3e5b8392a
+    name: openai-models-openai-default-alias
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-default-alias/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 2d090de7-b669-592e-b00d-ef6fc2517c22
+    name: openai-models-openai-custom-body
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-custom-body/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 1b4453b8-f5f2-515a-a6e7-14ca9f61e5a1
+    name: openai-models-openai-custom-header
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-custom-header/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector
@@ -544,6 +596,46 @@ plugins:
       id: 0682218c-cc1e-5985-9b28-191595ab4364
     model:
       id: c7915821-8736-59a2-9d78-df6e12ddfe3a
+  - id: 5a04fffd-8be1-5204-b92e-e0c898b028bf
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-default-name
+          providers:
+            - openai
+    route:
+      id: 7b96773e-e3ba-54d0-85ae-aabf67239de4
+  - id: 384e0e79-886a-5a37-b4e0-4577046a1af6
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: '@kong/openai'
+          providers:
+            - openai
+    route:
+      id: 7dd50148-82f7-5e63-ab7e-d0c3e5b8392a
+  - id: 7c5e6ee4-a401-5ed1-a110-f4d6ab257c8d
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-custom-body
+          providers:
+            - openai
+    route:
+      id: 2d090de7-b669-592e-b00d-ef6fc2517c22
+  - id: 64c6afc1-dc0a-5ebc-ae23-4ff93a2f0448
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-custom-header
+          providers:
+            - openai
+    route:
+      id: 1b4453b8-f5f2-515a-a6e7-14ca9f61e5a1
 ai_models:
   - id: 8b5f4e44-2fb5-5ff7-a13c-155be254be31
     name: openai-default-name

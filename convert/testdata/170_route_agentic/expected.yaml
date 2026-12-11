@@ -33,6 +33,15 @@ services:
         tags:
           - ai-gateway-route:public
           - aigw:responses-lifecycle
+      - name: public-openai-models
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
 plugins:
   - name: ai-model-selector
     config:
@@ -103,5 +112,13 @@ plugins:
             provider: openai
           route_type: llm/v1/responses
     route: public-openai-responses-lifecycle
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt
+          providers:
+            - openai
+    route: public-openai-models
 ai_models:
   - name: gpt

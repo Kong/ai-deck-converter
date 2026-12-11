@@ -13,6 +13,15 @@ services:
         tags:
           - team-a
           - ai-gateway-route:public
+      - name: public-openai-models
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
 plugins:
   - name: ai-model-selector
     config:
@@ -40,5 +49,13 @@ plugins:
           route_type: llm/v1/chat
     route: public-openai-chat
     model: gpt-a
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-a
+          providers:
+            - openai
+    route: public-openai-models
 ai_models:
   - name: gpt-a

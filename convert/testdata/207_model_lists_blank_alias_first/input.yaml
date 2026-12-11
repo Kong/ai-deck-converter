@@ -1,0 +1,14 @@
+# A model whose only alias is blank adds no entry and does not name the list.
+models:
+  - name: blank-openai
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/v1], model: {values: [" "]}}}
+  - name: shown-anthropic
+    capabilities: [generate]
+    formats: [{type: anthropic}]
+    targets: [{name: claude-sonnet-4-5, provider: anthropic}]
+    config: {route: {paths: [/]}}
+model_providers:
+  - {name: openai, type: openai}
+  - {name: anthropic, type: anthropic}

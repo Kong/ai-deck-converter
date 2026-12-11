@@ -1,0 +1,13 @@
+# The data plane rejects a blank entry name in ai-models-list, so the list
+# leaves a blank alias out. The model route and ai_models row keep it.
+models:
+  - name: shown-chat
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/team]}}
+  - name: blank-alias-chat
+    capabilities: [generate]
+    targets: [{name: gpt-5-mini, provider: openai}]
+    config: {route: {paths: [/team], model: {values: [" "]}}}
+model_providers:
+  - {name: openai, type: openai}

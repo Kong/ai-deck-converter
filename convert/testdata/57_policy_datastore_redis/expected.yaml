@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-redis-datastore
+        paths:
+          - ~/redis-datastore/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -114,6 +121,14 @@ plugins:
         threshold: 0.6
     route: openai-chat
     model: redis-datastore-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: redis-datastore-model
+          providers:
+            - openai
+    route: openai-models-redis-datastore
 vaults:
   - prefix: env-vault
     name: env

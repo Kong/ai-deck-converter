@@ -66,6 +66,69 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: anthropic-models-ai-claude
+        paths:
+          - ~/ai/claude/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-custom
+        paths:
+          - ~/ai/claude-custom/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-explicit
+        paths:
+          - ~/ai/claude-explicit/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-body
+        paths:
+          - ~/ai/claude-body/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-multi
+        paths:
+          - ~/ai/claude-multi/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-empty
+        paths:
+          - ~/ai/claude-empty/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-outbound
+        paths:
+          - ~/ai/claude-outbound/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-hidden
+        paths:
+          - ~/ai/claude-hidden/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai-claude-explicit-hidden
+        paths:
+          - ~/ai/claude-explicit-hidden/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 routes:
   - name: token-vault-callback-handler
     paths:
@@ -493,6 +556,114 @@ plugins:
       key_names:
         - hidden-key
     route: anthropic-messages-9
+  - name: key-auth
+    route: anthropic-models-ai-claude
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude
+  - name: key-auth
+    config:
+      key_names:
+        - x-custom-key
+    route: anthropic-models-ai-claude-custom
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-custom
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-custom
+  - name: key-auth
+    route: anthropic-models-ai-claude-explicit
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-explicit
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-explicit
+  - name: key-auth
+    config:
+      key_in_body: true
+      key_in_header: false
+    route: anthropic-models-ai-claude-body
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-body
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-body
+  - name: key-auth
+    config:
+      key_names:
+        - multi-first
+        - multi-second
+    route: anthropic-models-ai-claude-multi
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-multi
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-multi
+  - name: key-auth
+    route: anthropic-models-ai-claude-empty
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-empty
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-empty
+  - name: key-auth
+    route: anthropic-models-ai-claude-outbound
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-outbound
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-outbound
+  - name: key-auth
+    config:
+      hide_credentials: true
+      key_names:
+        - hidden-key
+    route: anthropic-models-ai-claude-hidden
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-hidden
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-hidden
+  - name: key-auth
+    config:
+      hide_credentials: true
+      key_names:
+        - hidden-key
+    route: anthropic-models-ai-claude-explicit-hidden
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-explicit-hidden
+          providers:
+            - anthropic
+    route: anthropic-models-ai-claude-explicit-hidden
 ai_models:
   - name: claude
   - name: claude-custom

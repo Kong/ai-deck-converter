@@ -321,6 +321,31 @@ services:
         strip_path: false
         tags:
           - aigw:video-lifecycle
+      - name: openai-models-default
+        paths:
+          - ~/default/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-https
+        paths:
+          - ~/https/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - https
+        strip_path: false
+      - name: openai-models-both
+        paths:
+          - ~/both/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - https
+        strip_path: false
   - name: ai-gateway-websocket
     url: ws://ai-gateway.upstream.local
     routes:
@@ -1264,6 +1289,30 @@ plugins:
             provider: openai
           route_type: video/v1/videos/generations
     route: openai-videos-lifecycle-3
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: default-protocols
+          providers:
+            - openai
+    route: openai-models-default
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: https-only
+          providers:
+            - openai
+    route: openai-models-https
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: both-transports
+          providers:
+            - openai
+    route: openai-models-both
 ai_models:
   - name: default-protocols
   - name: https-only

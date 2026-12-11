@@ -127,6 +127,9 @@ const (
 	// FeatureMCPRouteIdentity names the implicit Kong route of an MCP server
 	// after the server. Older releases add the suffix "-route".
 	FeatureMCPRouteIdentity Feature = "mcp-route-identity"
+	// FeatureModelLists is the ai-models-list plugin and the model field
+	// config.model.listed.
+	FeatureModelLists Feature = "model-lists"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -171,6 +174,7 @@ var featureSince = map[Feature]Version{
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 	FeatureBudgetStatus:                  mustVersion("2.4"),
 	FeatureMCPRouteIdentity:              mustVersion("2.4"),
+	FeatureModelLists:                    mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an

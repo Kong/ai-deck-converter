@@ -1,0 +1,14 @@
+# A rule that reads the request warns. A rule on the caller does not.
+models:
+  - name: by-header
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    access: {acls: {deny_when: ['http.headers["x-tier"] == "free"']}}
+  - name: by-caller
+    capabilities: [generate]
+    targets: [{name: gpt-5-mini, provider: openai}]
+    access: {acls: {allow_when: ['consumer.username == "alice"']}}
+model_providers:
+  - {name: openai, type: openai}
+  - {name: anthropic, type: anthropic}
+  - {name: azure, type: azure}

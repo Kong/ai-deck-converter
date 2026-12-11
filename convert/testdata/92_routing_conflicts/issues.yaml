@@ -23,6 +23,22 @@
       - config.route
   severity: WARNING
 - code: ROUTING_CONFLICT
+  reason: route "openai-models-split-2" of model "split-secured-a" can match the same requests as route "openai-models-split" of model "split-open". Kong sends each such request to only one of these routes.
+  source:
+    kind: model
+    name: split-secured-a
+    fields:
+      - config.route
+  severity: WARNING
+- code: ROUTING_CONFLICT
+  reason: route "openai-models-split-2" of model "split-secured-b" can match the same requests as route "openai-models-split" of model "split-open". Kong sends each such request to only one of these routes.
+  source:
+    kind: model
+    name: split-secured-b
+    fields:
+      - config.route
+  severity: WARNING
+- code: ROUTING_CONFLICT
   reason: route "flights-writer-route" of agent "flights-writer" can match the same requests as route "flights-mcp" of mcp_server "flights-mcp". Kong sends each such request to only one of these routes.
   source:
     kind: agent

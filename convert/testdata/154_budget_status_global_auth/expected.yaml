@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-open
+        paths:
+          - ~/open/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: budget-status
     url: http://budget-status.upstream.local
     routes:
@@ -67,5 +74,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: open
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: open
+          providers:
+            - openai
+    route: openai-models-open
 ai_models:
   - name: open

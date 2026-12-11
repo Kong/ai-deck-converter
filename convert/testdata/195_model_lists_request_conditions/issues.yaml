@@ -1,0 +1,8 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "by-header": an access rule reads the request. The model list cannot check it, so the list shows the model to every caller. Set config.model.listed to false to hide the model.'
+  source:
+    kind: model
+    name: by-header
+    fields:
+      - access.acls
+  severity: WARNING

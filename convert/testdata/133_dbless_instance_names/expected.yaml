@@ -21,6 +21,19 @@ routes:
       - http
       - https
     strip_path: false
+  - id: 3928e745-4c1a-5562-8cd2-212f626b66ce
+    name: openai-models-ai
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/ai/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector
@@ -58,6 +71,17 @@ plugins:
       id: 8ae36805-da7a-55b9-b056-72bde6bb937d
     model:
       id: 8aa73fd3-27dc-54f2-9e4f-d8cccce25331
+  - id: ee648b13-b30e-5774-9a4e-bf8b55614c18
+    name: ai-models-list
+    instance_name: ai-models-list.openai-models-ai
+    config:
+      models:
+        - format: openai
+          name: '@openai/gpt-4o-mini'
+          providers:
+            - openai
+    route:
+      id: 3928e745-4c1a-5562-8cd2-212f626b66ce
 ai_models:
   - id: 8aa73fd3-27dc-54f2-9e4f-d8cccce25331
     name: '@openai/gpt-4o-mini'

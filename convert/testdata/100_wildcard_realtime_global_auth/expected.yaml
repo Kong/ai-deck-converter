@@ -129,6 +129,16 @@ services:
         strip_path: false
         tags:
           - aigw:video-lifecycle
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
 plugins:
   - name: key-auth
     config:
@@ -429,5 +439,13 @@ plugins:
             provider: openai
           route_type: video/v1/videos/generations
     route: openai-videos-lifecycle
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: everything
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: everything

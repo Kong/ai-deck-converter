@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai-a
+        paths:
+          - ~/ai/a/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-ai-b
+        paths:
+          - ~/ai/b/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -76,6 +90,22 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat-2
     model: gpt-5-2-b
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-5-2-a
+          providers:
+            - openai
+    route: openai-models-ai-a
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-5-2-b
+          providers:
+            - openai
+    route: openai-models-ai-b
 ai_models:
   - name: gpt-5-2-a
   - name: gpt-5-2-b

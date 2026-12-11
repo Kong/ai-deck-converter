@@ -1,0 +1,64 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - ~/v[0-9]+/model/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-v-0-9-model
+        paths:
+          - ~/v[0-9]+/model/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+  - name: unrelated
+    url: https://example.com
+    routes:
+      - name: unrelated-route
+        paths:
+          - /elsewhere
+        methods:
+          - GET
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: regex-chat
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: regex-chat
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: regex-chat
+          providers:
+            - openai
+    route: openai-models-v-0-9-model
+ai_models:
+  - name: regex-chat

@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 consumers:
   - username: gregs-dev
     custom_id: dev-001
@@ -79,6 +86,17 @@ plugins:
       include_consumer_groups: true
     route: openai-chat
     model: guarded-gpt
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: guarded-gpt
+          providers:
+            - openai
+    route: openai-models-ai
 vaults:
   - prefix: env-vault
     name: env

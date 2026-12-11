@@ -1,0 +1,34 @@
+# A root model, two base paths, an access rule, and both formats.
+models:
+  - name: root-chat
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    access: {auth_strategies: [team-key]}
+  - name: claude-sonnet
+    capabilities: [generate]
+    formats: [{type: anthropic}]
+    targets: [{name: claude-sonnet-4-5, provider: anthropic}]
+    config: {route: {paths: [/claude-code]}}
+    access: {auth_strategies: [team-key]}
+  - name: claude-opus
+    capabilities: [generate]
+    formats: [{type: anthropic}, {type: openai}]
+    targets: [{name: claude-opus-4-7, provider: anthropic}]
+    config: {route: {paths: [/claude-code], model: {values: [claude-opus-4-7]}}}
+    access: {auth_strategies: [team-key], acls: {deny: [contractors]}}
+  - name: api-files
+    type: api
+    capabilities: [files]
+    targets: [{name: files, provider: openai}]
+    config: {route: {paths: [/claude-code]}}
+    access: {auth_strategies: [team-key]}
+  - name: raw
+    formats: [{type: passthrough}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/raw]}}
+model_providers:
+  - {name: openai, type: openai}
+  - {name: anthropic, type: anthropic}
+  - {name: azure, type: azure}
+auth_strategies:
+  - {name: team-key, type: key-auth, config: {key_names: [x-api-key]}}

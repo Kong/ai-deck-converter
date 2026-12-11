@@ -21,6 +21,19 @@ routes:
       - http
       - https
     strip_path: false
+  - id: f0ce516c-91c4-519a-a210-b4bb672c834c
+    name: openai-models-v1
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/v1/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
 consumers:
   - id: 145c8c6a-fb31-552f-980e-efdb9fd40602
     username: alice
@@ -66,6 +79,16 @@ plugins:
       id: 8ae36805-da7a-55b9-b056-72bde6bb937d
     model:
       id: 164a019e-95ff-5ec6-8ec4-4bd2315e999c
+  - id: ee648b13-b30e-5774-9a4e-bf8b55614c18
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: my-model
+          providers:
+            - openai
+    route:
+      id: f0ce516c-91c4-519a-a210-b4bb672c834c
 ai_models:
   - id: 164a019e-95ff-5ec6-8ec4-4bd2315e999c
     name: my-model

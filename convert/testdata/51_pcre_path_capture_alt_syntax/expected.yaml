@@ -11,6 +11,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-openai-P-openai-model
+        paths:
+          - ~/openai/(?P<openai_model>[^:/]+)/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-alternative-path-openai-model
+        paths:
+          - ~/alternative/path/(?'openai_model'[^:/]+)/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -45,5 +59,21 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: alt-syntax-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: alt-syntax-model
+          providers:
+            - openai
+    route: openai-models-openai-P-openai-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: alt-syntax-model
+          providers:
+            - openai
+    route: openai-models-alternative-path-openai-model
 ai_models:
   - name: alt-syntax-model
