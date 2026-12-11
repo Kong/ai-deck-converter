@@ -9,63 +9,63 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-2
         paths:
           - /ai/claude-custom/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-3
         paths:
           - /ai/claude-explicit/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-4
         paths:
           - /ai/claude-body/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-5
         paths:
           - /ai/claude-multi/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-6
         paths:
           - /ai/claude-empty/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-7
         paths:
           - /ai/claude-outbound/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-8
         paths:
           - /ai/claude-hidden/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages-9
         paths:
           - /ai/claude-explicit-hidden/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 routes:
   - name: token-vault-callback-handler
     paths:

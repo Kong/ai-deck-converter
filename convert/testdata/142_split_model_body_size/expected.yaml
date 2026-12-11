@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe
         paths:
           - /ai/audio/transcriptions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

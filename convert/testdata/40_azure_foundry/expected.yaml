@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /ai/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

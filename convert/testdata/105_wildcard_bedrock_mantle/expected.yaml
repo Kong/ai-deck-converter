@@ -10,7 +10,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /mantle/v1/responses
@@ -18,7 +18,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/mantle/responses/.+
@@ -27,7 +27,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: anthropic-messages
@@ -36,7 +36,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-files
         paths:
           - /mantle-files/v1/files
@@ -46,7 +46,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

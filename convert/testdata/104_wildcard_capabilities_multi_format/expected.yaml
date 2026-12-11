@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /chat/responses
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/chat/responses/.+
@@ -25,7 +25,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech
@@ -34,63 +34,63 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe
         paths:
           - /chat/audio/transcriptions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate
         paths:
           - /chat/audio/translations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-decisions
         paths:
           - /chat/v1/decisions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /chat/embeddings
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images
         paths:
           - /chat/images/generations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits
         paths:
           - /chat/images/edits
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos
         paths:
           - /chat/videos
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /chat/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-batches
         paths:
           - /jobs-a/batches
@@ -98,7 +98,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-files
         paths:
           - /jobs-a/files
@@ -107,7 +107,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-skills
         paths:
           - /jobs-a/skills
@@ -116,7 +116,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-batches-2
         paths:
           - /jobs-b/batches
@@ -124,7 +124,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-files-2
         paths:
           - /jobs-b/files
@@ -133,7 +133,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-skills-2
         paths:
           - /jobs-b/skills
@@ -142,14 +142,14 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos-lifecycle
         paths:
           - /chat/videos
         methods:
           - GET
           - DELETE
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
 plugins:

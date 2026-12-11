@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - ai-gateway-route:public
       - name: openai-chat
@@ -18,7 +18,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
   - name: inline-mcp
     url: https://m.example.com/mcp
     routes:

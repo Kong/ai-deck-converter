@@ -22,6 +22,7 @@ models:
         model:
           values:
             - '@bedrock/claude-3-5-sonnet'
+        strip_path: false
       logging:
         payloads: false
         statistics: true

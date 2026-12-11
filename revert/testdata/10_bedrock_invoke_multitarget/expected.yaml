@@ -22,6 +22,7 @@ models:
         model:
           values:
             - '@bedrock/titan-embed-text-v2'
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -47,6 +48,7 @@ models:
         model:
           values:
             - '@bedrock/nova-canvas'
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -72,6 +74,7 @@ models:
         model:
           values:
             - '@bedrock/nova-sonic'
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -95,6 +98,7 @@ models:
         model:
           values:
             - '@bedrock/nova-reel'
+        strip_path: false
       logging:
         payloads: false
         statistics: true

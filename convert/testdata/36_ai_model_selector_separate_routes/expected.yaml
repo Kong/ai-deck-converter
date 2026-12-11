@@ -9,28 +9,28 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /ai-body-alias/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-3
         paths:
           - /ai-headers-alias/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-4
         paths:
           - /ai-path-alias/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

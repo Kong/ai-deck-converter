@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat
         paths:
           - /ai/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 routes:
   - name: token-vault-callback-handler
     paths:

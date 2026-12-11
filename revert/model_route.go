@@ -39,7 +39,7 @@ func liftModelRoute(rt *kong.Route, spec *aimap.EndpointSpec) aigw.ModelRouteCon
 		// The WebSocket transport rewrites the protocols of the source config.
 		rc.Protocols = nil
 	}
-	if rc.StripPath != nil && !*rc.StripPath {
+	if rc.StripPath != nil && *rc.StripPath {
 		rc.StripPath = nil
 	}
 	return rc

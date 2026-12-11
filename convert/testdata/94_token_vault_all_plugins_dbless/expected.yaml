@@ -26,7 +26,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b0d3e53d-2a03-51d9-886a-95a81bf161d7
     name: tools-a-route
     service:

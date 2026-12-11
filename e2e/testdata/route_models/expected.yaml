@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
     tags:
       - ai-gateway-route:shared-ai
 plugins:

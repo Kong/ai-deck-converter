@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /default/responses
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/default/responses/.+
@@ -25,7 +25,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech
@@ -34,56 +34,56 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe
         paths:
           - /default/audio/transcriptions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate
         paths:
           - /default/audio/translations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-decisions
         paths:
           - /default/v1/decisions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /default/embeddings
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images
         paths:
           - /default/images/generations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits
         paths:
           - /default/images/edits
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos
         paths:
           - /default/videos
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /https/chat/completions
@@ -92,7 +92,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-2
         paths:
           - /https/responses
@@ -101,7 +101,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle-2
         paths:
           - ~/https/responses/.+
@@ -112,7 +112,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech-2
@@ -123,7 +123,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe-2
         paths:
           - /https/audio/transcriptions
@@ -132,7 +132,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate-2
         paths:
           - /https/audio/translations
@@ -141,7 +141,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-decisions-2
         paths:
           - /https/v1/decisions
@@ -150,7 +150,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings-2
         paths:
           - /https/embeddings
@@ -159,7 +159,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-2
         paths:
           - /https/images/generations
@@ -168,7 +168,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits-2
         paths:
           - /https/images/edits
@@ -177,7 +177,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-videos-2
         paths:
           - /https/videos
@@ -186,7 +186,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-chat-3
         paths:
           - /both/chat/completions
@@ -195,7 +195,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-3
         paths:
           - /both/responses
@@ -204,7 +204,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle-3
         paths:
           - ~/both/responses/.+
@@ -215,7 +215,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech-3
@@ -226,7 +226,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe-3
         paths:
           - /both/audio/transcriptions
@@ -235,7 +235,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate-3
         paths:
           - /both/audio/translations
@@ -244,7 +244,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-decisions-3
         paths:
           - /both/v1/decisions
@@ -253,7 +253,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings-3
         paths:
           - /both/embeddings
@@ -262,7 +262,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-3
         paths:
           - /both/images/generations
@@ -271,7 +271,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits-3
         paths:
           - /both/images/edits
@@ -280,7 +280,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-videos-3
         paths:
           - /both/videos
@@ -289,14 +289,14 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-videos-lifecycle
         paths:
           - /default/videos
         methods:
           - GET
           - DELETE
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
       - name: openai-videos-lifecycle-2
@@ -307,7 +307,7 @@ services:
           - DELETE
         protocols:
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
       - name: openai-videos-lifecycle-3
@@ -318,7 +318,7 @@ services:
           - DELETE
         protocols:
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
   - name: ai-gateway-websocket
@@ -329,13 +329,13 @@ services:
           - /both/realtime
         protocols:
           - wss
-        strip_path: false
+        strip_path: true
       - name: openai-realtime-2
         paths:
           - /ws/realtime
         protocols:
           - wss
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

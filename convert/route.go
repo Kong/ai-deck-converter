@@ -66,7 +66,7 @@ func buildModelRoute(
 		route.Methods = defaultMethods
 	}
 	if route.StripPath == nil {
-		route.StripPath = new(false)
+		route.StripPath = new(true)
 	}
 	return route
 }

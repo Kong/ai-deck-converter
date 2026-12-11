@@ -12,7 +12,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     config:

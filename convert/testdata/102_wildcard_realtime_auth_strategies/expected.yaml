@@ -12,7 +12,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /two/responses
@@ -22,7 +22,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/two/responses/.+
@@ -34,7 +34,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech
@@ -46,7 +46,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe
         paths:
           - /two/audio/transcriptions
@@ -56,7 +56,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate
         paths:
           - /two/audio/translations
@@ -66,7 +66,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-decisions
         paths:
           - /two/v1/decisions
@@ -76,7 +76,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /two/embeddings
@@ -86,7 +86,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images
         paths:
           - /two/images/generations
@@ -96,7 +96,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits
         paths:
           - /two/images/edits
@@ -106,7 +106,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-videos
         paths:
           - /two/videos
@@ -116,7 +116,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /one/chat/completions
@@ -126,7 +126,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-2
         paths:
           - /one/responses
@@ -136,7 +136,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle-2
         paths:
           - ~/one/responses/.+
@@ -148,7 +148,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech-2
@@ -160,7 +160,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe-2
         paths:
           - /one/audio/transcriptions
@@ -170,7 +170,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate-2
         paths:
           - /one/audio/translations
@@ -180,7 +180,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-decisions-2
         paths:
           - /one/v1/decisions
@@ -190,7 +190,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings-2
         paths:
           - /one/embeddings
@@ -200,7 +200,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-2
         paths:
           - /one/images/generations
@@ -210,7 +210,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits-2
         paths:
           - /one/images/edits
@@ -220,7 +220,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-videos-2
         paths:
           - /one/videos
@@ -230,7 +230,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-videos-lifecycle
         paths:
           - /two/videos
@@ -240,7 +240,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
       - name: openai-videos-lifecycle-2
@@ -252,7 +252,7 @@ services:
         protocols:
           - http
           - https
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
   - name: ai-gateway-websocket
@@ -264,7 +264,7 @@ services:
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
 consumers:
   - username: anonymous
     custom_id: anonymous

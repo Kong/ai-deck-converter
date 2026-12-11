@@ -16,6 +16,7 @@ models:
           - /ai
         methods:
           - POST
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -44,6 +45,7 @@ models:
         model:
           values:
             - gpt
+        strip_path: false
       logging:
         payloads: false
         statistics: true

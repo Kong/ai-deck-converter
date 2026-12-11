@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
   - name: ai-gateway-websocket
     url: ws://ai-gateway.upstream.local
     routes:
@@ -19,14 +19,14 @@ services:
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
       - name: openai-realtime-2
         paths:
           - /realtime-only/realtime
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

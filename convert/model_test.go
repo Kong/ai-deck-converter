@@ -155,7 +155,7 @@ models:
 		require.NoError(t, err, caps)
 		require.Empty(t, warnings, caps)
 		doc := string(out)
-		require.Contains(t, doc, "name: openai-passthrough\n        paths:\n          - /ai\n        strip_path: false", caps)
+		require.Contains(t, doc, "name: openai-passthrough\n        paths:\n          - /ai\n        strip_path: true", caps)
 		require.Equal(t, 1, strings.Count(doc, "name: ai-proxy-advanced"), caps)
 		require.NotContains(t, doc, "lifecycle", caps)
 	}
