@@ -33,6 +33,7 @@ models:
         model:
           values:
             - '@prod/prod-chat'
+        strip_path: false
       logging:
         payloads: false
         statistics: true

@@ -26,6 +26,7 @@ models:
           values:
             - '@kong/gpt-4o'
             - '@kong/gpt-4o-alias'
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -46,6 +47,7 @@ models:
           - /ai
         methods:
           - POST
+        strip_path: false
       logging:
         payloads: false
         statistics: true

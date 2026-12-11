@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /ignored/responses
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/ignored/responses/.+
@@ -25,7 +25,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech
@@ -34,70 +34,70 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe
         paths:
           - /ignored/audio/transcriptions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate
         paths:
           - /ignored/audio/translations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-decisions
         paths:
           - /ignored/v1/decisions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /ignored/embeddings
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images
         paths:
           - /ignored/images/generations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits
         paths:
           - /ignored/images/edits
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos
         paths:
           - /ignored/videos
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /ignored/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos-lifecycle
         paths:
           - /ignored/videos
         methods:
           - GET
           - DELETE
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
 plugins:

@@ -25,6 +25,7 @@ models:
         model:
           values:
             - '@gemini/gemini-2.5-pro'
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -52,6 +53,7 @@ models:
         model:
           values:
             - '@gemini/text-embedding-005'
+        strip_path: false
       logging:
         payloads: false
         statistics: true

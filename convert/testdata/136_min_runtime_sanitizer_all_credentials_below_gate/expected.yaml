@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-sanitizer
     config:

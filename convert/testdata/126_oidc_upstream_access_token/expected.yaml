@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /ai/hidden-token/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
   - name: booking-agent
     url: https://booking.internal/a2a
     routes:

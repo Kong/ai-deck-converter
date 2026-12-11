@@ -18,6 +18,7 @@ models:
         protocols:
           - https
           - wss
+        strip_path: false
       logging:
         payloads: false
         statistics: true

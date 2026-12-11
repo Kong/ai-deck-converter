@@ -21,7 +21,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: df12ed34-44b5-5c3d-9c3d-908ece02fb32
     name: bedrock-invoke
     service:
@@ -35,7 +35,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 3e5bbe5f-d382-52f7-837e-2701814528e5
     name: bedrock-chat
     service:
@@ -48,7 +48,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: f389aa8d-e597-5c0f-8678-04572278e83e
     name: bedrock-messages
     service:
@@ -61,7 +61,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 78397398-a48f-503c-ba71-7ac2ea7b5883
     name: bedrock-retrieve
     service:
@@ -75,7 +75,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 41282f10-4533-5f5a-bac3-cf0991d72913
     name: bedrock-responses
     service:
@@ -90,7 +90,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 57dbc083-73ad-583e-b144-a4006f6e1721
     name: bedrock-rerank
     service:
@@ -104,7 +104,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b6ef3b88-21e0-5e31-87a9-83d5d69a7599
     name: bedrock-invoke-2
     service:
@@ -118,7 +118,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 42ad48c4-fa26-5e28-9b81-47e4b976b972
     name: bedrock-invoke-3
     service:
@@ -132,7 +132,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 751f3bc6-2b23-58c0-897a-ca3b20491b67
     name: bedrock-async-invoke
     service:
@@ -145,7 +145,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: a65a9e4b-10b4-5de0-93ae-0173e5ae0346
     name: bedrock-batches
     service:
@@ -159,7 +159,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 8ae36805-da7a-55b9-b056-72bde6bb937d
     name: openai-chat
     service:
@@ -173,7 +173,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 1a3f650c-2709-5e79-a792-7ffd18243fbf
     name: openai-responses
     service:
@@ -187,7 +187,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 740677ad-a667-5a50-a255-e369d244e981
     name: openai-responses-lifecycle
     service:
@@ -202,7 +202,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
     tags:
       - aigw:responses-lifecycle
   - id: bb559a54-dc17-5c0f-b946-b0d9c5cebd7a
@@ -217,7 +217,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b433d478-0f40-5518-b6bb-815583936241
     name: openai-files
     service:
@@ -233,7 +233,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: bd17fb45-7638-554f-b4ef-dd1aa6d158fa
     name: bedrock-async-invoke-lifecycle
     service:
@@ -245,7 +245,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
     tags:
       - aigw:video-lifecycle
 plugins:

@@ -10,7 +10,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-files
         paths:
           - /ai/files
@@ -19,7 +19,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: rate-limiting
     instance_name: rate-limiting

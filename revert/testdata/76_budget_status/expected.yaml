@@ -17,6 +17,7 @@ models:
       route:
         paths:
           - /keys
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -40,6 +41,7 @@ models:
       route:
         paths:
           - /oidc
+        strip_path: false
       logging:
         payloads: false
         statistics: true
@@ -59,6 +61,7 @@ models:
       route:
         paths:
           - /open
+        strip_path: false
       logging:
         payloads: false
         statistics: true

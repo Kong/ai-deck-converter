@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     name: openai-chat-2
     service:
@@ -33,7 +33,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 10bf6bcb-e990-5997-afc1-265030165eed
     name: openai-chat-3
     service:
@@ -46,7 +46,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: ef4e4a2f-dd25-5098-9807-b856c5ab0b97
     name: openai-chat-4
     service:
@@ -59,7 +59,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b4a57e40-147c-502b-a080-e3102a5c3273
     name: gemini-generate
     service:
@@ -73,7 +73,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 090ce054-21c9-5fd3-a8f0-e0733e5dcc43
     name: gemini-enterprise-generate
     service:
@@ -87,7 +87,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 7ddc17d8-fad0-5f2f-9988-d25560595484
     name: gemini-generate-2
     service:
@@ -101,7 +101,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 0c6b2a42-9783-5417-b9b4-d2515dc7daaf
     name: gemini-enterprise-generate-2
     service:
@@ -115,7 +115,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 61808011-06ae-5208-8ea7-6454b413c8c1
     name: gemini-generate-3
     service:
@@ -129,7 +129,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: dc130716-b3ce-5c36-85bf-e0ab90c69fb4
     name: gemini-enterprise-generate-3
     service:
@@ -143,7 +143,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 1c7e3f8d-03b4-5e58-aca8-585308f7a935
     name: gemini-generate-4
     service:
@@ -157,7 +157,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 0682218c-cc1e-5985-9b28-191595ab4364
     name: gemini-enterprise-generate-4
     service:
@@ -171,7 +171,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector

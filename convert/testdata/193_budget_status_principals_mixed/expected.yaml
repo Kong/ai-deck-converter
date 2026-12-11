@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /oidc/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
   - name: budget-status
     url: http://budget-status.upstream.local
     routes:

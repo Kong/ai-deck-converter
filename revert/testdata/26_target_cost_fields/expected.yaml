@@ -39,6 +39,7 @@ models:
         model:
           values:
             - '@openai/gpt-5.2'
+        strip_path: false
       logging:
         payloads: false
         statistics: true

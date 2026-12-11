@@ -20,6 +20,7 @@ models:
       route:
         paths:
           - /ai/claude
+        strip_path: false
       logging:
         payloads: false
         statistics: true

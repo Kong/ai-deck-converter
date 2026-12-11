@@ -10,7 +10,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - ~/openai/(?<openai_model>[^:/]+)/responses
@@ -18,7 +18,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/openai/(?<openai_model>[^:/]+)/responses/.+
@@ -28,7 +28,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
 plugins:

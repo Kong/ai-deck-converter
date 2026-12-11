@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
 consumers:
   - id: 145c8c6a-fb31-552f-980e-efdb9fd40602
     username: alice

@@ -9,21 +9,21 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /split/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-3
         paths:
           - /split/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
   - name: flights-mcp
     url: https://flights-mcp.example.com/mcp
     routes:

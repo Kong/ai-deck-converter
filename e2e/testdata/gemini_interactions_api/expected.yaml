@@ -21,7 +21,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: c1264434-e7f1-576d-ba87-6d40613b3401
     name: gemini-beta-responses
     service:
@@ -35,7 +35,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: d9a05919-b5fa-5cc5-bd04-e46b5ddc0cc5
     name: gemini-enterprise-responses
     service:
@@ -49,7 +49,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 724a665f-6f8b-5076-8ab1-a438d7025c2e
     name: gemini-enterprise-beta-responses
     service:
@@ -63,7 +63,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector

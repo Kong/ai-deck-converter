@@ -295,7 +295,7 @@ for _, key := range order {
     g := groups[key]
     service.Routes = append(service.Routes, kong.Route{
         Name: g.routeName, Paths: []string{g.path}, Methods: g.methods,
-        StripPath: boolPtr(false),
+        StripPath: boolPtr(true),
     })
     if g.takesBodyModel {
         c.out.Plugins = append(c.out.Plugins, kong.Plugin{
@@ -359,7 +359,7 @@ services:
       - name: openai-chat                  # §2/§4 section=openai, label=chat
         paths: [/ai/chat/completions]      # §3 base + spec.PathSuffix
         methods: [POST]
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector                # §7 because spec.TakesBodyModel
     config: {body_path: model, max_request_body_size: 8388608, source: body}

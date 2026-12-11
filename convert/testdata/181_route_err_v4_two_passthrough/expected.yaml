@@ -6,7 +6,7 @@ services:
       - name: public-openai-passthrough
         paths:
           - /ai
-        strip_path: false
+        strip_path: true
         tags:
           - ai-gateway-route:public
 plugins:

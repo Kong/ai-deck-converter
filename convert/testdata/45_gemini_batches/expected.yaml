@@ -10,7 +10,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: gemini-enterprise-batches
         paths:
           - ~/gm/v1/projects/(?<project_id>[^/]+)/locations/(?<location_id>[^/]+)/batchPredictionJobs
@@ -18,7 +18,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: gemini-batches-2
         paths:
           - /gm2/v1beta/batches
@@ -26,7 +26,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: gemini-enterprise-batches-2
         paths:
           - ~/gm2/v1/projects/(?<project_id>[^/]+)/locations/(?<location_id>[^/]+)/batchPredictionJobs
@@ -34,7 +34,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     config:

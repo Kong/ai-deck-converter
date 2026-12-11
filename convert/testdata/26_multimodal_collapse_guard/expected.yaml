@@ -10,14 +10,14 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-async-invoke
         paths:
           - /ai/async-invoke
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-converse
         paths:
           - ~/chat/model/(?<model_name>[^/]+)/converse(?:-stream)?
@@ -25,7 +25,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-invoke-2
         paths:
           - ~/chat/model/(?<model_name>[^/]+)/invoke(?:-with-response-stream)?
@@ -33,27 +33,27 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-chat
         paths:
           - /chat/openai/v1/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-messages
         paths:
           - /chat/anthropic/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-async-invoke-lifecycle
         paths:
           - /ai/async-invoke
         methods:
           - GET
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
 plugins:
