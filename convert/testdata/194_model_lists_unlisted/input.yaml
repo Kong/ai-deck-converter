@@ -8,15 +8,15 @@ models:
   - name: hidden
     capabilities: [generate]
     targets: [{name: gpt-5-mini, provider: openai}]
-    config: {route: {paths: [/team]}, model: {listed: false}}
+    config: {route: {paths: [/team]}, listed: false}
   - name: hidden-alone
     capabilities: [generate]
     targets: [{name: gpt-5, provider: openai}]
-    config: {route: {paths: [/private]}, model: {listed: false}}
+    config: {route: {paths: [/private]}, listed: false}
   - name: hidden-raw
     formats: [{type: passthrough}]
     targets: [{name: gpt-5, provider: openai}]
-    config: {route: {paths: [/raw]}, model: {listed: false}}
+    config: {route: {paths: [/raw]}, listed: false}
 model_providers:
   - {name: openai, type: openai}
   - {name: anthropic, type: anthropic}

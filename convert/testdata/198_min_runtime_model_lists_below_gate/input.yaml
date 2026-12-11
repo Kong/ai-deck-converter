@@ -6,7 +6,7 @@ models:
   - name: explicit
     capabilities: [generate]
     targets: [{name: gpt-5-mini, provider: openai}]
-    config: {model: {listed: true}}
+    config: {listed: true}
 model_providers:
   - {name: openai, type: openai}
   - {name: anthropic, type: anthropic}

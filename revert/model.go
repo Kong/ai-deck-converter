@@ -352,7 +352,7 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 				g.headerSet = true
 			}
 			if hasTag(proxy.Tags, aimap.UnlistedModelTag) {
-				g.model.Config.Model.Listed = boolPtr(false)
+				g.model.Config.Listed = boolPtr(false)
 			}
 			if capability != "" {
 				if len(ties) == 0 {

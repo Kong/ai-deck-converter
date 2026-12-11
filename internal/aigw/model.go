@@ -69,13 +69,13 @@ type ModelConfig struct {
 	Model              ModelNameConfig  `yaml:"model,omitempty"`
 	Proxy              *ProxyConfig     `yaml:"proxy,omitempty"`
 	Balancer           *Balancer        `yaml:"balancer,omitempty"`
+	// Listed false keeps the model off every model list.
+	Listed *bool `yaml:"listed,omitempty"`
 }
 
 // ModelNameConfig configures how the request model name is interpreted.
 type ModelNameConfig struct {
 	NameHeader *bool `yaml:"name_header,omitempty"`
-	// Listed false keeps the model off every model list.
-	Listed *bool `yaml:"listed,omitempty"`
 }
 
 // ModelSelectorConfig is the model selector configuration.

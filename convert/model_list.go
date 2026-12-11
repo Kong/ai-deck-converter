@@ -54,7 +54,7 @@ func listRouteRules(rc aigw.ModelRouteConfig) aigw.ModelRouteConfig {
 
 // isListedModel reports whether m stays on its lists.
 func isListedModel(m *aigw.Model) bool {
-	return m.Config.Model.Listed == nil || *m.Config.Model.Listed
+	return m.Config.Listed == nil || *m.Config.Listed
 }
 
 // addModelListHits adds the aliases of m to the list routes of the pass.
@@ -478,7 +478,7 @@ func regexMatchesPath(regex, path string) bool {
 
 // warnUnsupportedListed reports config.model.listed below the gate.
 func (c *Converter) warnUnsupportedListed(src ConversionIssueSource, m *aigw.Model) {
-	if m.Config.Model.Listed != nil && !c.supports(aimap.FeatureModelLists) {
+	if m.Config.Listed != nil && !c.supports(aimap.FeatureModelLists) {
 		c.reportUnsupported(src.at("config.model.listed"), Warning, aimap.FeatureModelLists,
 			"config.model.listed")
 	}
