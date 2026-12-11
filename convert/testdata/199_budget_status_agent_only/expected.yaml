@@ -1,0 +1,31 @@
+_format_version: "3.0"
+services:
+  - name: budgets-agent
+    url: https://budgets.internal/api
+    routes:
+      - name: budgets-agent-route
+        paths:
+          - /agents/budgets
+  - name: budget-status
+    url: http://budget-status.upstream.local
+    routes:
+      - name: budget-status
+        paths:
+          - ~/v1/account/budgets/?$
+        plugins:
+          - name: ai-budget-status
+routes:
+  - name: budget-status-well-known
+    paths:
+      - ~/\.well-known/budget-status/?$
+    methods:
+      - GET
+    plugins:
+      - name: request-termination
+        config:
+          status_code: 307
+      - name: response-transformer
+        config:
+          add:
+            headers:
+              - Location:/v1/account/budgets

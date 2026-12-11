@@ -1,0 +1,8 @@
+budget_status:
+  exposed: true
+vaults:
+  - name: aws-secrets
+    description: AWS Secrets Manager vault for provider credentials
+    type: aws
+    config:
+      region: us-east-2

@@ -66,7 +66,8 @@ func (c *Converter) convertBudgetStatus() {
 			}
 			c.ensurePlainConsumer(aimap.BudgetStatusAnonymousConsumer)
 		}
-		if len(authPlugins) == 0 && c.globalAuthPolicy() == nil {
+		// An empty gateway has no budget to serve, so the 401 is expected.
+		if len(authPlugins) == 0 && c.globalAuthPolicy() == nil && c.hasServedModel() {
 			c.warn(src.at("exposed"), BehaviorMayDiffer,
 				"no converted model has an auth strategy and no global authentication policy exists. "+
 					"The budget status endpoint answers 401 to every request.")
@@ -149,17 +150,34 @@ func (c *Converter) warnBudgetStatusWithoutPrincipals(
 func (c *Converter) budgetStatusAuthStrategies() []string {
 	var refs []string
 	for i := range c.src.Models {
-		m := &c.src.Models[i]
-		if _, skipped := c.skippedModels[i]; skipped || isDisabled(m) {
+		if !c.servedModel(i) {
 			continue
 		}
-		for _, ref := range m.Access.AuthStrategies {
+		for _, ref := range c.src.Models[i].Access.AuthStrategies {
 			if !slices.Contains(refs, ref) {
 				refs = append(refs, ref)
 			}
 		}
 	}
 	return refs
+}
+
+// servedModel reports whether the model at index i makes output.
+func (c *Converter) servedModel(i int) bool {
+	if _, skipped := c.skippedModels[i]; skipped {
+		return false
+	}
+	return !isDisabled(&c.src.Models[i])
+}
+
+// hasServedModel reports whether at least one model makes output.
+func (c *Converter) hasServedModel() bool {
+	for i := range c.src.Models {
+		if c.servedModel(i) {
+			return true
+		}
+	}
+	return false
 }
 
 // budgetStatusWellKnownRoute redirects the well-known path to the endpoint.

@@ -1,0 +1,8 @@
+budget_status:
+  exposed: true
+agents:
+  - type: http
+    name: budgets-agent
+    config:
+      url: https://budgets.internal/api
+      route: {paths: [/agents/budgets]}
