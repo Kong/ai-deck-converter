@@ -54,10 +54,19 @@ func (c *Converter) convertMCPServers() {
 	c.pruneUnexposedSources(conversionOnlyServices, exposed)
 }
 
+// mcpRouteName returns the implicit Kong route name of an MCP server. A
+// release below aimap.FeatureMCPRouteIdentity adds the suffix "-route".
+func (c *Converter) mcpRouteName(serverName string) string {
+	if c.supports(aimap.FeatureMCPRouteIdentity) {
+		return serverName
+	}
+	return serverName + "-route"
+}
+
 func (c *Converter) convertMCPServer(
 	src ConversionIssueSource, m *aigw.MCPServer, exposed map[string]bool,
 ) (kong.Service, error) {
-	route := buildRoute(m.Config.Route, m.Name)
+	route := buildRoute(m.Config.Route, c.mcpRouteName(m.Name))
 	route.Source = source("mcp_server", m.Name, "config.route")
 	if err := c.useRoute(src, kindMCPServer, m.Name, &route); err != nil {
 		return kong.Service{}, err

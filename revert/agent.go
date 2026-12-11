@@ -67,7 +67,7 @@ func (r *Reverter) revertAgent(svc *kong.Service, rt *kong.Route, name string,
 			return err
 		}
 	}
-	a.Config.Route = routeConfig(rt, name)
+	a.Config.Route = routeConfig(rt, name+"-route")
 
 	refs, acls, authStrategies := r.authStrategyPolicyRefs(
 		append(append([]kong.Plugin{}, plugins...), svcPlugins...),

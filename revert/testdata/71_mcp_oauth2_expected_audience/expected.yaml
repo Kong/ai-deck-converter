@@ -3,6 +3,7 @@ mcp_servers:
     name: secure-mcp
     config:
       route:
+        name: secure-mcp-route
         paths:
           - /mcp/secure
       logging:

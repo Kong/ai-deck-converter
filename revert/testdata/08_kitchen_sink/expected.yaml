@@ -60,6 +60,7 @@ mcp_servers:
     name: tools-mcp
     config:
       route:
+        name: tools-mcp-route
         paths:
           - /mcp/tools
       logging:

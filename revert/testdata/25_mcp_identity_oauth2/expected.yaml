@@ -3,6 +3,7 @@ mcp_servers:
     name: secure-flights-mcp
     config:
       route:
+        name: secure-flights-mcp-route
         paths:
           - /mcp/secure-flights
       logging:
@@ -31,6 +32,7 @@ mcp_servers:
     name: keyed-mcp
     config:
       route:
+        name: keyed-mcp-route
         paths:
           - /mcp/keyed
       logging:
@@ -51,6 +53,7 @@ mcp_servers:
     name: vendor-proxy-mcp
     config:
       route:
+        name: vendor-proxy-mcp-route
         paths:
           - /mcp/vendor-proxy
       logging:

@@ -3,6 +3,7 @@ mcp_servers:
     name: flights-mcp
     config:
       route:
+        name: flights-mcp-route
         paths:
           - /mcp/flights
       logging:
@@ -32,6 +33,7 @@ mcp_servers:
     name: plain-oidc-mcp
     config:
       route:
+        name: plain-oidc-mcp-route
         paths:
           - /mcp/plain-oidc
       logging:

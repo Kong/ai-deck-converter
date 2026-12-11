@@ -3,7 +3,7 @@ services:
   - name: secure-flights-mcp
     host: localhost
     routes:
-      - name: secure-flights-mcp-route
+      - name: secure-flights-mcp
         paths:
           - /mcp/secure-flights
           - /mcp/secure-flights/.well-known/oauth-protected-resource
@@ -65,7 +65,7 @@ services:
   - name: keyed-mcp
     host: localhost
     routes:
-      - name: keyed-mcp-route
+      - name: keyed-mcp
         paths:
           - /mcp/keyed
         plugins:
@@ -91,7 +91,7 @@ services:
   - name: vendor-proxy-mcp
     url: https://vendor.example.com/mcp
     routes:
-      - name: vendor-proxy-mcp-route
+      - name: vendor-proxy-mcp
         paths:
           - /mcp/vendor-proxy
           - /mcp/vendor-proxy/.well-known/oauth-protected-resource

@@ -23,7 +23,7 @@
       - config.route
   severity: WARNING
 - code: ROUTING_CONFLICT
-  reason: route "flights-writer-route" of agent "flights-writer" can match the same requests as route "flights-mcp-route" of mcp_server "flights-mcp". Kong sends each such request to only one of these routes.
+  reason: route "flights-writer-route" of agent "flights-writer" can match the same requests as route "flights-mcp" of mcp_server "flights-mcp". Kong sends each such request to only one of these routes.
   source:
     kind: agent
     name: flights-writer

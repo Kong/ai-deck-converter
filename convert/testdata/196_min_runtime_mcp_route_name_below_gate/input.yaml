@@ -1,0 +1,13 @@
+# Below the gate the implicit Kong route of an MCP server keeps the suffix
+# "-route". An explicit config.route.name still wins.
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights.internal.kongair.com/mcp
+    config:
+      route: {paths: [/mcp/flights]}
+  - type: passthrough-listener
+    name: bookings-mcp
+    upstream_url: https://bookings.internal.kongair.com/mcp
+    config:
+      route: {name: bookings-entry, paths: [/mcp/bookings]}

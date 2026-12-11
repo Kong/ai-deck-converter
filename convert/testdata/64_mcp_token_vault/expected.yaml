@@ -3,7 +3,7 @@ services:
   - name: vaulted-vendor-mcp
     url: https://mcp.internal.kongair.com
     routes:
-      - name: vaulted-vendor-mcp-route
+      - name: vaulted-vendor-mcp
         paths:
           - /mcp/vaulted-vendor-mcp
         plugins:
@@ -29,7 +29,7 @@ services:
   - name: bare-vaulted-vendor-mcp
     url: https://bare-mcp.internal.kongair.com
     routes:
-      - name: bare-vaulted-vendor-mcp-route
+      - name: bare-vaulted-vendor-mcp
         paths:
           - /mcp/bare-vaulted-vendor-mcp
         plugins:

@@ -127,10 +127,10 @@ func intPtr(i int) *int {
 	return &i
 }
 
-// routeConfig lifts a Kong route back into an AI Gateway route config. The
-// route name is omitted when it matches the forward converter's default
-// ("<entity>-route"), so defaulted names do not round-trip as explicit config.
-func routeConfig(rt *kong.Route, entityName string) aigw.RouteConfig {
+// routeConfig lifts a Kong route back into an AI Gateway route config. It
+// omits a route name that equals defaultName. The forward direction makes
+// that name from the entity.
+func routeConfig(rt *kong.Route, defaultName string) aigw.RouteConfig {
 	rc := aigw.RouteConfig{
 		Paths:        rt.Paths,
 		Hosts:        rt.Hosts,
@@ -141,7 +141,7 @@ func routeConfig(rt *kong.Route, entityName string) aigw.RouteConfig {
 		PreserveHost: rt.PreserveHost,
 		Tags:         rt.Tags,
 	}
-	if name, _ := aimap.DecodeRoute(rt.Tags); name == "" && rt.Name != entityName+"-route" {
+	if name, _ := aimap.DecodeRoute(rt.Tags); name == "" && rt.Name != defaultName {
 		rc.Name = rt.Name
 	}
 	return rc

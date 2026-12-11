@@ -3,6 +3,7 @@ mcp_servers:
     name: keyed-mcp
     config:
       route:
+        name: keyed-mcp-route
         paths:
           - /mcp/keyed
       logging:
@@ -23,6 +24,7 @@ mcp_servers:
     name: oidc-mcp
     config:
       route:
+        name: oidc-mcp-route
         paths:
           - /mcp/oidc
       logging:

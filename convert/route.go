@@ -8,10 +8,10 @@ import (
 
 // buildRoute converts an AI Gateway route config into a Kong Route (used by MCP
 // servers and agents, which route from their own config.route).
-func buildRoute(rc aigw.RouteConfig, entityName string) kong.Route {
+func buildRoute(rc aigw.RouteConfig, routeName string) kong.Route {
 	name := rc.Name
 	if name == "" {
-		name = entityName + "-route"
+		name = routeName
 	}
 	return kong.Route{
 		Name:                    name,

@@ -3,7 +3,7 @@ services:
   - name: secure-vendor-mcp
     url: https://mcp.internal.kongair.com
     routes:
-      - name: secure-vendor-mcp-route
+      - name: secure-vendor-mcp
         paths:
           - /mcp/secure-vendor
         plugins:

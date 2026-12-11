@@ -3,6 +3,7 @@ mcp_servers:
     name: aggregate
     config:
       route:
+        name: aggregate-route
         paths:
           - /mcp/aggregate
       logging:
@@ -16,6 +17,7 @@ mcp_servers:
     name: vendor-mcp
     config:
       route:
+        name: vendor-mcp-route
         paths:
           - /mcp/vendor
       logging:
@@ -27,6 +29,7 @@ mcp_servers:
     name: tool-host
     config:
       route:
+        name: tool-host-route
         paths:
           - /mcp/tool-host
       logging:
@@ -44,6 +47,7 @@ mcp_servers:
     name: only-failover
     config:
       route:
+        name: only-failover-route
         paths:
           - /mcp/only-failover
       logging:
@@ -55,6 +59,7 @@ mcp_servers:
     name: hashing-failover
     config:
       route:
+        name: hashing-failover-route
         paths:
           - /mcp/hashing-failover
       logging:
@@ -66,6 +71,7 @@ mcp_servers:
     name: repeated
     config:
       route:
+        name: repeated-route
         paths:
           - /mcp/repeated
       logging:
