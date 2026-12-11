@@ -13,7 +13,7 @@ services:
   - name: catalog-mcp
     host: localhost
     routes:
-      - name: catalog-mcp-route
+      - name: catalog-mcp
         paths:
           - /team/models
         methods:
