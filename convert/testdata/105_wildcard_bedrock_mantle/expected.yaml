@@ -5,6 +5,7 @@ services:
     routes:
       - name: openai-chat
         paths:
+          - /mantle/chat/completions
           - /mantle/v1/chat/completions
           - /mantle/openai/v1/chat/completions
         methods:
@@ -13,6 +14,7 @@ services:
         strip_path: false
       - name: openai-responses
         paths:
+          - /mantle/responses
           - /mantle/v1/responses
           - /mantle/openai/v1/responses
         methods:
@@ -22,6 +24,8 @@ services:
       - name: openai-responses-lifecycle
         paths:
           - ~/mantle/responses/.+
+          - ~/mantle/v1/responses/.+
+          - ~/mantle/openai/v1/responses/.+
         methods:
           - GET
           - POST
@@ -39,6 +43,7 @@ services:
         strip_path: false
       - name: openai-files
         paths:
+          - /mantle-files/files
           - /mantle-files/v1/files
           - /mantle-files/openai/v1/files
         methods:

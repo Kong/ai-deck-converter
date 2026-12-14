@@ -79,6 +79,7 @@ var allFeatures = []Feature{
 	FeatureMeta,
 	FeatureBudgetStatus,
 	FeatureMCPRouteIdentity,
+	FeatureMantleStandardPath,
 }
 
 func TestFeatureTable(t *testing.T) {

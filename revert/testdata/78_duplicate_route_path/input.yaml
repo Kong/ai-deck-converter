@@ -1,0 +1,21 @@
+# A hand-written route can have one path two times. The model keeps the path
+# one time.
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /a/chat/completions
+          - /a/chat/completions
+        methods: [POST]
+        plugins:
+          - name: ai-proxy-advanced
+            config:
+              targets:
+                - route_type: llm/v1/chat
+                  auth: {header_name: Authorization, header_value: Bearer x}
+                  model:
+                    name: gpt-4
+                    provider: openai

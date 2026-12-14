@@ -1,0 +1,43 @@
+# Below FeatureMantleStandardPath a mantle target serves the /v1 and
+# /openai/v1 paths only. It gets its own route, apart from the runtime target.
+# The lifecycle route keeps the one regex path. The paths of the mantle route
+# and of the bedrock route can be the same. The data plane accepts the config,
+# and no path moves between routes.
+# The 163 case converts the same input above the gate.
+model_providers:
+  - name: bedrock-prod
+    type: bedrock
+    config:
+      auth:
+        type: aws
+        access_key_id: "{vault://ai/aws-access-key-id}"
+        secret_access_key: "{vault://ai/aws-secret-access-key}"
+  - name: hf-prod
+    type: huggingface
+    config:
+      auth: {type: bearer, token: "{vault://ai/hf-token}"}
+models:
+  - name: mixed
+    type: model
+    capabilities: [generate, agentic]
+    formats: [{type: bedrock}, {type: openai}]
+    config:
+      route: {paths: [/mixed]}
+    targets:
+      - name: amazon.nova-pro-v1:0
+        provider: bedrock-prod
+        config: {type: bedrock, region: us-east-1}
+      - name: openai.gpt-oss-120b
+        provider: bedrock-prod
+        config: {type: bedrock, region: us-east-1, endpoint_type: mantle}
+  - name: hf
+    type: model
+    capabilities: [generate]
+    formats: [{type: "*"}]
+    config:
+      route: {paths: [/hf]}
+    targets:
+      - name: openai.gpt-oss-120b
+        provider: bedrock-prod
+        config: {type: bedrock, region: us-east-1, endpoint_type: mantle}
+      - {name: hf-zephyr, provider: hf-prod}
