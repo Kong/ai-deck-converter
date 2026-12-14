@@ -752,9 +752,12 @@ model_providers:
 
 func TestBedrockMantleEndpointType(t *testing.T) {
 	for name, tc := range map[string]struct {
-		model    string
-		warnings int
-		routes   int
+		model string
+		// belowGate converts for a release without
+		// aimap.FeatureMantleStandardPath.
+		belowGate bool
+		warnings  int
+		routes    int
 	}{
 		"mantle with bedrock format": {
 			`
@@ -762,10 +765,11 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     capabilities: [generate]
     formats: [{type: bedrock}]
     targets: [{name: a, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}]`,
-			1, 0,
+			false, 1, 0,
 		},
 		// The openai format serves the mantle target. The runtime target
-		// also serves the four bedrock routes.
+		// also serves the bedrock routes. Both targets share the openai chat
+		// route, which also takes the bedrock /openai/v1/chat/completions path.
 		"mantle with bedrock and openai formats": {
 			`
   - name: m
@@ -774,7 +778,19 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     targets:
       - {name: a, provider: b, config: {type: bedrock, region: us-east-1}}
       - {name: c, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}`,
-			0, 7,
+			false, 0, 5,
+		},
+		// Below the gate the mantle target serves the /v1 and /openai/v1 paths
+		// only. It gets its own openai route, so the model has two more routes.
+		"mantle below the gate": {
+			`
+  - name: m
+    capabilities: [generate]
+    formats: [{type: bedrock}, {type: openai}]
+    targets:
+      - {name: a, provider: b, config: {type: bedrock, region: us-east-1}}
+      - {name: c, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}`,
+			true, 0, 6,
 		},
 		// Passthrough forwards the provider's native format, which is bedrock here.
 		"mantle with passthrough format": {
@@ -782,7 +798,7 @@ func TestBedrockMantleEndpointType(t *testing.T) {
   - name: m
     formats: [{type: passthrough}]
     targets: [{name: a, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}]`,
-			1, 0,
+			false, 1, 0,
 		},
 		"mantle with bedrock after openai": {
 			`
@@ -790,7 +806,7 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     capabilities: [generate]
     formats: [{type: openai}, {type: bedrock}]
     targets: [{name: a, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}]`,
-			0, 1,
+			false, 0, 1,
 		},
 		"mantle with openai format": {
 			`
@@ -798,7 +814,7 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     capabilities: [generate]
     formats: [{type: openai}]
     targets: [{name: a, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}]`,
-			0, 1,
+			false, 0, 1,
 		},
 		"runtime with bedrock format": {
 			`
@@ -806,7 +822,7 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     capabilities: [generate]
     formats: [{type: bedrock}]
     targets: [{name: a, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: runtime}}]`,
-			0, 4,
+			false, 0, 4,
 		},
 		"endpoint type absent with bedrock format": {
 			`
@@ -814,12 +830,16 @@ func TestBedrockMantleEndpointType(t *testing.T) {
     capabilities: [generate]
     formats: [{type: bedrock}]
     targets: [{name: a, provider: b, config: {type: bedrock, region: us-east-1}}]`,
-			0, 4,
+			false, 0, 4,
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
 			src := []byte("models:" + tc.model + bedrockProvider)
-			result, err := Convert(src, testOptions)
+			options := testOptions
+			if tc.belowGate {
+				options.MinRuntimeVersion = "2.3"
+			}
+			result, err := Convert(src, options)
 			require.NoError(t, err)
 			doc := result.Output
 			var mantle []ConversionIssue

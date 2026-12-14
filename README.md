@@ -356,6 +356,18 @@ and `formats` beyond the first.
   out with a `BEHAVIOR_MAY_DIFFER` warning. The model fails when no target
   serves a capability. The `bedrock` format has no `responses` endpoint. The
   data plane rejects `llm/v1/responses` for it.
+  An `openai` route with a mantle target also has the `/v1` and `/openai/v1`
+  paths: for example `<base>/chat/completions`, `<base>/v1/chat/completions`
+  and `<base>/openai/v1/chat/completions`. Runtime targets on the route are
+  reachable on all three paths. The Responses lifecycle route gets the same
+  prefixes. When another route of the same model has one of these paths, only
+  one route keeps it, with a `BEHAVIOR_MAY_DIFFER` warning. The `openai` route
+  keeps the path when it serves every target and method of the other route.
+  Otherwise the other route keeps it. All of this requires AI Gateway 2.4+.
+  An older release serves a mantle target under the two prefixes only, so the
+  target gets its own `openai` route, apart from the runtime targets of the
+  model. The lifecycle route keeps its one path there, and a path that two
+  routes of the model have stays on both.
 - **Provider Token Vault.** A Model Provider's top-level `token_vault`
   (`provider`, optional `subject_token_type`, `credential` and `cache`) plus
   exactly one `token-vault` datastore lowers to a `token-vault-exchange`

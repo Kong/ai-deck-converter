@@ -1,0 +1,16 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "mix": route "openai-chat" and route "huggingface-generate" both have path "/a/v1/chat/completions". Route "openai-chat" serves its targets on this path in the openai format. Route "huggingface-generate" leaves out the path.'
+  source:
+    kind: model
+    name: mix
+    fields:
+      - formats
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "mix": route "openai-chat" and route "huggingface-generate" both have path "/a/v1/v1/chat/completions". Route "openai-chat" serves its targets on this path in the openai format. Route "huggingface-generate" leaves out the path.'
+  source:
+    kind: model
+    name: mix
+    fields:
+      - formats
+  severity: WARNING

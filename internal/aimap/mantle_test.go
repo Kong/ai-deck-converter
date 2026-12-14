@@ -41,3 +41,40 @@ func TestMantleSupports(t *testing.T) {
 		"openai-files", "anthropic-messages",
 	}, served)
 }
+
+func TestRoutePathsMantle(t *testing.T) {
+	chat, _ := EndpointsFor("openai", "generate")
+	agentic, _ := EndpointsFor("openai", "agentic")
+	messages, _ := EndpointsFor("anthropic", "generate")
+	bases := []string{"/a", "/b"}
+
+	require.Equal(t, []string{
+		"/a/chat/completions", "/a/v1/chat/completions", "/a/openai/v1/chat/completions",
+		"/b/chat/completions", "/b/v1/chat/completions", "/b/openai/v1/chat/completions",
+	}, MantleRoutePaths(bases, chat[0], "openai", true))
+	require.Equal(t, []string{"/a/chat/completions", "/b/chat/completions"},
+		RoutePaths(bases, chat[0]))
+	require.Equal(t, []string{
+		"~/a/responses/.+", "~/a/v1/responses/.+", "~/a/openai/v1/responses/.+",
+	}, MantleRoutePaths([]string{"/a"}, agentic[1], "openai", true))
+	require.Equal(t, []string{"/a/v1/messages"},
+		MantleRoutePaths([]string{"/a"}, messages[0], "anthropic", true))
+	require.Equal(t, []string{"/a"},
+		MantleRoutePaths([]string{"/a"}, PassthroughEndpoint, "openai", true))
+}
+
+// A release below FeatureMantleStandardPath serves a mantle target under the
+// two prefixes only. Its lifecycle route keeps the one regex path.
+func TestRoutePathsMantleBelowGate(t *testing.T) {
+	chat, _ := EndpointsFor("openai", "generate")
+	agentic, _ := EndpointsFor("openai", "agentic")
+
+	require.Equal(t, []string{
+		"/a/v1/chat/completions", "/a/openai/v1/chat/completions",
+		"/b/v1/chat/completions", "/b/openai/v1/chat/completions",
+	}, MantleRoutePaths([]string{"/a", "/b"}, chat[0], "openai", false))
+	require.Equal(t, []string{"~/a/responses/.+"},
+		MantleRoutePaths([]string{"/a"}, agentic[1], "openai", false))
+	require.False(t, MantleMultiPath("openai", agentic[1], false))
+	require.True(t, MantleMultiPath("openai", agentic[1], true))
+}
