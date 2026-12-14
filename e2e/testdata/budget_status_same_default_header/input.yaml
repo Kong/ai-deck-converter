@@ -28,6 +28,9 @@ auth_strategies:
       auth_methods: [bearer]
       audience_required: [ai-gateway]
       credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory
   - name: company-sso-b
     type: openid-connect
     config:
@@ -36,3 +39,6 @@ auth_strategies:
       bearer_token_header_name: "authorization:bearer"
       audience_required: [ai-gateway]
       credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory

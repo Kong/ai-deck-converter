@@ -100,6 +100,9 @@ plugins:
       credential_claim:
         - sub
       issuer: http://host.docker.internal:18091
+      principals:
+        directory: my-directory
+        enabled: true
     route:
       id: c1e12e54-5e06-52ae-aef5-b7691967a039
   - id: 7f611459-46d9-51ac-bb15-d71c6340e675
@@ -192,6 +195,9 @@ plugins:
       credential_claim:
         - sub
       issuer: http://host.docker.internal:18091
+      principals:
+        directory: my-directory
+        enabled: true
     route:
       id: 8ae36805-da7a-55b9-b056-72bde6bb937d
   - id: a26814ac-2155-5930-a3bc-bc08427fa26f
@@ -205,6 +211,9 @@ plugins:
       credential_claim:
         - sub
       issuer: http://host.docker.internal:18092
+      principals:
+        directory: my-directory
+        enabled: true
     route:
       id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
   - id: bbefa2a8-2cc8-5081-91f2-2035dfc2b119
@@ -217,6 +226,9 @@ plugins:
       credential_claim:
         - sub
       issuer: http://host.docker.internal:18091
+      principals:
+        directory: my-directory
+        enabled: true
     route:
       id: 6f73c4a9-e33c-5329-8dab-0de86cd3d4c0
   - id: baf896bf-f98f-5e05-9928-bf72caf9ee2f
@@ -240,6 +252,9 @@ plugins:
       credential_claim:
         - sub
       issuer: http://host.docker.internal:18092
+      principals:
+        directory: my-directory
+        enabled: true
     route:
       id: 2960c883-512e-53f5-bfba-7619c617bde1
   - id: 076864b4-95f6-5e43-a644-dceaf7aade0c

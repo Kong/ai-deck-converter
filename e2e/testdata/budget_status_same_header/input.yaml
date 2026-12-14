@@ -29,6 +29,9 @@ auth_strategies:
       bearer_token_header_name: x-kong-id-token
       audience_required: [claude-code]
       credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory
   - name: subscription-sso-b
     type: openid-connect
     config:
@@ -37,3 +40,6 @@ auth_strategies:
       bearer_token_header_name: x-kong-id-token
       audience_required: [claude-code]
       credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory

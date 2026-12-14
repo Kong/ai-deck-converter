@@ -14,15 +14,15 @@ import (
 )
 
 const (
-	// budgetStatusImage is a build with the budget status plugin.
-	budgetStatusImage = "kong/kong-ai-gateway-dev:aigw-master-ubuntu"
+	// budgetStatusImage is a release with the budget status plugin.
+	// TODO: remove this note once kong/kong-ai-gateway:2.4.0 is published.
+	// shortcut: 2.4.0 is not published yet, run with
+	// AI_GATEWAY_IMAGE=kong/kong-ai-gateway-dev:aigw-master-ubuntu until it is.
+	budgetStatusImage = "kong/kong-ai-gateway:2.4.0"
 	// budgetStatusProxyPath is the budget read the cases call.
 	budgetStatusProxyPath = "/v1/account/budgets"
 	// wellKnownBudgetPath redirects a client to the budget read.
 	wellKnownBudgetPath = "/.well-known/budget-status"
-	// konnectImageStatus is what ai-budget-status answers outside Konnect
-	// mode. The image needs a control plane to read budgets.
-	konnectImageStatus = http.StatusServiceUnavailable
 )
 
 func bearer(token string) string {
@@ -182,9 +182,10 @@ func requireBudgetDocument(t *testing.T, resp httpResponse) {
 		"response body:\n%s", resp.Body)
 }
 
-// testBudgetStatusGivesEachAuthSetItsOwnRoute proves that two strategies with
-// different headers get one route each. The image needs Konnect for the budget
-// answer, so the reads assert the route and the auth stage, not the status.
+// testBudgetStatusGivesEachAuthSetItsOwnRoute proves the applied configuration
+// gives each auth set its own route. Konnect mode keeps the Admin API on the
+// container loopback, so this case runs without it. The reads with real status
+// codes are in the Konnect case.
 func testBudgetStatusGivesEachAuthSetItsOwnRoute(t *testing.T, license string) {
 	company := startIDPMock(t)
 	subscription := startIDPMock(t)
@@ -197,7 +198,6 @@ func testBudgetStatusGivesEachAuthSetItsOwnRoute(t *testing.T, license string) {
 		Env:    []string{licenseEnv(license)},
 	})
 	gateway.waitReady()
-	proxyURL := gateway.ProxyURL() + budgetStatusProxyPath
 
 	t.Run("two strategies with different headers: expect one route per set with its own plugins", func(t *testing.T) {
 		// given
@@ -226,195 +226,81 @@ func testBudgetStatusGivesEachAuthSetItsOwnRoute(t *testing.T, license string) {
 		require.Contains(t, openidConnectIssuer(t, headerPlugins), fmt.Sprintf(":%d", subscription.Port),
 			"the header route uses the subscription IdP")
 	})
-
-	companyToken := idpToken(t, company, "ai-gateway", "ai-gateway.use")
-	subscriptionToken := idpToken(t, subscription, "claude-code", "")
-	require.NotEqual(t, company.URL, subscription.URL,
-		"the subscription strategy uses a second identity provider")
-	companyIDP := &watchedIDP{idp: company, name: "the company IdP"}
-	subscriptionIDP := &watchedIDP{idp: subscription, name: "the subscription IdP"}
-
-	runBudgetReads(t, proxyURL, []budgetRead{
-		{
-			name:       "a company token in Authorization: expect 503 from the budget plugin and the company IdP",
-			headers:    map[string]string{"Authorization": bearer(companyToken)},
-			wantStatus: konnectImageStatus, wants: companyIDP, quiet: subscriptionIDP,
-		},
-		{
-			name:       "a company token with a static key: expect 503 and the company IdP",
-			headers:    map[string]string{"Authorization": bearer(companyToken), "x-api-key": "e2e-static-key"},
-			wantStatus: konnectImageStatus, wants: companyIDP, quiet: subscriptionIDP,
-		},
-		{
-			name:       "a subscription token in x-kong-id-token: expect 503 and the subscription IdP",
-			headers:    map[string]string{"x-kong-id-token": subscriptionToken},
-			wantStatus: konnectImageStatus, wants: subscriptionIDP, quiet: companyIDP,
-		},
-		{
-			name: "a subscription token with an Authorization header: expect 503 and the subscription IdP",
-			headers: map[string]string{
-				"x-kong-id-token": subscriptionToken, "Authorization": bearer(companyToken),
-			},
-			wantStatus: konnectImageStatus, wants: subscriptionIDP, quiet: companyIDP,
-		},
-		{
-			name:       "a static key only: expect 503 without the subscription IdP",
-			headers:    map[string]string{"x-api-key": "e2e-static-key"},
-			wantStatus: konnectImageStatus, quiet: subscriptionIDP,
-		},
-		{
-			name:       "a static key with an Authorization header: expect 503 and the company IdP",
-			headers:    map[string]string{"x-api-key": "e2e-static-key", "Authorization": bearer(companyToken)},
-			wantStatus: konnectImageStatus, wants: companyIDP, quiet: subscriptionIDP,
-		},
-		{
-			name:       "a subscription token in Authorization only: expect 503 without the subscription IdP",
-			headers:    map[string]string{"Authorization": bearer(subscriptionToken)},
-			wantStatus: konnectImageStatus, quiet: subscriptionIDP,
-		},
-		{
-			name:       "no credential: expect 503 without the subscription IdP",
-			wantStatus: konnectImageStatus, quiet: subscriptionIDP,
-		},
-		{
-			name:       "a bad header token: expect 503 without the company IdP",
-			headers:    map[string]string{"x-kong-id-token": "not-a-jwt"},
-			wantStatus: konnectImageStatus, quiet: companyIDP,
-		},
-		{
-			name:       "a bad Authorization token: expect 503 without the subscription IdP",
-			headers:    map[string]string{"Authorization": bearer("not-a-jwt")},
-			wantStatus: konnectImageStatus, quiet: subscriptionIDP,
-		},
-		{
-			name:       "an expired header token: expect 503 without the company IdP",
-			headers:    map[string]string{"x-kong-id-token": idpExpiredToken(t, subscription, "claude-code")},
-			wantStatus: konnectImageStatus, quiet: companyIDP,
-		},
-		{
-			name:       "an expired Authorization token: expect 503 without the subscription IdP",
-			headers:    map[string]string{"Authorization": bearer(idpExpiredToken(t, company, "ai-gateway"))},
-			wantStatus: konnectImageStatus, quiet: subscriptionIDP,
-		},
-		{
-			name:       "a subscription token from the second identity provider: expect 503 and the subscription IdP",
-			headers:    map[string]string{"x-kong-id-token": subscriptionToken},
-			wantStatus: konnectImageStatus, wants: subscriptionIDP, quiet: companyIDP,
-		},
-	})
-
-	t.Run("a company read through the well-known route: expect 307 then 503 on the shared route", func(t *testing.T) {
-		// given
-		quietHits := subscription.hitCount()
-
-		// when
-		redirect := httpGetNoRedirect(t, &http.Client{Timeout: 10 * time.Second},
-			gateway.ProxyURL()+wellKnownBudgetPath, nil)
-		read := getWithHeaders(t, proxyURL, map[string]string{"Authorization": bearer(companyToken)})
-
-		// then
-		require.Equal(t, http.StatusTemporaryRedirect, redirect.Status)
-		require.Equal(t, budgetStatusProxyPath, redirect.Location())
-		require.Equal(t, konnectImageStatus, read.Status)
-		require.True(t, idpFetchedJWKS(company), "the company IdP saw no JWKS request")
-		require.Equal(t, quietHits, subscription.hitCount())
-	})
-
-	t.Run("a static key on the header route: expect only the openid-connect stage", func(t *testing.T) {
-		// given
-		companyHits := company.hitCount()
-
-		// when
-		withToken := getWithHeaders(t, proxyURL, map[string]string{
-			"x-api-key": "e2e-static-key", "x-kong-id-token": subscriptionToken,
-		})
-		badToken := getWithHeaders(t, proxyURL, map[string]string{
-			"x-api-key": "e2e-static-key", "x-kong-id-token": "not-a-jwt",
-		})
-
-		// then
-		require.Equal(t, konnectImageStatus, withToken.Status)
-		require.True(t, idpFetchedJWKS(subscription), "the subscription IdP saw no JWKS request")
-		require.Equal(t, konnectImageStatus, badToken.Status)
-		require.Equal(t, companyHits, company.hitCount(), "the request reached the company IdP")
-	})
 }
 
-// testBudgetStatusKeepsTheFirstStrategyOnASharedHeader proves that the shared
-// header route keeps only the first strategy. The dropped strategy's IdP never
-// sees a request.
+// testBudgetStatusKeepsTheFirstStrategyOnASharedHeader proves that when two
+// strategies read the same header, the kept strategy serves the budgets and the
+// dropped one is refused without reaching its IdP.
 func testBudgetStatusKeepsTheFirstStrategyOnASharedHeader(t *testing.T, license string) {
 	first := startIDPMock(t)
 	second := startIDPMock(t)
+	identity := startIdentityMock(t)
+	cp := startBudgetCPMock(t)
 	configPath := convertCase(t, "budget_status_same_header", "2.4",
 		patchAll(patchIssuer(18091, first.Port), patchIssuer(18092, second.Port)))
 
 	gateway := startGateway(t, GatewayOptions{
-		Image:  gatewayImage(t, budgetStatusImage),
-		Config: configPath,
-		Env:    []string{licenseEnv(license)},
+		Image:   gatewayImage(t, budgetStatusImage),
+		Config:  configPath,
+		Env:     append([]string{licenseEnv(license)}, konnectEnv(cp, identity.URL)...),
+		RunArgs: konnectRunArgs(cp),
 	})
-	gateway.waitReady()
+	gateway.waitReadyProxy()
 	proxyURL := gateway.ProxyURL() + budgetStatusProxyPath
 
-	routes := adminBudgetRoutes(t, gateway)
-	require.Len(t, routes, 1, "routes: %v", routes)
-	route, ok := routes["budget-status-x-kong-id-token"]
-	require.True(t, ok, "no budget-status-x-kong-id-token route: %v", routes)
+	t.Run("the kept strategy token: expect 200 and the dropped IdP idle", func(t *testing.T) {
+		// given
+		kept := idpToken(t, first, "claude-code", "")
+		dropped := idpToken(t, second, "claude-code", "")
 
-	// given
-	plugins := adminRoutePlugins(t, gateway, route.Name)
+		// when
+		keptRead := getWithHeaders(t, proxyURL, map[string]string{"x-kong-id-token": kept})
+		droppedRead := getWithHeaders(t, proxyURL, map[string]string{"x-kong-id-token": dropped})
 
-	// when
-	firstRead := getWithHeaders(t, proxyURL, map[string]string{
-		"x-kong-id-token": idpToken(t, first, "claude-code", ""),
+		// then
+		require.Equal(t, http.StatusOK, keptRead.Status, "the kept strategy serves the budgets")
+		require.True(t, idpFetchedJWKS(first), "the first IdP saw no JWKS request")
+		require.Equal(t, http.StatusUnauthorized, droppedRead.Status,
+			"the dropped strategy is refused")
+		require.Zero(t, second.hitCount(), "the dropped strategy still ran: %v", second.hitPaths())
 	})
-
-	// then
-	require.Contains(t, openidConnectIssuer(t, plugins), fmt.Sprintf(":%d", first.Port),
-		"the route uses the first strategy")
-	require.Equal(t, konnectImageStatus, firstRead.Status)
-	require.True(t, idpFetchedJWKS(first), "the first IdP saw no JWKS request")
-	require.Zero(t, second.hitCount(), "the dropped strategy still ran: %v", second.hitPaths())
-	getWithHeaders(t, proxyURL, map[string]string{"x-kong-id-token": idpToken(t, second, "claude-code", "")})
-	require.Zero(t, second.hitCount(), "the dropped strategy still ran: %v", second.hitPaths())
 }
 
-// testBudgetStatusKeepsTheFirstStrategyOnTheDefaultHeader proves that the
-// shared route keeps the first strategy when two read Authorization. The
-// dropped strategy's IdP never sees a request.
+// testBudgetStatusKeepsTheFirstStrategyOnTheDefaultHeader proves the same for
+// two strategies that read Authorization.
 func testBudgetStatusKeepsTheFirstStrategyOnTheDefaultHeader(t *testing.T, license string) {
 	first := startIDPMock(t)
 	second := startIDPMock(t)
+	identity := startIdentityMock(t)
+	cp := startBudgetCPMock(t)
 	configPath := convertCase(t, "budget_status_same_default_header", "2.4",
 		patchAll(patchIssuer(18091, first.Port), patchIssuer(18092, second.Port)))
 
 	gateway := startGateway(t, GatewayOptions{
-		Image:  gatewayImage(t, budgetStatusImage),
-		Config: configPath,
-		Env:    []string{licenseEnv(license)},
+		Image:   gatewayImage(t, budgetStatusImage),
+		Config:  configPath,
+		Env:     append([]string{licenseEnv(license)}, konnectEnv(cp, identity.URL)...),
+		RunArgs: konnectRunArgs(cp),
 	})
-	gateway.waitReady()
+	gateway.waitReadyProxy()
 	proxyURL := gateway.ProxyURL() + budgetStatusProxyPath
 
-	routes := adminBudgetRoutes(t, gateway)
-	require.Contains(t, routes, "budget-status")
+	t.Run("the kept strategy token: expect 200 and the dropped IdP idle", func(t *testing.T) {
+		// given
+		kept := idpToken(t, first, "ai-gateway", "")
+		dropped := idpToken(t, second, "ai-gateway", "")
 
-	// given
-	plugins := adminRoutePlugins(t, gateway, "budget-status")
+		// when
+		keptRead := getWithHeaders(t, proxyURL, map[string]string{"Authorization": bearer(kept)})
+		droppedRead := getWithHeaders(t, proxyURL, map[string]string{"Authorization": bearer(dropped)})
 
-	// when
-	firstRead := getWithHeaders(t, proxyURL, map[string]string{
-		"Authorization": bearer(idpToken(t, first, "ai-gateway", "")),
+		// then
+		require.Equal(t, http.StatusOK, keptRead.Status, "the kept strategy serves the budgets")
+		require.True(t, idpFetchedJWKS(first), "the first IdP saw no JWKS request")
+		require.Equal(t, http.StatusUnauthorized, droppedRead.Status,
+			"the dropped strategy is refused")
+		require.Zero(t, second.hitCount(), "the dropped strategy still ran: %v", second.hitPaths())
 	})
-
-	// then
-	require.Contains(t, openidConnectIssuer(t, plugins), fmt.Sprintf(":%d", first.Port),
-		"the route uses the first strategy")
-	require.Equal(t, konnectImageStatus, firstRead.Status)
-	require.True(t, idpFetchedJWKS(first), "the first IdP saw no JWKS request")
-	getWithHeaders(t, proxyURL, map[string]string{"Authorization": bearer(idpToken(t, second, "ai-gateway", ""))})
-	require.Zero(t, second.hitCount(), "the dropped strategy still ran: %v", second.hitPaths())
 }
 
 // testBudgetStatusAnswers200ForValidCredentialsAnd401Otherwise proves the
@@ -443,75 +329,75 @@ func testBudgetStatusAnswers200ForValidCredentialsAnd401Otherwise(t *testing.T, 
 	subscriptionToken := idpToken(t, subscription, "claude-code", "")
 	require.NotEqual(t, company.URL, subscription.URL,
 		"the subscription strategy uses a second identity provider")
-	ok := http.StatusOK
-	denied := http.StatusUnauthorized
+	companyIDP := &watchedIDP{idp: company, name: "the company IdP"}
+	subscriptionIDP := &watchedIDP{idp: subscription, name: "the subscription IdP"}
 
 	runBudgetReads(t, proxyURL, []budgetRead{
 		{
-			name:       "a company token in Authorization: expect 200",
+			name:       "a company token in Authorization: expect 200 and the company IdP",
 			headers:    map[string]string{"Authorization": bearer(companyToken)},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, wants: companyIDP, quiet: subscriptionIDP,
 		},
 		{
-			name:       "a company token with a static key: expect 200",
+			name:       "a company token with a static key: expect 200 and the company IdP",
 			headers:    map[string]string{"Authorization": bearer(companyToken), "x-api-key": "e2e-static-key"},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, wants: companyIDP, quiet: subscriptionIDP,
 		},
 		{
-			name:       "a subscription token in x-kong-id-token: expect 200",
+			name:       "a subscription token in x-kong-id-token: expect 200 and the subscription IdP",
 			headers:    map[string]string{"x-kong-id-token": subscriptionToken},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, wants: subscriptionIDP, quiet: companyIDP,
 		},
 		{
-			name: "a subscription token with an Authorization header: expect 200",
+			name: "a subscription token with an Authorization header: expect 200 and the subscription IdP",
 			headers: map[string]string{
 				"x-kong-id-token": subscriptionToken, "Authorization": bearer(companyToken),
 			},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, wants: subscriptionIDP, quiet: companyIDP,
 		},
 		{
-			name:       "a static key only: expect 200",
+			name:       "a static key only: expect 200 without the subscription IdP",
 			headers:    map[string]string{"x-api-key": "e2e-static-key"},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, quiet: subscriptionIDP,
 		},
 		{
-			name:       "a static key with an Authorization header: expect 200",
+			name:       "a static key with an Authorization header: expect 200 without the subscription IdP",
 			headers:    map[string]string{"x-api-key": "e2e-static-key", "Authorization": bearer("not-a-jwt")},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, quiet: subscriptionIDP,
 		},
 		{
-			name:       "a subscription token in Authorization only: expect 401",
+			name:       "a subscription token in Authorization only: expect 401 without the subscription IdP",
 			headers:    map[string]string{"Authorization": bearer(subscriptionToken)},
-			wantStatus: denied,
+			wantStatus: http.StatusUnauthorized, quiet: subscriptionIDP,
 		},
 		{
-			name:       "no credential: expect 401",
-			wantStatus: denied,
+			name:       "no credential: expect 401 without the subscription IdP",
+			wantStatus: http.StatusUnauthorized, quiet: subscriptionIDP,
 		},
 		{
-			name:       "a bad header token: expect 401",
+			name:       "a bad header token: expect 401 without the company IdP",
 			headers:    map[string]string{"x-kong-id-token": "not-a-jwt"},
-			wantStatus: denied,
+			wantStatus: http.StatusUnauthorized, quiet: companyIDP,
 		},
 		{
-			name:       "a bad Authorization token: expect 401",
+			name:       "a bad Authorization token: expect 401 without the subscription IdP",
 			headers:    map[string]string{"Authorization": bearer("not-a-jwt")},
-			wantStatus: denied,
+			wantStatus: http.StatusUnauthorized, quiet: subscriptionIDP,
 		},
 		{
-			name:       "an expired header token: expect 401",
+			name:       "an expired header token: expect 401 without the company IdP",
 			headers:    map[string]string{"x-kong-id-token": idpExpiredToken(t, subscription, "claude-code")},
-			wantStatus: denied,
+			wantStatus: http.StatusUnauthorized, quiet: companyIDP,
 		},
 		{
-			name:       "an expired Authorization token: expect 401",
+			name:       "an expired Authorization token: expect 401 without the subscription IdP",
 			headers:    map[string]string{"Authorization": bearer(idpExpiredToken(t, company, "ai-gateway"))},
-			wantStatus: denied,
+			wantStatus: http.StatusUnauthorized, quiet: subscriptionIDP,
 		},
 		{
-			name:       "a subscription token from the second identity provider: expect 200",
+			name:       "a subscription token from the second identity provider: expect 200 and its IdP",
 			headers:    map[string]string{"x-kong-id-token": subscriptionToken},
-			wantStatus: ok,
+			wantStatus: http.StatusOK, wants: subscriptionIDP, quiet: companyIDP,
 		},
 	})
 
@@ -523,13 +409,14 @@ func testBudgetStatusAnswers200ForValidCredentialsAnd401Otherwise(t *testing.T, 
 		resp := getWithHeaders(t, proxyURL, headers)
 
 		// then
-		require.Equal(t, ok, resp.Status)
+		require.Equal(t, http.StatusOK, resp.Status)
 		requireBudgetDocument(t, resp)
 	})
 
-	t.Run("a company read through the well-known route: expect 307 then 200", func(t *testing.T) {
+	t.Run("a company read through the well-known route: expect 307 then 200 and the company IdP", func(t *testing.T) {
 		// given
 		headers := map[string]string{"Authorization": bearer(companyToken)}
+		subscriptionHits := subscription.hitCount()
 
 		// when
 		redirect := httpGetNoRedirect(t, &http.Client{Timeout: 10 * time.Second},
@@ -539,21 +426,26 @@ func testBudgetStatusAnswers200ForValidCredentialsAnd401Otherwise(t *testing.T, 
 		// then
 		require.Equal(t, http.StatusTemporaryRedirect, redirect.Status)
 		require.Equal(t, budgetStatusProxyPath, redirect.Location())
-		require.Equal(t, ok, resp.Status)
+		require.Equal(t, http.StatusOK, resp.Status)
+		require.True(t, idpFetchedJWKS(company), "the company IdP saw no JWKS request")
+		require.Equal(t, subscriptionHits, subscription.hitCount())
 	})
 
 	t.Run("a static key on the header route: expect the openid-connect stage to decide", func(t *testing.T) {
 		// given
 		validToken := map[string]string{"x-api-key": "e2e-static-key", "x-kong-id-token": subscriptionToken}
 		badToken := map[string]string{"x-api-key": "e2e-static-key", "x-kong-id-token": "not-a-jwt"}
+		companyHits := company.hitCount()
 
 		// when
 		withToken := getWithHeaders(t, proxyURL, validToken)
 		withoutToken := getWithHeaders(t, proxyURL, badToken)
 
 		// then
-		require.Equal(t, ok, withToken.Status, "a valid token authenticates on the header route")
-		require.Equal(t, denied, withoutToken.Status, "the static key must not rescue a bad token")
+		require.Equal(t, http.StatusOK, withToken.Status, "a valid token authenticates on the header route")
+		require.True(t, idpFetchedJWKS(subscription), "the subscription IdP saw no JWKS request")
+		require.Equal(t, http.StatusUnauthorized, withoutToken.Status, "the static key must not rescue a bad token")
+		require.Equal(t, companyHits, company.hitCount(), "the reads reached the company IdP")
 	})
 
 	t.Run("every served read: expect the control-plane query to name the principal", func(t *testing.T) {
