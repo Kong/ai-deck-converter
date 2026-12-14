@@ -1,0 +1,77 @@
+# Two openid-connect strategies both read the token from the default
+# Authorization header. The shared budget route is the one that every other
+# set uses, so it cannot match a different header to tell them apart.
+budget_status:
+  exposed: true
+models:
+  - name: company-a
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: anthropic
+    config:
+      route:
+        paths: [/company-a]
+    targets:
+      - name: claude-sonnet-4-5
+        provider: provider-a
+        config:
+          type: anthropic
+    access:
+      auth_strategies: [company-sso-a]
+  - name: company-b
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: anthropic
+    config:
+      route:
+        paths: [/company-b]
+    targets:
+      - name: claude-sonnet-4-5
+        provider: provider-b
+        config:
+          type: anthropic
+    access:
+      auth_strategies: [company-sso-b]
+model_providers:
+  - name: provider-a
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer {vault://ai/provider-a-token}
+  - name: provider-b
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer {vault://ai/provider-b-token}
+auth_strategies:
+  # It sets no bearer_token_header_name, so the plugin reads Authorization.
+  - name: company-sso-a
+    type: openid-connect
+    config:
+      issuer: https://company-a.okta.com/oauth2/default
+      auth_methods: [bearer]
+      audience_required: [ai-gateway]
+      scopes_required: [company-a.use]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+  # It names the default header explicitly.
+  - name: company-sso-b
+    type: openid-connect
+    config:
+      issuer: https://company-b.okta.com/oauth2/default
+      auth_methods: [bearer]
+      bearer_token_header_name: "authorization:bearer"
+      audience_required: [ai-gateway]
+      scopes_required: [company-b.use]
+      credential_claim: [sub]
+      principals:
+        enabled: true

@@ -1,0 +1,38 @@
+# Two openid-connect strategies read the token from the default
+# Authorization header. The converter keeps the first strategy and warns.
+budget_status:
+  exposed: true
+models:
+  - name: company-a
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/company-a]}}
+    targets: [{name: gpt-5.4, provider: provider-a, config: {type: openai}}]
+    access: {auth_strategies: [company-sso-a]}
+  - name: company-b
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/company-b]}}
+    targets: [{name: gpt-5.4, provider: provider-b, config: {type: openai}}]
+    access: {auth_strategies: [company-sso-b]}
+model_providers:
+  - {name: provider-a, type: openai}
+  - {name: provider-b, type: openai}
+auth_strategies:
+  - name: company-sso-a
+    type: openid-connect
+    config:
+      issuer: http://host.docker.internal:18091
+      auth_methods: [bearer]
+      audience_required: [ai-gateway]
+      credential_claim: [sub]
+  - name: company-sso-b
+    type: openid-connect
+    config:
+      issuer: http://host.docker.internal:18092
+      auth_methods: [bearer]
+      bearer_token_header_name: "authorization:bearer"
+      audience_required: [ai-gateway]
+      credential_claim: [sub]

@@ -1,0 +1,269 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: anthropic-messages
+        paths:
+          - /company/v1/messages
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-messages-2
+        paths:
+          - /subscription/v1/messages
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-company
+        paths:
+          - ~/company/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-subscription
+        paths:
+          - ~/subscription/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+  - name: budget-status
+    url: http://budget-status.upstream.local
+    routes:
+      - name: budget-status
+        paths:
+          - ~/v1/account/budgets/?$
+        plugins:
+          - name: openid-connect
+            config:
+              anonymous: budget-status-anonymous
+              audience_required:
+                - ai-gateway
+              auth_methods:
+                - bearer
+              bearer_token_header_name: authorization:bearer
+              credential_claim:
+                - sub
+              issuer: https://company.okta.com/oauth2/default
+              principals:
+                enabled: true
+              scopes_required:
+                - ai-gateway.use
+          - name: key-auth
+            config:
+              anonymous: budget-status-anonymous
+              identity_realms: []
+              key_names:
+                - x-api-key
+              principals:
+                enabled: true
+          - name: ai-budget-status
+      - name: budget-status-x-kong-id-token
+        paths:
+          - ~/v1/account/budgets/?$
+        headers:
+          x-kong-id-token:
+            - ~*.+
+        plugins:
+          - name: openid-connect
+            config:
+              anonymous: budget-status-anonymous
+              audience_required:
+                - claude-code
+              auth_methods:
+                - bearer
+              bearer_token_header_name: x-kong-id-token
+              credential_claim:
+                - sub
+              issuer: https://subscriptions.auth0.com/
+              principals:
+                enabled: true
+          - name: ai-budget-status
+routes:
+  - name: budget-status-well-known
+    paths:
+      - ~/\.well-known/budget-status/?$
+    methods:
+      - GET
+    plugins:
+      - name: request-termination
+        config:
+          status_code: 307
+      - name: response-transformer
+        config:
+          add:
+            headers:
+              - Location:/v1/account/budgets
+consumers:
+  - username: anonymous
+    custom_id: anonymous
+    plugins:
+      - name: request-termination
+        enabled: true
+        config:
+          message: Unauthorized
+          status_code: 401
+  - username: budget-status-anonymous
+    custom_id: budget-status-anonymous
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 32000000
+      sources:
+        - body_path: model
+          source: body
+    route: anthropic-messages
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      max_request_body_size: 32000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: Bearer {vault://ai/company-token}
+          description: claude-sonnet-4-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: company-claude
+            name: claude-sonnet-4-5
+            options:
+              anthropic_version: "2023-06-01"
+            provider: anthropic
+          route_type: llm/v1/chat
+    route: anthropic-messages
+    model: company-claude
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 32000000
+      sources:
+        - body_path: model
+          source: body
+    route: anthropic-messages-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      max_request_body_size: 32000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: Bearer {vault://ai/subscription-token}
+          description: claude-sonnet-4-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: subscription-claude
+            name: claude-sonnet-4-5
+            options:
+              anthropic_version: "2023-06-01"
+            provider: anthropic
+          route_type: llm/v1/chat
+    route: anthropic-messages-2
+    model: subscription-claude
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      audience_required:
+        - ai-gateway
+      auth_methods:
+        - bearer
+      bearer_token_header_name: authorization:bearer
+      credential_claim:
+        - sub
+      issuer: https://company.okta.com/oauth2/default
+      principals:
+        enabled: true
+      scopes_required:
+        - ai-gateway.use
+    route: anthropic-messages
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        enabled: true
+    route: anthropic-messages
+  - name: openid-connect
+    config:
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: https://subscriptions.auth0.com/
+      principals:
+        enabled: true
+    route: anthropic-messages-2
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      audience_required:
+        - ai-gateway
+      auth_methods:
+        - bearer
+      bearer_token_header_name: authorization:bearer
+      credential_claim:
+        - sub
+      issuer: https://company.okta.com/oauth2/default
+      principals:
+        enabled: true
+      scopes_required:
+        - ai-gateway.use
+    route: anthropic-models-company
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        enabled: true
+    route: anthropic-models-company
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: company-claude
+          providers:
+            - anthropic
+    route: anthropic-models-company
+  - name: openid-connect
+    config:
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: https://subscriptions.auth0.com/
+      principals:
+        enabled: true
+    route: anthropic-models-subscription
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: subscription-claude
+          providers:
+            - anthropic
+    route: anthropic-models-subscription
+ai_models:
+  - name: company-claude
+  - name: subscription-claude

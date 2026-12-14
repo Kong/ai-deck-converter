@@ -35,6 +35,7 @@ type idpMock struct {
 
 	mu        sync.Mutex
 	token     []idpTokenCall
+	requests  []idpRequest
 	lastNonce atomic.Value
 
 	keyOnce sync.Once
@@ -46,6 +47,31 @@ type idpTokenCall struct {
 	AccessToken string
 }
 
+// idpRequest is one request that the mock answered. A case uses the paths to
+// see which strategy validated a token.
+type idpRequest struct {
+	Method string
+	Path   string
+}
+
+// hitPaths returns the path of every request, in arrival order.
+func (m *idpMock) hitPaths() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	paths := make([]string, len(m.requests))
+	for i, r := range m.requests {
+		paths[i] = r.Path
+	}
+	return paths
+}
+
+// hitCount returns the number of requests that the mock answered.
+func (m *idpMock) hitCount() int {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return len(m.requests)
+}
+
 func startIDPMock(t *testing.T) *idpMock {
 	t.Helper()
 	m := &idpMock{}
@@ -55,6 +81,9 @@ func startIDPMock(t *testing.T) *idpMock {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		m.mu.Lock()
+		m.requests = append(m.requests, idpRequest{Method: r.Method, Path: r.URL.Path})
+		m.mu.Unlock()
 		switch r.URL.Path {
 		case "/.well-known/openid-configuration":
 			writeJSON(w, map[string]any{

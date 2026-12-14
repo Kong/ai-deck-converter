@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: auth strategies "subscription-sso-a" and "subscription-sso-b" read the token from the x-kong-id-token header. The budget status route keeps the first strategy only. Kong keeps one openid-connect plugin per route, so the callers of "subscription-sso-b" are refused.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING

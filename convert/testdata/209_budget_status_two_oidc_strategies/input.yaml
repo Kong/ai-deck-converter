@@ -1,0 +1,81 @@
+# The Claude subscriptions layout. Company models read the SSO token from
+# Authorization and require a company scope. Subscription models read it from
+# x-kong-id-token. All identity provider values are placeholders.
+budget_status:
+  exposed: true
+models:
+  - name: company-claude
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: anthropic
+    config:
+      route:
+        paths: [/company]
+    targets:
+      - name: claude-sonnet-4-5
+        provider: company-claude
+        config:
+          type: anthropic
+    access:
+      auth_strategies: [company-sso, company-keys]
+  - name: subscription-claude
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: anthropic
+    config:
+      route:
+        paths: [/subscription]
+    targets:
+      - name: claude-sonnet-4-5
+        provider: subscription-claude
+        config:
+          type: anthropic
+    access:
+      auth_strategies: [subscription-sso]
+model_providers:
+  - name: company-claude
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer {vault://ai/company-token}
+  - name: subscription-claude
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer {vault://ai/subscription-token}
+auth_strategies:
+  - name: company-sso
+    type: openid-connect
+    config:
+      issuer: https://company.okta.com/oauth2/default
+      auth_methods: [bearer]
+      bearer_token_header_name: "authorization:bearer"
+      audience_required: [ai-gateway]
+      scopes_required: [ai-gateway.use]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+  - name: subscription-sso
+    type: openid-connect
+    config:
+      issuer: https://subscriptions.auth0.com/
+      auth_methods: [bearer]
+      bearer_token_header_name: x-kong-id-token
+      audience_required: [claude-code]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+  - name: company-keys
+    type: key-auth
+    config:
+      key_names: [x-api-key]
+      principals:
+        enabled: true

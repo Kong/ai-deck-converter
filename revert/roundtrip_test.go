@@ -103,7 +103,8 @@ func unexpectedIssues(t *testing.T, dir string, issues []convert.ConversionIssue
 		known := issue.Severity == convert.Warning &&
 			(slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return reflect.DeepEqual(f, issue) }) ||
 				wildcard[issue.Source.Name] && wildcardWarning(issue) ||
-				slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return samePrincipalsWarning(f, issue) }))
+				slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return samePrincipalsWarning(f, issue) }) ||
+				slices.ContainsFunc(forward, func(f convert.ConversionIssue) bool { return sameCollisionWarning(f, issue) }))
 		if !known {
 			out = append(out, issue)
 		}
@@ -161,6 +162,17 @@ var quotedName = regexp.MustCompile(`"[^"]*"`)
 func samePrincipalsWarning(a, b convert.ConversionIssue) bool {
 	if a.Code != convert.BehaviorMayDiffer || !reflect.DeepEqual(a.Source, b.Source) ||
 		!strings.Contains(a.Reason, "config.principals.enabled") {
+		return false
+	}
+	return quotedName.ReplaceAllString(a.Reason, `""`) == quotedName.ReplaceAllString(b.Reason, `""`)
+}
+
+// sameCollisionWarning reports whether a and b are one budget status auth
+// collision warning. Revert gives auth strategies new names, so the names in
+// the reasons can differ.
+func sameCollisionWarning(a, b convert.ConversionIssue) bool {
+	if a.Code != convert.RoutingConflict || !reflect.DeepEqual(a.Source, b.Source) ||
+		!strings.Contains(a.Reason, "The budget status route keeps the first strategy only") {
 		return false
 	}
 	return quotedName.ReplaceAllString(a.Reason, `""`) == quotedName.ReplaceAllString(b.Reason, `""`)

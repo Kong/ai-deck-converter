@@ -97,6 +97,20 @@ func startIdentityMock(t *testing.T) *identityMock {
 		w.Header().Set("Content-Type", "application/json")
 
 		switch {
+		case strings.HasSuffix(r.URL.Path, "/v2/authenticate"):
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"credential_id": "e2e-credential",
+				"credential":    map[string]any{"id": "e2e-credential", "type": "key"},
+				"principal":     map[string]any{"id": konnectPrincipalID, "type": "principal"},
+				"ttl_secs":      60,
+			})
+
+		case strings.HasSuffix(r.URL.Path, "/v2/fetch-principal"):
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"principal": map[string]any{"id": konnectPrincipalID, "type": "principal"},
+				"ttl_secs":  60,
+			})
+
 		case strings.HasSuffix(r.URL.Path, "/v2/vault/token"):
 			if !m.Enrolled.Load() {
 				w.WriteHeader(http.StatusBadRequest)

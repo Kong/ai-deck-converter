@@ -78,6 +78,10 @@ func TestE2E(t *testing.T) {
 		{"agent_http_upstream_aws_auth", func(t *testing.T) { testAgentHTTPUpstreamAWSAuth(t, license) }},
 		{"session_affinity_sticks_to_target", func(t *testing.T) { testSessionAffinitySticksToTarget(t, license) }},
 		{"session_affinity_redis_config", func(t *testing.T) { testSessionAffinityRedisConfig(t, license) }},
+		{"budget_status_auth_sets", func(t *testing.T) { testBudgetStatusGivesEachAuthSetItsOwnRoute(t, license) }},
+		{"budget_status_same_header", func(t *testing.T) { testBudgetStatusKeepsTheFirstStrategyOnASharedHeader(t, license) }},
+		{"budget_status_same_default_header", func(t *testing.T) { testBudgetStatusKeepsTheFirstStrategyOnTheDefaultHeader(t, license) }},
+		{"budget_status_konnect", func(t *testing.T) { testBudgetStatusAnswers200ForValidCredentialsAnd401Otherwise(t, license) }},
 		{"intelligent_balancer_routes_by_tradeoff", func(t *testing.T) { testIntelligentBalancerRoutesByTradeoff(t, license) }},
 		{"model_body_size_2_3", func(t *testing.T) {
 			testModelBodySize(t, license, "model_body_size_2_3", "2.3", "kong/kong-ai-gateway:2.3.0", []bodySizeModel{
