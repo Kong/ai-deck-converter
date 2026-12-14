@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: budget_status makes a Kong route with the name "budget-status-x-kong-id-token", but the Kong route of mcp_server "budget-status-x-kong-id-token" has this name
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: ERROR

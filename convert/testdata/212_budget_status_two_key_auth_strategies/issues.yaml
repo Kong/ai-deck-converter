@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: auth strategies "keys-a" and "keys-b" use key-auth on the budget status route. The budget status route keeps the first strategy only, so the callers of "keys-b" are refused.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING
