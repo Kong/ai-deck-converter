@@ -1590,8 +1590,8 @@ func dropEndpointUpstreamURL(d *defoldedTarget, section string, spec *aimap.Endp
 // one base is also the standard path of a longer base. The base with the most
 // mantle paths on rt wins. suffixes are ordered longest first, so the longest
 // suffix wins a tie.
-func routeBase(rt *kong.Route, p string, suffixes []aimap.EndpointSpec,
-	spec aimap.EndpointSpec, format string) (string, bool) {
+func routeBase(
+	rt *kong.Route, p string, suffixes []aimap.EndpointSpec, spec aimap.EndpointSpec, format string) (string, bool) {
 	var best string
 	var bestCount int
 	for _, s := range suffixes {
