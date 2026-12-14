@@ -9,21 +9,21 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /claude-code/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /claude-code/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-files
         paths:
           - /claude-code/files
@@ -32,11 +32,11 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-passthrough
         paths:
           - /raw
-        strip_path: false
+        strip_path: true
       - name: openai-models
         paths:
           - ~/models/?$

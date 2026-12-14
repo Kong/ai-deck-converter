@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: cohere-rerank
         paths:
           - /cohere/v2/rerank
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models-cohere
         paths:
           - ~/cohere/models/?$
@@ -33,14 +33,14 @@ services:
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
       - name: gemini-realtime
         paths:
           - /gemini-only/realtime
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     protocols:

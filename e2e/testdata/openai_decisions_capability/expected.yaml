@@ -20,6 +20,19 @@ routes:
     protocols:
       - http
       - https
+    strip_path: true
+  - id: 9636e8de-f07a-5263-8711-7a773dc4ebd5
+    name: openai-models-ai-decisions
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/ai-decisions/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
     strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
@@ -56,6 +69,16 @@ plugins:
       id: 52c3553f-4cf4-5d0f-a934-7e32ed395aa8
     model:
       id: e4b3bab8-3ef1-577f-a0b5-60e36b28c2b1
+  - id: ee648b13-b30e-5774-9a4e-bf8b55614c18
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-6-luna
+          providers:
+            - openai
+    route:
+      id: 9636e8de-f07a-5263-8711-7a773dc4ebd5
 ai_models:
   - id: e4b3bab8-3ef1-577f-a0b5-60e36b28c2b1
     name: gpt-6-luna

@@ -13,13 +13,13 @@ services:
           - /ai/chat/completions
         methods:
           - POST
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /ai/embeddings
         methods:
           - POST
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     config:

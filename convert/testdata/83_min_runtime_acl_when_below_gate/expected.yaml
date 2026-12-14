@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
   - name: open-agent
     url: https://open-agent.internal/a2a
     routes:

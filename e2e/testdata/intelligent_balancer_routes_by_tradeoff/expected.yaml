@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     name: openai-chat-2
     service:
@@ -29,6 +29,32 @@ routes:
       - /premium/chat/completions
     methods:
       - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: a5fd98c2-5feb-5b40-8448-31447e407195
+    name: openai-models-cheap
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/cheap/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: c90ffe58-957d-5256-871d-5267c842fe0b
+    name: openai-models-premium
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/premium/models/?$
+    methods:
+      - GET
       - OPTIONS
     protocols:
       - http
@@ -171,6 +197,26 @@ plugins:
       id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     model:
       id: e3e13590-7c91-5c77-9ef6-505107159737
+  - id: 621e5782-430f-598d-943f-a8810f192337
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: cheap-model
+          providers:
+            - openai
+    route:
+      id: a5fd98c2-5feb-5b40-8448-31447e407195
+  - id: 5cb0d54a-9e8e-5df7-b45a-32780a583e4d
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: premium-model
+          providers:
+            - openai
+    route:
+      id: c90ffe58-957d-5256-871d-5267c842fe0b
 ai_models:
   - id: ec1da62e-5dfc-5fb6-b30e-2d59878a4d1d
     name: cheap-model

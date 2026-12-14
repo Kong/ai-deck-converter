@@ -36,7 +36,7 @@ models:
   - name: w
     capabilities: [generate]
     targets: [{name: gpt-5-nano, provider: openai}]
-    config: {route: {paths: [/other], strip_path: true, model: {values: [shared]}}}
+    config: {route: {paths: [/other], strip_path: false, model: {values: [shared]}}}
 `)
 	first, err := convert.Convert(src, latestConvertOptions)
 	require.NoError(t, err)
@@ -60,7 +60,7 @@ models:
 	require.Empty(t, doc.Models[3].ID)
 	require.Empty(t, doc.Models[3].Config.Route.Headers)
 	require.Equal(t, []string{"/other"}, doc.Models[4].Config.Route.Paths)
-	require.Equal(t, new(true), doc.Models[4].Config.Route.StripPath)
+	require.Equal(t, new(false), doc.Models[4].Config.Route.StripPath)
 
 	second, err := convert.Convert(aigwYAML, latestConvertOptions)
 	require.NoError(t, err)

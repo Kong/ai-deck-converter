@@ -9,20 +9,20 @@ services:
         methods:
           - GET
           - POST
-        strip_path: false
+        strip_path: true
       - name: bedrock-async-invoke
         paths:
           - /ai/async-invoke
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-async-invoke-lifecycle
         paths:
           - /ai/async-invoke
         methods:
           - GET
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
 plugins:

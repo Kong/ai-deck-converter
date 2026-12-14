@@ -9,7 +9,7 @@ services:
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     protocols:

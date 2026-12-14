@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models-v-0-9-model
         paths:
           - ~/v[0-9]+/model/models/?$

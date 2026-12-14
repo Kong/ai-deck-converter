@@ -10,7 +10,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: gemini-enterprise-beta-responses
         paths:
           - ~/ai/v1beta1/projects/(?<project_id>[^/]+)/locations/(?<location_id>[^/]+)/interactions
@@ -18,14 +18,14 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat
         paths:
           - /lb/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-semantic-cache
     config:

@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-converse
         paths:
           - ~/mixed/model/(?<model_name>[^/]+)/converse(?:-stream)?
@@ -17,7 +17,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-invoke
         paths:
           - ~/mixed/model/(?<model_name>[^/]+)/invoke(?:-with-response-stream)?
@@ -25,21 +25,21 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-chat
         paths:
           - /mixed/openai/v1/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-messages
         paths:
           - /mixed/anthropic/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-retrieve
         paths:
           - ~/mixed/model/(?<model_name>[^/]+)/retrieveAndGenerate(?:Stream)?
@@ -47,7 +47,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-responses
         paths:
           - /mixed/openai/v1/responses
@@ -56,7 +56,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /mixed/v1/chat/completions
@@ -64,7 +64,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /mixed/v1/responses
@@ -72,7 +72,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/mixed/responses/.+
@@ -81,7 +81,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-chat-3
@@ -91,28 +91,28 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /hf/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-4
         paths:
           - /hf/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: huggingface-generate
         paths:
           - /hf/v1/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

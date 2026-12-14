@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 8ae36805-da7a-55b9-b056-72bde6bb937d
     name: openai-chat
     service:
@@ -33,7 +33,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 00761a8d-f6bf-5691-bad3-e67da4a21bbf
     name: token-vault-callback-handler
     paths:

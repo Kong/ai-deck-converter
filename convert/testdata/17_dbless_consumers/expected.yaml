@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: f0ce516c-91c4-519a-a210-b4bb672c834c
     name: openai-models-v1
     service:

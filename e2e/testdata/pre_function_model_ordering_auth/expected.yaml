@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
 consumers:
   - id: aaf5d390-0039-5f1f-ae42-fc9efb2681d0
     username: ordering-probe-user

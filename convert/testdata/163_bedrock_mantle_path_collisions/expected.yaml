@@ -11,7 +11,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-converse
         paths:
           - ~/mixed/model/(?<model_name>[^/]+)/converse(?:-stream)?
@@ -19,7 +19,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-invoke
         paths:
           - ~/mixed/model/(?<model_name>[^/]+)/invoke(?:-with-response-stream)?
@@ -27,14 +27,14 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-messages
         paths:
           - /mixed/anthropic/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-retrieve
         paths:
           - ~/mixed/model/(?<model_name>[^/]+)/retrieveAndGenerate(?:Stream)?
@@ -42,7 +42,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: bedrock-responses
         paths:
           - /mixed/openai/v1/responses
@@ -51,7 +51,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /mixed/responses
@@ -59,7 +59,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/mixed/responses/.+
@@ -69,7 +69,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-chat-2
@@ -80,14 +80,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /hf/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models-mixed
         paths:
           - ~/mixed/models/?$

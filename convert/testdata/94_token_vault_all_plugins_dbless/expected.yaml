@@ -26,7 +26,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 3bda94df-f08f-527d-81a6-abbdde5e81bd
     name: anthropic-models-ai
     service:
