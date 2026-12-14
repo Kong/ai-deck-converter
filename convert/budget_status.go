@@ -63,8 +63,8 @@ func (c *Converter) convertBudgetStatus() {
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
 			return err
 		}
-		refs := c.budgetStatusAuthStrategies()
-		groups := c.budgetStatusAuthGroups(refs)
+		strategies := c.budgetStatusAuthStrategies()
+		groups := c.budgetStatusAuthGroups(strategies)
 		if len(groups) == 0 {
 			groups = []budgetStatusAuthGroup{{name: budgetStatusName}}
 		}
@@ -75,17 +75,17 @@ func (c *Converter) convertBudgetStatus() {
 		if err := c.checkBudgetStatusNames(src, names); err != nil {
 			return err
 		}
-		authPlugins, err := c.scopedAuthStrategyPlugins(src, refs)
+		authPlugins, err := c.scopedAuthStrategyPlugins(src, strategies)
 		if err != nil {
 			return err
 		}
-		c.warnBudgetStatusWithoutPrincipals(src, refs, authPlugins)
+		c.warnBudgetStatusWithoutPrincipals(src, strategies, authPlugins)
 		// The fallback Consumer has no request-termination plugin.
 		// A request without a credential then reaches the budget status plugin.
-		plugins := make(map[string]kong.Plugin, len(refs))
+		plugins := make(map[string]kong.Plugin, len(strategies))
 		for i := range authPlugins {
 			authPlugins[i] = withAnonymousFallback(authPlugins[i], aimap.BudgetStatusAnonymousConsumer)
-			plugins[refs[i]] = authPlugins[i]
+			plugins[strategies[i]] = authPlugins[i]
 		}
 		if len(authPlugins) > 0 {
 			// A Consumer of the user can have plugins that block the request.
