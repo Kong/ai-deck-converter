@@ -280,6 +280,7 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 		listRoutes:          map[string]*modelListRoute{},
 	}
 	c.modelRouteModels = map[string][]string{}
+	c.mantleRoutes = map[string]bool{}
 	c.modelListRoutes = nil
 	lifecycleCandidates := c.videoLifecycleCandidates(skipped)
 
@@ -306,6 +307,9 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 			continue
 		}
 		c.modelRouteModels[g.route.Name] = g.models
+		if g.mantlePaths {
+			c.mantleRoutes[g.route.Name] = true
+		}
 		if g.websocket {
 			websocketService.Routes = append(websocketService.Routes, g.route)
 		} else {

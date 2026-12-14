@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: route "huggingface-generate" of model "mix" can match the same requests as route "openai-chat" of model "mix". Kong sends each such request to only one of these routes.
+  source:
+    kind: model
+    name: mix
+    fields:
+      - config.route
+  severity: WARNING

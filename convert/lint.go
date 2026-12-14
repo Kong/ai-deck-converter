@@ -37,7 +37,8 @@ func (c *Converter) warnRoutingConflicts() {
 				continue
 			}
 			for _, owner := range later.owners {
-				if slices.ContainsFunc(earlier.owners, owner.sameEntity) {
+				if slices.ContainsFunc(earlier.owners, owner.sameEntity) &&
+					c.gateMadeDuplicate(later.route, earlier.route) {
 					continue
 				}
 				c.warn(owner, RoutingConflict,
@@ -91,6 +92,17 @@ func (c *Converter) routeOwners(route *kong.Route) []ConversionIssueSource {
 		}
 	}
 	return []ConversionIssueSource{issueSource(route.Source.EntityType, route.Source.EntityName).at(field)}
+}
+
+// gateMadeDuplicate reports whether the minimum runtime version made the
+// duplicate path of two routes of one entity. Below
+// FeatureMantleStandardPath a mantle target gets its own route, which repeats
+// paths of the other routes of its model.
+func (c *Converter) gateMadeDuplicate(a, b *kong.Route) bool {
+	if c.supports(aimap.FeatureMantleStandardPath) {
+		return false
+	}
+	return c.mantleRoutes[a.Name] || c.mantleRoutes[b.Name]
 }
 
 func (s ConversionIssueSource) sameEntity(other ConversionIssueSource) bool {
