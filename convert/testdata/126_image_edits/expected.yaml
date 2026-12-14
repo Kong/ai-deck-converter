@@ -24,6 +24,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-images
+        paths:
+          - ~/images/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-grok
+        paths:
+          - ~/grok/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -217,6 +231,26 @@ plugins:
           route_type: image/v1/images/generations
     route: openai-images-2
     model: grok-image
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: image-all
+          providers:
+            - openai
+            - azure
+            - bedrock
+            - gemini
+            - dashscope
+    route: openai-models-images
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: grok-image
+          providers:
+            - xai
+    route: openai-models-grok
 ai_models:
   - name: image-all
   - name: grok-image

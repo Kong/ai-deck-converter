@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-shared
+        paths:
+          - ~/shared/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -37,5 +44,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: first
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: first
+          providers:
+            - openai
+    route: openai-models-shared
 ai_models:
   - name: first

@@ -17,6 +17,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-cohere
+        paths:
+          - ~/cohere/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: ai-gateway-websocket
     url: ws://ai-gateway.upstream.local
     routes:
@@ -141,6 +148,15 @@ plugins:
           route_type: llm/v1/chat
     route: cohere-rerank
     model: cohere-and-openai
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: cohere-and-openai
+          providers:
+            - cohere
+            - openai
+    route: openai-models-cohere
 ai_models:
   - name: mixed
   - name: gemini-only

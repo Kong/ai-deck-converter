@@ -18,6 +18,16 @@ services:
         regex_priority: 0
         request_buffering: true
         response_buffering: true
+      - name: openai-models-openai
+        paths:
+          - ~/openai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -62,5 +72,13 @@ plugins:
           weight: 100
     route: openai-decisions
     model: gpt-6-luna
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-6-luna
+          providers:
+            - openai
+    route: openai-models-openai
 ai_models:
   - name: gpt-6-luna

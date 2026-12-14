@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai-self-hosted
+        paths:
+          - ~/ai/self-hosted/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-ai-hidden-token
+        paths:
+          - ~/ai/hidden-token/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: booking-agent
     url: https://booking.internal/a2a
     routes:
@@ -114,6 +128,31 @@ plugins:
       issuer: https://dev-123456.okta.com/oauth2/default
       upstream_access_token_header: null
     route: openai-chat-2
+  - name: openid-connect
+    config:
+      issuer: https://dev-123456.okta.com/oauth2/default
+    route: openai-models-ai-self-hosted
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: self-hosted
+          providers:
+            - openai
+    route: openai-models-ai-self-hosted
+  - name: openid-connect
+    config:
+      issuer: https://dev-123456.okta.com/oauth2/default
+      upstream_access_token_header: null
+    route: openai-models-ai-hidden-token
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: hidden-token
+          providers:
+            - openai
+    route: openai-models-ai-hidden-token
 ai_models:
   - name: self-hosted
   - name: hidden-token

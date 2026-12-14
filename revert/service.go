@@ -41,6 +41,8 @@ func (r *Reverter) revertServices() error {
 				if err := r.revertBudgetStatus(rt, plugins); err != nil {
 					return err
 				}
+			case hasPlugin(plugins, aimap.ModelListPlugin):
+				// The converter makes list routes from the models.
 			case hasPlugin(plugins, "ai-proxy-advanced"):
 				if err := r.accumulateModelRoute(acc, rt, plugins); err != nil {
 					return err

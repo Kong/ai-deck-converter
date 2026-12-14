@@ -6,3 +6,11 @@
     fields:
       - config.route
   severity: WARNING
+- code: ROUTING_CONFLICT
+  reason: route "openai-models-ai" of model "inline" can match the same requests as route "public-openai-models" of route "public". Kong sends each such request to only one of these routes.
+  source:
+    kind: model
+    name: inline
+    fields:
+      - config.route
+  severity: WARNING

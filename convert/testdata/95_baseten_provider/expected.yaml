@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-baseten
+        paths:
+          - ~/baseten/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -53,5 +60,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: baseten-chat
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: baseten-chat
+          providers:
+            - baseten
+    route: openai-models-baseten
 ai_models:
   - name: baseten-chat

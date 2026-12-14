@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-mixed
+        paths:
+          - ~/mixed/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: ai-gateway-websocket
     url: ws://ai-gateway.upstream.local
     routes:
@@ -183,6 +190,28 @@ plugins:
     config:
       issuer: https://dev-123456.okta.com/oauth2/default
     route: openai-realtime
+  - name: openid-connect
+    config:
+      issuer: https://dev-123456.okta.com/oauth2/default
+    route: openai-models-mixed
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: mixed-realtime
+          providers:
+            - openai
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: mixed-realtime-alias
+          providers:
+            - openai
+    route: openai-models-mixed
 ai_models:
   - name: mixed-realtime
     tags:

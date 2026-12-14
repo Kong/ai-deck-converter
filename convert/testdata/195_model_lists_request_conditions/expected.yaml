@@ -1,0 +1,102 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-models
+        paths:
+          - ~/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: by-header
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: by-header
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5-mini
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: by-caller
+            name: gpt-5-mini
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: by-caller
+  - name: acl
+    config:
+      always_use_authenticated_groups: true
+      deny_when:
+        - http.headers["x-tier"] == "free"
+      include_consumer_groups: true
+    route: openai-chat
+    model: by-header
+  - name: acl
+    config:
+      allow_when:
+        - consumer.username == "alice"
+      always_use_authenticated_groups: true
+      include_consumer_groups: true
+    route: openai-chat
+    model: by-caller
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            deny_when:
+              - http.headers["x-tier"] == "free"
+          format: openai
+          name: by-header
+          providers:
+            - openai
+        - access:
+            allow_when:
+              - consumer.username == "alice"
+          format: openai
+          name: by-caller
+          providers:
+            - openai
+    route: openai-models
+ai_models:
+  - name: by-header
+  - name: by-caller

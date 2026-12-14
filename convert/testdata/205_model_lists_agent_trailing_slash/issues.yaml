@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: agent "catalog" answers GET on /team/models, so the converter makes no model list there. Set config.model.listed to false on the models of that path to clear this warning.
+  source:
+    kind: agent
+    name: catalog
+    fields:
+      - config.route
+  severity: WARNING

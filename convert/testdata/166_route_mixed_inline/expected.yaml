@@ -19,6 +19,22 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: public-openai-models
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: inline-mcp
     url: https://m.example.com/mcp
     routes:
@@ -88,6 +104,22 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: inline
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: shared
+          providers:
+            - openai
+    route: public-openai-models
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: inline
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: shared
   - name: inline

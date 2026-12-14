@@ -26,6 +26,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-lb
+        paths:
+          - ~/lb/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-semantic-cache
     config:
@@ -351,6 +358,14 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: semantic-lb
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: semantic-lb
+          providers:
+            - openai
+    route: openai-models-lb
 ai_models:
   - name: gemini-agentic
   - name: semantic-lb

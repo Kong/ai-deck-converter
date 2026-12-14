@@ -175,9 +175,13 @@ models:
     config: {route: {paths: [/headers], headers: {x-b: ["2"]}}}
 `), testOptions)
 	require.NoError(t, err)
-	require.Len(t, result.Issues, 1)
-	issue := requireIssue(t, result.Issues, Warning, RoutingConflict, kindModel, "header-b", "config.route")
-	require.Contains(t, issue.Reason, `of model "header-a"`)
+	// The model routes and the list routes of header-a and header-b conflict.
+	require.Len(t, result.Issues, 2)
+	for _, issue := range result.Issues {
+		require.Equal(t, RoutingConflict, issue.Code)
+		require.Equal(t, "header-b", issue.Source.Name)
+		require.Contains(t, issue.Reason, `of model "header-a"`)
+	}
 }
 
 func TestHostsOverlap(t *testing.T) {

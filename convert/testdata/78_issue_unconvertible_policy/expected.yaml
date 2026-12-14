@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-chat
+        paths:
+          - ~/chat/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -43,5 +50,13 @@ plugins:
         - .*secret.*
     route: openai-chat
     model: chat
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: chat
+          providers:
+            - openai
+    route: openai-models-chat
 ai_models:
   - name: chat

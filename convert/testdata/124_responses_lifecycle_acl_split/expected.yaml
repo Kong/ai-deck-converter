@@ -21,6 +21,13 @@ services:
         strip_path: false
         tags:
           - aigw:responses-lifecycle
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 consumer_groups:
   - name: premium-users
 plugins:
@@ -102,6 +109,21 @@ plugins:
       include_consumer_groups: true
     route: openai-responses
     model: smart
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: fast
+          providers:
+            - openai
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: smart
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: fast
   - name: smart

@@ -30,6 +30,24 @@ services:
         strip_path: false
         tags:
           - ai-gateway-route:public
+      - name: public-openai-models
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
+      - name: public-anthropic-models
+        paths:
+          - ~/ai/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
 plugins:
   - name: ai-model-selector
     config:
@@ -109,6 +127,26 @@ plugins:
           route_type: llm/v1/chat
     route: public-anthropic-messages
     model: claude-like
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-a
+          providers:
+            - openai
+        - format: openai
+          name: gpt-embed
+          providers:
+            - openai
+    route: public-openai-models
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-like
+          providers:
+            - openai
+    route: public-anthropic-models
 ai_models:
   - name: gpt-a
   - name: gpt-embed

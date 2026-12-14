@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -86,6 +93,18 @@ plugins:
         threshold: 0.8
     route: openai-chat
     model: semantic-b
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: semantic-a
+          providers:
+            - openai
+        - format: openai
+          name: semantic-b
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: semantic-a
   - name: semantic-b

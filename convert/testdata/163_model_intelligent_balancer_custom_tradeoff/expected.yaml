@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-weighted-custom
+        paths:
+          - ~/weighted-custom/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-margin-custom
+        paths:
+          - ~/margin-custom/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -115,6 +129,22 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat-2
     model: margin-custom-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: weighted-custom-model
+          providers:
+            - openai
+    route: openai-models-weighted-custom
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: margin-custom-model
+          providers:
+            - openai
+    route: openai-models-margin-custom
 ai_models:
   - name: weighted-custom-model
   - name: margin-custom-model

@@ -26,6 +26,20 @@ services:
           - DELETE
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai
+        paths:
+          - ~/ai/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -105,5 +119,21 @@ plugins:
           route_type: llm/v1/skills
     route: anthropic-skills
     model: ordered
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: ordered
+          providers:
+            - anthropic
+    route: openai-models-ai
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: ordered
+          providers:
+            - anthropic
+    route: anthropic-models-ai
 ai_models:
   - name: ordered

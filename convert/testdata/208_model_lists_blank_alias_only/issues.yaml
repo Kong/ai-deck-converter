@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_DROPPED
+  reason: 'model "blank-only": the alias in config.route.model.values[0] is blank. The model list leaves it out, because ai-models-list rejects a blank entry name.'
+  source:
+    kind: model
+    name: blank-only
+    fields:
+      - config.route.model.values[0]
+  severity: WARNING

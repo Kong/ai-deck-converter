@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-pgvector-datastore
+        paths:
+          - ~/pgvector-datastore/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -111,6 +118,14 @@ plugins:
         threshold: 0.6
     route: openai-chat
     model: pgvector-datastore-model
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: pgvector-datastore-model
+          providers:
+            - openai
+    route: openai-models-pgvector-datastore
 vaults:
   - prefix: env-vault
     name: env

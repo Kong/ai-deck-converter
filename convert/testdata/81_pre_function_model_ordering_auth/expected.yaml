@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 consumers:
   - username: anonymous
     custom_id: anonymous
@@ -77,5 +84,24 @@ plugins:
       key_names:
         - x-api-key
     route: openai-chat
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      issuer: https://dev-123456.okta.com/oauth2/default
+    route: openai-models-ai
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      key_names:
+        - x-api-key
+    route: openai-models-ai
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: '@kong/gpt-4o'
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: '@kong/gpt-4o'

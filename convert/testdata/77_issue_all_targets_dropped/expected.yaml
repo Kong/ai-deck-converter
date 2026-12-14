@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-working
+        paths:
+          - ~/working/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -37,5 +44,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: working
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: working
+          providers:
+            - openai
+    route: openai-models-working
 ai_models:
   - name: working

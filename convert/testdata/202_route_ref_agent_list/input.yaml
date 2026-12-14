@@ -1,0 +1,20 @@
+# An agent that gets its route from a shared Route keeps the list path: the
+# converter makes no model list there and warns on the agent.
+models:
+  - name: team-chat
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/team]}}
+routes:
+  - name: catalog-route
+    config:
+      paths: [/team/models]
+      methods: [GET]
+agents:
+  - name: catalog
+    type: http
+    config:
+      url: https://catalog.internal/models
+      route: {ref: catalog-route}
+model_providers:
+  - {name: openai, type: openai}

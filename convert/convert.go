@@ -116,6 +116,8 @@ type Converter struct {
 	skippedModels map[int][]ConversionIssue
 	// modelRouteModels holds the names of the models on each model route.
 	modelRouteModels map[string][]string
+	// modelListRoutes holds the list routes of the last model pass.
+	modelListRoutes []*modelListRoute
 
 	// beforeEntity is a test hook. guard calls it before each entity.
 	beforeEntity func(ConversionIssueSource)
@@ -168,6 +170,7 @@ func (c *Converter) run() {
 	c.convertMCPServers()
 	c.convertAgents()
 	c.convertBudgetStatus()
+	c.convertModelLists()
 	c.convertCredentialManagers()
 	c.secureTokenVaultCallbackRoute()
 	c.revealTokenVaultCredentials()

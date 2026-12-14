@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-protected
+        paths:
+          - ~/protected/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -42,5 +49,18 @@ plugins:
       key_names:
         - apikey
     route: openai-chat
+  - name: key-auth
+    config:
+      key_names:
+        - apikey
+    route: openai-models-protected
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: protected
+          providers:
+            - openai
+    route: openai-models-protected
 ai_models:
   - name: protected

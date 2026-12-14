@@ -26,6 +26,13 @@ services:
           - DELETE
           - OPTIONS
         strip_path: false
+      - name: openai-models-embeddings
+        paths:
+          - ~/embeddings/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -118,6 +125,16 @@ plugins:
             provider: openai
           route_type: llm/v1/skills
     route: openai-skills
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: embeddings
+          providers:
+            - openai
+            - anthropic
+            - llama2
+    route: openai-models-embeddings
 ai_models:
   - name: embeddings
   - name: skills

@@ -24,6 +24,27 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-selector
+        paths:
+          - ~/selector/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-split
+        paths:
+          - ~/split/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-split-2
+        paths:
+          - ~/split/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
   - name: flights-mcp
     url: https://flights-mcp.example.com/mcp
     routes:
@@ -202,6 +223,43 @@ plugins:
       key_names:
         - x-api-key
     route: openai-chat-3
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: selector-body
+          providers:
+            - openai
+        - format: openai
+          name: selector-header
+          providers:
+            - openai
+    route: openai-models-selector
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: split-open
+          providers:
+            - openai
+    route: openai-models-split
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-models-split-2
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: split-secured-a
+          providers:
+            - openai
+        - format: openai
+          name: split-secured-b
+          providers:
+            - openai
+    route: openai-models-split-2
 ai_models:
   - name: selector-body
   - name: selector-header

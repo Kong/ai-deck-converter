@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-transcribev0
+        paths:
+          - ~/transcribev0/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-transcribev1
+        paths:
+          - ~/transcribev1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -84,6 +98,22 @@ plugins:
           route_type: audio/v1/audio/transcriptions
     route: openai-audio-transcribe-2
     model: gpt-5-2.1
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-5-2
+          providers:
+            - openai
+    route: openai-models-transcribev0
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-5-2.1
+          providers:
+            - openai
+    route: openai-models-transcribev1
 ai_models:
   - name: gpt-5-2
   - name: gpt-5-2.1

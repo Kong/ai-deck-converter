@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-m1
+        paths:
+          - ~/m1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -42,5 +49,15 @@ plugins:
     model: m1
   - name: key-auth
     route: openai-chat
+  - name: key-auth
+    route: openai-models-m1
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: m1
+          providers:
+            - openai
+    route: openai-models-m1
 ai_models:
   - name: m1

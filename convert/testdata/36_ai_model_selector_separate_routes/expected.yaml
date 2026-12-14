@@ -31,6 +31,34 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai-default-alias
+        paths:
+          - ~/ai-default-alias/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-ai-body-alias
+        paths:
+          - ~/ai-body-alias/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-ai-headers-alias
+        paths:
+          - ~/ai-headers-alias/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-ai-path-alias
+        paths:
+          - ~/ai-path-alias/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -163,6 +191,38 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat-4
     model: my-model-path-alias-value
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-5-2-default-alias-config
+          providers:
+            - openai
+    route: openai-models-ai-default-alias
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: my-body-alias-value
+          providers:
+            - openai
+    route: openai-models-ai-body-alias
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: my-model-alias-header-value
+          providers:
+            - openai
+    route: openai-models-ai-headers-alias
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: my-model-path-alias-value
+          providers:
+            - openai
+    route: openai-models-ai-path-alias
 ai_models:
   - name: gpt-5-2-default-alias-config
   - name: my-body-alias-value

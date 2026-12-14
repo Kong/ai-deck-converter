@@ -19,6 +19,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-v1-chat-completions
+        paths:
+          - ~/v1/chat/completions/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-v1-embeddings
+        paths:
+          - ~/v1/embeddings/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -78,5 +92,21 @@ plugins:
           route_type: llm/v1/embeddings
     route: openai-embeddings
     model: my-model-alias
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: my-model-alias
+          providers:
+            - openai
+    route: openai-models-v1-chat-completions
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: my-model-alias
+          providers:
+            - openai
+    route: openai-models-v1-embeddings
 ai_models:
   - name: my-model-alias

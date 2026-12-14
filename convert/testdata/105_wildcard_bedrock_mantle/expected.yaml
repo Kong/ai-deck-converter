@@ -47,6 +47,13 @@ services:
           - DELETE
           - OPTIONS
         strip_path: false
+      - name: anthropic-models-mantle
+        paths:
+          - ~/mantle/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -201,6 +208,14 @@ plugins:
             provider: bedrock
           route_type: llm/v1/files
     route: openai-files
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: mantle
+          providers:
+            - bedrock
+    route: anthropic-models-mantle
 ai_models:
   - name: mantle
   - name: mantle-files

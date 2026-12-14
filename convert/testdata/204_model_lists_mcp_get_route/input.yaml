@@ -1,0 +1,16 @@
+# An MCP server route that answers GET at the list path keeps the path: the
+# converter makes no model list there and warns on the MCP server.
+models:
+  - name: team-chat
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: [/team]}}
+mcp_servers:
+  - name: catalog-mcp
+    type: conversion-listener
+    config:
+      route: {paths: [/team/models], methods: [GET]}
+    targets: [{provider: catalog}]
+model_providers:
+  - {name: openai, type: openai}
+  - {name: catalog, type: openai}

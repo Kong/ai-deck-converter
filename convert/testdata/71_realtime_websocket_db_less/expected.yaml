@@ -27,6 +27,19 @@ routes:
       - http
       - https
     strip_path: false
+  - id: d24ba5ba-0913-5415-a5bc-358d0c1e2750
+    name: openai-models-mixed
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/mixed/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
   - id: b2ed74bc-70de-5c05-98a5-1ff4f804ad51
     name: openai-realtime
     service:
@@ -122,6 +135,19 @@ plugins:
       include_consumer_groups: true
     route:
       id: b2ed74bc-70de-5c05-98a5-1ff4f804ad51
+  - id: 5cb0d54a-9e8e-5df7-b45a-32780a583e4d
+    name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - premium-users
+          format: openai
+          name: mixed-realtime
+          providers:
+            - openai
+    route:
+      id: d24ba5ba-0913-5415-a5bc-358d0c1e2750
 ai_models:
   - id: bdb67c7a-33a3-5664-a801-be7b64f9516e
     name: mixed-realtime

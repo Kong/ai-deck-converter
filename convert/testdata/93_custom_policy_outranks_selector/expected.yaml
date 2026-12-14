@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -40,6 +47,14 @@ plugins:
   - name: early-streamer
     route: openai-chat
     model: guarded
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: guarded
+          providers:
+            - openai
+    route: openai-models-ai
 custom_plugins:
   - id: cf165581-15cd-5f2c-a61d-6672a16dc21f
     name: early-streamer

@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models-deployments-id
+        paths:
+          - ~^/deployments/(?<id>[^/]+)/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -40,5 +47,13 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: azure-chat
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: azure-chat
+          providers:
+            - openai
+    route: openai-models-deployments-id
 ai_models:
   - name: azure-chat

@@ -1,0 +1,15 @@
+# A regex base path keeps its list: an agent on another path does not cover the
+# list path, so the list stays and no warning is reported.
+models:
+  - name: regex-chat
+    capabilities: [generate]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {paths: ['~/v[0-9]+/model']}}
+agents:
+  - name: unrelated
+    type: http
+    config:
+      url: https://example.com
+      route: {paths: [/elsewhere], methods: [GET]}
+model_providers:
+  - {name: openai, type: openai}

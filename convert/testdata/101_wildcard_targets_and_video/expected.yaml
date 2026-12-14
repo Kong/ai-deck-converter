@@ -109,6 +109,20 @@ services:
         strip_path: false
         tags:
           - aigw:video-lifecycle
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-ai
+        paths:
+          - ~/ai/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -645,6 +659,28 @@ plugins:
             provider: openai
           route_type: video/v1/videos/generations
     route: openai-videos-lifecycle-2
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: a
+          providers:
+            - openai
+            - azure
+        - format: openai
+          name: b
+          providers:
+            - openai
+    route: openai-models-ai
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: a
+          providers:
+            - openai
+            - azure
+    route: anthropic-models-ai
 ai_models:
   - name: a
   - name: b

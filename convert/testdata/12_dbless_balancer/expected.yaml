@@ -94,6 +94,72 @@ routes:
     tags:
       - team-ai
       - env-production
+  - id: 2ab51c9d-b221-5db9-8851-6a6fc28f94b9
+    name: openai-models-v1-chat-completions
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/v1/chat/completions/models/?$
+    hosts:
+      - ai.example.com
+      - ai-internal.example.com
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    headers:
+      x-api-version:
+        - v1
+        - v2
+    snis:
+      - ai.example.com
+      - ai-internal.example.com
+    sources:
+      - ip: 192.168.1.0/24
+        port: 8080
+      - ip: 192.168.2.0/24
+        port: 8081
+    destinations:
+      - ip: 10.1.0.0/16
+        port: 443
+      - ip: 10.2.0.0/16
+        port: 8443
+    strip_path: false
+  - id: b79c4b3a-8e5b-5e3c-ab02-ca05fdba1855
+    name: openai-models-v1-embeddings
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/v1/embeddings/models/?$
+    hosts:
+      - ai.example.com
+      - ai-internal.example.com
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    headers:
+      x-api-version:
+        - v1
+        - v2
+    snis:
+      - ai.example.com
+      - ai-internal.example.com
+    sources:
+      - ip: 192.168.1.0/24
+        port: 8080
+      - ip: 192.168.2.0/24
+        port: 8081
+    destinations:
+      - ip: 10.1.0.0/16
+        port: 443
+      - ip: 10.2.0.0/16
+        port: 8443
+    strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector
@@ -211,6 +277,34 @@ plugins:
       id: 0da1097c-6edc-5c9c-a032-cd042d0db5e4
     model:
       id: aab20033-7c80-5942-aadc-52357371dbeb
+  - id: b5cbcc9b-f5ef-50b2-912e-b97cf427409d
+    name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - consumer-alice
+              - group-admins
+          format: openai
+          name: my-balancer-ch-model
+          providers:
+            - openai
+    route:
+      id: 2ab51c9d-b221-5db9-8851-6a6fc28f94b9
+  - id: baf896bf-f98f-5e05-9928-bf72caf9ee2f
+    name: ai-models-list
+    config:
+      models:
+        - access:
+            allow:
+              - consumer-alice
+              - group-admins
+          format: openai
+          name: my-balancer-ch-model
+          providers:
+            - openai
+    route:
+      id: b79c4b3a-8e5b-5e3c-ab02-ca05fdba1855
 ai_models:
   - id: aab20033-7c80-5942-aadc-52357371dbeb
     name: my-balancer-ch-model

@@ -10,6 +10,13 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: openai-models
+        paths:
+          - ~/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 plugins:
   - name: ai-model-selector
     config:
@@ -37,6 +44,14 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: chat
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: chat
+          providers:
+            - openai
+    route: openai-models
 certificates:
   - cert: |
       -----BEGIN CERTIFICATE-----

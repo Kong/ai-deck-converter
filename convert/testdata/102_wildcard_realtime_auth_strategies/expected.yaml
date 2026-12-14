@@ -255,6 +255,26 @@ services:
         strip_path: false
         tags:
           - aigw:video-lifecycle
+      - name: openai-models-two
+        paths:
+          - ~/two/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+      - name: openai-models-one
+        paths:
+          - ~/one/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
   - name: ai-gateway-websocket
     url: ws://ai-gateway.upstream.local
     routes:
@@ -1074,6 +1094,37 @@ plugins:
     config:
       issuer: https://dev-123456.okta.com/oauth2/default
     route: openai-videos-2
+  - name: openid-connect
+    config:
+      anonymous: anonymous
+      issuer: https://dev-123456.okta.com/oauth2/default
+    route: openai-models-two
+  - name: key-auth
+    config:
+      anonymous: anonymous
+      key_names:
+        - x-api-key
+    route: openai-models-two
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: two-strategies
+          providers:
+            - openai
+    route: openai-models-two
+  - name: openid-connect
+    config:
+      issuer: https://dev-123456.okta.com/oauth2/default
+    route: openai-models-one
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: one-strategy
+          providers:
+            - openai
+    route: openai-models-one
 ai_models:
   - name: two-strategies
   - name: one-strategy

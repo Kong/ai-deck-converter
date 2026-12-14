@@ -17,6 +17,20 @@ services:
           - POST
           - OPTIONS
         strip_path: false
+      - name: anthropic-models-ai
+        paths:
+          - ~/ai/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-ai
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
 routes:
   - name: token-vault-callback-handler
     paths:
@@ -114,6 +128,22 @@ plugins:
           route_type: llm/v1/chat
     route: openai-chat
     model: gpt
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude
+          providers:
+            - anthropic
+    route: anthropic-models-ai
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt
+          providers:
+            - openai
+    route: openai-models-ai
 ai_models:
   - name: claude
   - name: gpt

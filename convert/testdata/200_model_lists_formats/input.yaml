@@ -1,0 +1,13 @@
+# A gemini-format model gets no list. A model with two capabilities gets one
+# entry.
+models:
+  - name: both
+    capabilities: [generate, embeddings]
+    targets: [{name: gpt-5-mini, provider: openai}]
+  - name: gemini-native
+    capabilities: [generate]
+    formats: [{type: gemini}]
+    targets: [{name: gemini-2.5-pro, provider: gemini, config: {type: gemini, location_id: us-central1, project_id: p}}]
+model_providers:
+  - {name: openai, type: openai}
+  - {name: gemini, type: gemini}

@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: mcp_server "catalog-mcp" answers GET on /team/models, so the converter makes no model list there. Set config.model.listed to false on the models of that path to clear this warning.
+  source:
+    kind: mcp_server
+    name: catalog-mcp
+    fields:
+      - config.route
+  severity: WARNING

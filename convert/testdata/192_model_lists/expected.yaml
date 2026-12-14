@@ -1,0 +1,290 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-messages
+        paths:
+          - /claude-code/v1/messages
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat-2
+        paths:
+          - /claude-code/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-files
+        paths:
+          - /claude-code/files
+        methods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        strip_path: false
+      - name: openai-passthrough
+        paths:
+          - /raw
+        strip_path: false
+      - name: openai-models
+        paths:
+          - ~/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-claude-code
+        paths:
+          - ~/claude-code/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-claude-code
+        paths:
+          - ~/claude-code/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: root-chat
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: root-chat
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 32000000
+      sources:
+        - body_path: model
+          source: body
+    route: anthropic-messages
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      max_request_body_size: 32000000
+      targets:
+        - description: claude-sonnet-4-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: claude-sonnet
+            name: claude-sonnet-4-5
+            options:
+              anthropic_version: "2023-06-01"
+            provider: anthropic
+          route_type: llm/v1/chat
+    route: anthropic-messages
+    model: claude-sonnet
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      max_request_body_size: 32000000
+      targets:
+        - description: claude-opus-4-7
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: claude-opus-4-7
+            name: claude-opus-4-7
+            options:
+              anthropic_version: "2023-06-01"
+            provider: anthropic
+          route_type: llm/v1/chat
+    route: anthropic-messages
+    model: claude-opus-4-7
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 32000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 32000000
+      targets:
+        - description: claude-opus-4-7
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: claude-opus-4-7
+            name: claude-opus-4-7
+            options:
+              anthropic_version: "2023-06-01"
+            provider: anthropic
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: claude-opus-4-7
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      model_name_header: false
+      targets:
+        - description: files
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: files
+            provider: openai
+          route_type: llm/v1/files
+    route: openai-files
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: gpt-5
+            provider: openai
+          route_type: passthrough
+    route: openai-passthrough
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-chat
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: anthropic-messages
+  - name: acl
+    config:
+      always_use_authenticated_groups: true
+      deny:
+        - contractors
+      include_consumer_groups: true
+    route: openai-chat-2
+    model: claude-opus-4-7
+  - name: acl
+    config:
+      always_use_authenticated_groups: true
+      deny:
+        - contractors
+      include_consumer_groups: true
+    route: anthropic-messages
+    model: claude-opus-4-7
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-chat-2
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-files
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-models
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: root-chat
+          providers:
+            - openai
+    route: openai-models
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: anthropic-models-claude-code
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: claude-sonnet
+          providers:
+            - anthropic
+        - access:
+            deny:
+              - contractors
+          format: anthropic
+          name: claude-opus-4-7
+          providers:
+            - anthropic
+    route: anthropic-models-claude-code
+  - name: key-auth
+    config:
+      key_names:
+        - x-api-key
+    route: openai-models-claude-code
+  - name: ai-models-list
+    config:
+      models:
+        - access:
+            deny:
+              - contractors
+          format: openai
+          name: claude-opus-4-7
+          providers:
+            - anthropic
+    route: openai-models-claude-code
+ai_models:
+  - name: root-chat
+  - name: claude-sonnet
+  - name: claude-opus-4-7
+  - name: api-files
+  - name: raw

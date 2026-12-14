@@ -1,0 +1,162 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /team/chat/completions
+        hosts:
+          - internal.example.com
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat-2
+        paths:
+          - /team/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: false
+      - name: openai-chat-3
+        paths:
+          - /secure/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        protocols:
+          - https
+        strip_path: false
+      - name: openai-models-team
+        paths:
+          - ~/team/models/?$
+        hosts:
+          - internal.example.com
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-team-2
+        paths:
+          - ~/team/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-secure
+        paths:
+          - ~/secure/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - https
+        strip_path: false
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: internal
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: internal
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5-nano
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: public
+            name: gpt-5-nano
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: public
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-3
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: secure
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-3
+    model: secure
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: internal
+          providers:
+            - openai
+    route: openai-models-team
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: public
+          providers:
+            - openai
+    route: openai-models-team-2
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: secure
+          providers:
+            - openai
+    route: openai-models-secure
+ai_models:
+  - name: internal
+  - name: public
+  - name: secure
