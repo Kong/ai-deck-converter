@@ -228,6 +228,69 @@ mcp_servers:
 	require.Contains(t, issue.Reason, `mcp_server "first"`)
 }
 
+// TestRoutingConflictReportsRoutesOfOneModel pins that two routes of one
+// model conflict. The base paths /a and /a/v1 overlap, so the openai route
+// and the huggingface route both have /a/v1/chat/completions.
+func TestRoutingConflictReportsRoutesOfOneModel(t *testing.T) {
+	result, err := Convert([]byte(`
+model_providers:
+  - name: hf-prod
+    type: huggingface
+    config:
+      auth: {type: bearer, token: "{vault://ai/hf-token}"}
+models:
+  - name: mix
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}, {type: huggingface}]
+    config: {route: {paths: [/a, /a/v1]}}
+    targets: [{name: hf-zephyr, provider: hf-prod}]
+`), testOptions)
+	require.NoError(t, err)
+	issue := requireIssue(t, result.Issues, Warning, RoutingConflict, kindModel, "mix", "config.route")
+	require.Contains(t, issue.Reason, `route "huggingface-generate"`)
+	require.Contains(t, issue.Reason, `route "openai-chat"`)
+}
+
+// TestRoutingConflictSkipsMantleRoutesBelowGate pins the exception for
+// FeatureMantleStandardPath. The release gives the mantle target its own
+// route, which repeats paths of the other routes of the model.
+func TestRoutingConflictSkipsMantleRoutesBelowGate(t *testing.T) {
+	src := []byte(`models:
+  - name: m
+    capabilities: [generate]
+    formats: [{type: bedrock}, {type: openai}]
+    targets:
+      - {name: a, provider: b, config: {type: bedrock, region: us-east-1}}
+      - {name: c, provider: b, config: {type: bedrock, region: us-east-1, endpoint_type: mantle}}` +
+		bedrockProvider)
+	options := testOptions
+	options.MinRuntimeVersion = "2.3"
+	result, err := Convert(src, options)
+	require.NoError(t, err)
+
+	routesByPath := map[string][]string{}
+	for _, service := range result.Output.Services {
+		for _, route := range service.Routes {
+			for _, path := range route.Paths {
+				routesByPath[path] = append(routesByPath[path], route.Name)
+			}
+		}
+	}
+	require.Condition(t, func() bool {
+		for _, names := range routesByPath {
+			if len(names) > 1 {
+				return true
+			}
+		}
+		return false
+	}, "the release must duplicate a path, else the test proves nothing")
+
+	for _, issue := range result.Issues {
+		require.NotEqual(t, RoutingConflict, issue.Code, issue.Reason)
+	}
+}
+
 func TestRoutingConflictReportsUnsetPaths(t *testing.T) {
 	result, err := Convert([]byte(`
 mcp_servers:

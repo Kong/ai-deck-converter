@@ -1,0 +1,17 @@
+# The base paths /a and /a/v1 overlap. The openai chat route of /a/v1 and the
+# huggingface route of /a are both /a/v1/chat/completions. Kong sends each
+# such request to one route only, so the model gets a routing conflict.
+model_providers:
+  - name: hf-prod
+    type: huggingface
+    config:
+      auth: {type: bearer, token: "{vault://ai/hf-token}"}
+models:
+  - name: mix
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}, {type: huggingface}]
+    config:
+      route: {paths: [/a, /a/v1]}
+    targets:
+      - {name: hf-zephyr, provider: hf-prod}

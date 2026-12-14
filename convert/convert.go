@@ -116,6 +116,8 @@ type Converter struct {
 	skippedModels map[int][]ConversionIssue
 	// modelRouteModels holds the names of the models on each model route.
 	modelRouteModels map[string][]string
+	// mantleRoutes holds the name of each model route with mantle paths.
+	mantleRoutes map[string]bool
 	// modelListRoutes holds the list routes of the last model pass.
 	modelListRoutes []*modelListRoute
 

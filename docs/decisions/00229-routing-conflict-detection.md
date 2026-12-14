@@ -203,6 +203,19 @@ Two lists overlap when one list is empty, or when one value of each list
 overlaps. `protocols` is different: an empty list is Kong's default, not every
 protocol.
 
+### Two routes of one entity
+
+An entity can own two routes that overlap. One model with the base paths `/a`
+and `/a/v1` gives its openai route and its huggingface route the path
+`/a/v1/chat/completions`. The converter reports the conflict to that model.
+The model is reachable on the shared path through one route only, and the
+configuration does not show which one. Overlapping base paths are the usual
+cause, and the user removes the overlap.
+
+A release below `FeatureMantleStandardPath` is the one exception. It serves a
+mantle target on its own route, which repeats paths of the other routes of
+the model. The user cannot remove those paths, so the converter stays silent.
+
 ### A matcher that only one route sets
 
 When one route sets a matcher and the other route leaves it unset, the
