@@ -26,7 +26,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     name: openai-chat-2
     service:
@@ -39,7 +39,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 6f73c4a9-e33c-5329-8dab-0de86cd3d4c0
     name: openai-models-company-a
     service:
