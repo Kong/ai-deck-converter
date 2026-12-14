@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     name: openai-chat-2
     service:
@@ -33,7 +33,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 10bf6bcb-e990-5997-afc1-265030165eed
     name: openai-chat-3
     service:
@@ -46,7 +46,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: ef4e4a2f-dd25-5098-9807-b856c5ab0b97
     name: openai-chat-4
     service:
@@ -59,7 +59,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 921e9a44-12ad-531b-b10e-bdaad96450a9
     name: openai-chat-5
     service:
@@ -68,6 +68,71 @@ routes:
       - /openai-configured/chat/completions
     methods:
       - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: ca207c1d-bb23-574c-8f18-cff8eec6578e
+    name: openai-models-openai-default
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-default/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: acd3cd04-fe1f-56c5-b81e-6175857670db
+    name: openai-models-anthropic-default
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/anthropic-default/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 0f824774-78c8-5f1a-ac76-71bfdb9362c1
+    name: openai-models-unpublished-default
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/unpublished-default/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: a46ca95c-b9c2-564b-b6ca-d71298470873
+    name: openai-models-openai-api-default
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-api-default/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 4914271f-e647-52da-a848-0494f61fd925
+    name: openai-models-openai-configured
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/openai-configured/models/?$
+    methods:
+      - GET
       - OPTIONS
     protocols:
       - http
@@ -247,6 +312,56 @@ plugins:
       id: 921e9a44-12ad-531b-b10e-bdaad96450a9
     model:
       id: 445ea898-bd70-59f3-aff0-984aad583fce
+  - id: 86ba82fb-b82b-5392-921b-08fad7b0fbc4
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-default
+          providers:
+            - openai
+    route:
+      id: ca207c1d-bb23-574c-8f18-cff8eec6578e
+  - id: ea68fc75-7807-551b-b367-7616049ee196
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: anthropic-default
+          providers:
+            - anthropic
+    route:
+      id: acd3cd04-fe1f-56c5-b81e-6175857670db
+  - id: c9423759-18d2-541b-8526-0e8be85b3d6e
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: unpublished-default
+          providers:
+            - mistral
+    route:
+      id: 0f824774-78c8-5f1a-ac76-71bfdb9362c1
+  - id: 207aaeb4-4cb9-5448-ba02-ad3db915077f
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-api-default
+          providers:
+            - openai
+    route:
+      id: a46ca95c-b9c2-564b-b6ca-d71298470873
+  - id: 1d6564bc-f848-52ec-8f1a-0cefd7147ab2
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: openai-configured
+          providers:
+            - openai
+    route:
+      id: 4914271f-e647-52da-a848-0494f61fd925
 ai_models:
   - id: d4f8c8db-b0c8-5ccc-9244-27254caf35aa
     name: openai-default

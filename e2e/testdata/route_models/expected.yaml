@@ -20,6 +20,21 @@ routes:
     protocols:
       - http
       - https
+    strip_path: true
+    tags:
+      - ai-gateway-route:shared-ai
+  - id: c9a6ef7c-e9da-509f-b026-372a19d34d10
+    name: shared-ai-openai-models
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/ai-shared/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
     strip_path: false
     tags:
       - ai-gateway-route:shared-ai
@@ -83,6 +98,20 @@ plugins:
       id: 4ce4eba0-c8fa-503a-ad6e-64c7697f7e99
     model:
       id: 80f9637b-d200-5536-bb9d-20245dc39fd5
+  - id: 2814e357-7e9d-58e1-b771-471fff293b80
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: shared-one
+          providers:
+            - openai
+        - format: openai
+          name: shared-two
+          providers:
+            - openai
+    route:
+      id: c9a6ef7c-e9da-509f-b026-372a19d34d10
 ai_models:
   - id: 633029fd-85fb-541e-b1c4-c94bc0c1b3cb
     name: shared-one

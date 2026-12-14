@@ -26,7 +26,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 1a3f650c-2709-5e79-a792-7ffd18243fbf
     name: openai-responses
     service:
@@ -39,7 +39,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 740677ad-a667-5a50-a255-e369d244e981
     name: openai-responses-lifecycle
     service:
@@ -54,7 +54,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
     tags:
       - aigw:responses-lifecycle
   - id: 718639d6-1ff2-57e3-9528-df761b890443
@@ -69,7 +69,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: cc97f945-f7ef-5ccf-aa4c-ed3489745d3a
     name: openai-audio-transcribe
     service:
@@ -82,7 +82,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 43ea1e35-1444-56c0-8120-135c776376c4
     name: openai-audio-translate
     service:
@@ -95,7 +95,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 0da1097c-6edc-5c9c-a032-cd042d0db5e4
     name: openai-embeddings
     service:
@@ -108,7 +108,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 67276980-b7e0-58ee-8c51-bafe739db8f8
     name: openai-images
     service:
@@ -121,7 +121,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 5db3317e-efa0-532d-84a8-e42fdf5a90e9
     name: openai-images-edits
     service:
@@ -134,7 +134,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: f6304e3f-b5ab-5f47-9007-cbc2a95b6701
     name: openai-videos
     service:
@@ -147,7 +147,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: bb559a54-dc17-5c0f-b946-b0d9c5cebd7a
     name: anthropic-messages
     service:
@@ -160,7 +160,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: fd509521-bbbc-518e-bc93-2088432bf86d
     name: cohere-rerank
     service:
@@ -173,7 +173,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b4a57e40-147c-502b-a080-e3102a5c3273
     name: gemini-generate
     service:
@@ -187,7 +187,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 090ce054-21c9-5fd3-a8f0-e0733e5dcc43
     name: gemini-enterprise-generate
     service:
@@ -201,7 +201,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: d13c1734-7773-5150-a0c3-4e7816185423
     name: gemini-responses
     service:
@@ -215,7 +215,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: c1264434-e7f1-576d-ba87-6d40613b3401
     name: gemini-beta-responses
     service:
@@ -229,7 +229,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: a52aa612-4383-505f-8126-223ecf6adf57
     name: gemini-embeddings
     service:
@@ -243,7 +243,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 05b6b580-1be6-57bc-a0ac-403501e7e580
     name: gemini-enterprise-embeddings
     service:
@@ -257,7 +257,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: f6269af6-c4d1-5182-bd8b-0277dc6dacec
     name: gemini-predict
     service:
@@ -271,7 +271,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: d737a125-0d34-5ee4-b5ff-4900a3ac7761
     name: gemini-ranking
     service:
@@ -285,7 +285,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: ec635808-315e-5e7d-9d25-1008e4e52862
     name: gemini-predict-long-running
     service:
@@ -299,7 +299,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 934cbaf7-d722-5a54-ae50-48c0b63343dd
     name: bedrock-converse
     service:
@@ -313,7 +313,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: df12ed34-44b5-5c3d-9c3d-908ece02fb32
     name: bedrock-invoke
     service:
@@ -327,7 +327,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 3e5bbe5f-d382-52f7-837e-2701814528e5
     name: bedrock-chat
     service:
@@ -340,7 +340,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: f389aa8d-e597-5c0f-8678-04572278e83e
     name: bedrock-messages
     service:
@@ -353,7 +353,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 78397398-a48f-503c-ba71-7ac2ea7b5883
     name: bedrock-retrieve
     service:
@@ -367,7 +367,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 41282f10-4533-5f5a-bac3-cf0991d72913
     name: bedrock-responses
     service:
@@ -382,7 +382,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 57dbc083-73ad-583e-b144-a4006f6e1721
     name: bedrock-rerank
     service:
@@ -396,7 +396,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 751f3bc6-2b23-58c0-897a-ca3b20491b67
     name: bedrock-async-invoke
     service:
@@ -409,7 +409,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
     name: openai-chat-2
     service:
@@ -423,7 +423,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: d42385f3-0b4d-574b-8090-3625031103eb
     name: openai-responses-2
     service:
@@ -437,7 +437,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: a5fe20b2-fe87-59f3-a7bf-b47efa1d5e4e
     name: huggingface-generate
     service:
@@ -450,7 +450,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 96cb42a8-d9be-53d5-afe8-bad2af2d17f0
     name: typesafe-decisions
     service:
@@ -463,7 +463,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: cbac5221-6bcd-5bfa-9575-4519bea13df0
     name: openai-batches
     service:
@@ -477,7 +477,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b433d478-0f40-5518-b6bb-815583936241
     name: openai-files
     service:
@@ -492,7 +492,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 0aaa3657-2434-58f7-90bf-7e2930afabdb
     name: openai-skills
     service:
@@ -507,7 +507,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: da59badf-6dcb-5328-8c6c-3784d8e14dd3
     name: anthropic-batches
     service:
@@ -521,7 +521,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: a9529cc3-1568-5a89-9867-71939c502cbc
     name: anthropic-skills
     service:
@@ -536,7 +536,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 0b3d41ee-cd0b-51a2-ba17-192fbf50cad8
     name: gemini-batches
     service:
@@ -550,7 +550,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: a77dd8e9-17ff-5236-b291-761e4874b365
     name: gemini-enterprise-batches
     service:
@@ -564,7 +564,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: cf8371c0-4886-5860-aba0-ddbf24d941a6
     name: gemini-files
     service:
@@ -578,7 +578,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: a65a9e4b-10b4-5de0-93ae-0173e5ae0346
     name: bedrock-batches
     service:
@@ -592,7 +592,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 9336ce94-9290-5d11-944d-2b3a489731e3
     name: openai-videos-lifecycle
     service:
@@ -605,7 +605,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
     tags:
       - aigw:video-lifecycle
   - id: bd17fb45-7638-554f-b4ef-dd1aa6d158fa
@@ -619,7 +619,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
     tags:
       - aigw:video-lifecycle
   - id: b2ed74bc-70de-5c05-98a5-1ff4f804ad51
@@ -631,7 +631,7 @@ routes:
     protocols:
       - ws
       - wss
-    strip_path: false
+    strip_path: true
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
     name: ai-model-selector

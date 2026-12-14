@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
 consumers:
   - id: 0cb5b51c-f907-5336-bb12-78a336ce9f38
     username: termination-probe-user

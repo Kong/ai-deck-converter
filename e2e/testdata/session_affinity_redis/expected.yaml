@@ -20,6 +20,19 @@ routes:
     protocols:
       - http
       - https
+    strip_path: true
+  - id: 586be605-65d4-5e65-b42e-f27bd6aa8f99
+    name: openai-models-sticky-redis
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/sticky-redis/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
     strip_path: false
 plugins:
   - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
@@ -80,6 +93,16 @@ plugins:
       id: 8ae36805-da7a-55b9-b056-72bde6bb937d
     model:
       id: 901b49bd-1ab1-5d65-a100-0f6671807a5c
+  - id: ee648b13-b30e-5774-9a4e-bf8b55614c18
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: sticky-redis-model
+          providers:
+            - openai
+    route:
+      id: 586be605-65d4-5e65-b42e-f27bd6aa8f99
 ai_models:
   - id: 901b49bd-1ab1-5d65-a100-0f6671807a5c
     name: sticky-redis-model

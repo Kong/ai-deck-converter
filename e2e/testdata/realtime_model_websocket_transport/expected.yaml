@@ -26,7 +26,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: b2ed74bc-70de-5c05-98a5-1ff4f804ad51
     name: openai-realtime
     service:
@@ -36,7 +36,7 @@ routes:
     protocols:
       - ws
       - wss
-    strip_path: false
+    strip_path: true
 consumers:
   - id: 9dc33ddb-303b-5036-a127-b36d11911b18
     username: premium-user
