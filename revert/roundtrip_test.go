@@ -172,7 +172,7 @@ func samePrincipalsWarning(a, b convert.ConversionIssue) bool {
 // the reasons can differ.
 func sameCollisionWarning(a, b convert.ConversionIssue) bool {
 	if a.Code != convert.RoutingConflict || !reflect.DeepEqual(a.Source, b.Source) ||
-		!strings.Contains(a.Reason, "The budget status route keeps the first strategy only") {
+		!strings.Contains(a.Reason, "keeps the first strategy only") {
 		return false
 	}
 	return quotedName.ReplaceAllString(a.Reason, `""`) == quotedName.ReplaceAllString(b.Reason, `""`)

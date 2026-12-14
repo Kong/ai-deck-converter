@@ -1,6 +1,7 @@
 package convert
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/Kong/ai-deck-converter/internal/aigw"
@@ -207,7 +208,7 @@ func TestBudgetStatusWithTwoAuthorizationStrategiesExpectsTheFirst(t *testing.T)
 
 	conflicts := conflictIssues(issues)
 	require.Len(t, conflicts, 1)
-	for _, want := range []string{`"first-sso"`, `"second-sso"`, "default Authorization header", "refused"} {
+	for _, want := range []string{`"first-sso"`, `"second-sso"`, "share the budget status route", "refused"} {
 		require.Contains(t, conflicts[0].Reason, want)
 	}
 }
@@ -266,4 +267,66 @@ func TestBudgetStatusWithATakenHeaderRouteNameExpectsAnError(t *testing.T) {
 	require.ErrorIs(t, err, errSkipEntity)
 	require.Len(t, c.issues, 1)
 	require.Contains(t, c.issues[0].Reason, "budget-status-x-kong-id-token")
+}
+
+func TestBudgetStatusWithBearerlessAuthMethodsExpectsTheSharedRoute(t *testing.T) {
+	tests := []struct {
+		name       string
+		config     string
+		wantHeader bool
+	}{
+		{"client credentials only", "auth_methods: [client_credentials]", false},
+		{"authorization code only", "auth_methods: [authorization_code]", false},
+		{"password only", "auth_methods: [password]", false},
+		{"session only", "auth_methods: [session]", false},
+		{"unset auth methods", "", true},
+		{"empty auth methods", "auth_methods: []", true},
+		{"mixed with bearer", "auth_methods: [bearer, client_credentials]", true},
+		{"introspection reads the header", "auth_methods: [introspection]", true},
+		{"userinfo reads the header", "auth_methods: [userinfo]", true},
+		{"kong oauth2 reads the header", "auth_methods: [kong_oauth2]", true},
+	}
+	for _, tc := range tests {
+		tc := tc
+		t.Run(tc.name, func(t *testing.T) {
+			// given
+			extra := ""
+			if tc.config != "" {
+				extra = "\n      " + tc.config
+			}
+			src := fmt.Sprintf(`
+budget_status: {exposed: true}
+models:
+  - name: m
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/m]}}
+    targets: [{name: gpt-5.4, provider: p, config: {type: openai}}]
+    access: {auth_strategies: [sso]}
+model_providers: [{name: p, type: openai}]
+auth_strategies:
+  - name: sso
+    type: openid-connect
+    config:
+      issuer: https://a
+      bearer_token_header_name: x-kong-id-token%s
+`, extra)
+
+			// when
+			svc, issues := budgetStatusService(t, src)
+
+			// then
+			require.Len(t, svc.Routes, 1)
+			route := svc.Routes[0]
+			if tc.wantHeader {
+				require.Equal(t, "budget-status-x-kong-id-token", route.Name)
+				require.Equal(t, []string{"~*.+"}, route.Headers["x-kong-id-token"])
+			} else {
+				require.Equal(t, budgetStatusName, route.Name)
+				require.Nil(t, route.Headers)
+			}
+			require.Empty(t, conflictIssues(issues))
+		})
+	}
 }

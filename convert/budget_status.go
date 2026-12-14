@@ -43,7 +43,8 @@ type budgetStatusAuthGroup struct {
 // convertBudgetStatus makes the Service and Routes of the budget status
 // endpoint. A group of strategies that read the same header shares a Route.
 // An openid-connect strategy that reads another header gets a Route that
-// matches on that header alone. Each auth plugin falls back to a Consumer that
+// matches on that header alone. A strategy that reads no bearer token shares
+// the route with no header rule. Each auth plugin falls back to a Consumer that
 // the plugin accepts.
 func (c *Converter) convertBudgetStatus() {
 	b := c.src.BudgetStatus
@@ -195,15 +196,21 @@ func (c *Converter) warnBudgetStatusCollision(
 	refs := quotedNames(collision.refs)
 	dropped := quotedNames(collision.dropped)
 	if collision.pluginType == authStrategyTypeOpenIDConnect {
-		headerName := "the default Authorization header"
-		if header != "" {
-			headerName = fmt.Sprintf("the %s header", header)
+		if header == "" {
+			// One strategy may read no bearer token, so its header name would
+			// be wrong here.
+			c.warn(src.at("exposed"), RoutingConflict,
+				"auth strategies %s share the budget status route, which has no header rule. "+
+					"The route keeps the first strategy only. "+
+					"Kong keeps one openid-connect plugin per route, so the callers of %s are refused.",
+				refs, dropped)
+			return
 		}
 		c.warn(src.at("exposed"), RoutingConflict,
-			"auth strategies %s read the token from %s. "+
+			"auth strategies %s read the token from the %s header. "+
 				"The budget status route keeps the first strategy only. "+
 				"Kong keeps one openid-connect plugin per route, so the callers of %s are refused.",
-			refs, headerName, dropped)
+			refs, header, dropped)
 		return
 	}
 	c.warn(src.at("exposed"), RoutingConflict,
@@ -229,7 +236,7 @@ func quotedNames(names []string) string {
 
 // budgetStatusAuthGroups groups the strategies of refs by the header that an
 // openid-connect strategy reads. A key-auth strategy and a strategy that reads
-// Authorization share the route with no header rule. The group order follows
+// no bearer token share the route with no header rule. The group order follows
 // refs.
 func (c *Converter) budgetStatusAuthGroups(refs []string) []budgetStatusAuthGroup {
 	var groups []budgetStatusAuthGroup
@@ -253,12 +260,27 @@ func (c *Converter) budgetStatusAuthGroups(refs []string) []budgetStatusAuthGrou
 	return groups
 }
 
+// bearerTokenAuthMethods are the openid-connect auth methods that read the
+// bearer token header. The plugin reads the header for each of them.
+var bearerTokenAuthMethods = map[string]bool{
+	"bearer":        true,
+	"introspection": true,
+	"userinfo":      true,
+	"kong_oauth2":   true,
+}
+
 // budgetStatusAuthHeader returns the header that an openid-connect strategy
-// reads the token from. It returns "" for a key-auth strategy and for a
-// strategy that reads the default Authorization header.
+// reads the token from. It returns "" for a key-auth strategy, for a strategy
+// that reads no bearer token, and for a strategy that reads the default
+// Authorization header.
 func (c *Converter) budgetStatusAuthHeader(ref string) string {
 	idp := c.authStrategies[ref]
 	if idp == nil || idp.Type != authStrategyTypeOpenIDConnect {
+		return ""
+	}
+	// An empty list means every method, and the default list reads the header.
+	if methods := aimap.ConfigStrings(idp.Config, "auth_methods"); len(methods) > 0 &&
+		!slices.ContainsFunc(methods, func(method string) bool { return bearerTokenAuthMethods[method] }) {
 		return ""
 	}
 	name, _ := idp.Config["bearer_token_header_name"].(string)
