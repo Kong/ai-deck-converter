@@ -359,7 +359,7 @@ services:
       - name: openai-chat                  # §2/§4 section=openai, label=chat
         paths: [/ai/chat/completions]      # §3 base + spec.PathSuffix
         methods: [POST]
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector                # §7 because spec.TakesBodyModel
     config: {body_path: model, max_request_body_size: 8388608, source: body}

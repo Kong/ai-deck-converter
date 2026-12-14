@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses
         paths:
           - /ai/responses
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-responses-lifecycle
         paths:
           - ~/ai/responses/.+
@@ -25,7 +25,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:responses-lifecycle
       - name: openai-audio-speech
@@ -34,56 +34,56 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-transcribe
         paths:
           - /ai/audio/transcriptions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-audio-translate
         paths:
           - /ai/audio/translations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /ai/embeddings
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images
         paths:
           - /ai/images/generations
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-images-edits
         paths:
           - /ai/images/edits
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos
         paths:
           - /ai/videos
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: anthropic-messages
         paths:
           - /ai/v1/messages
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-batches
         paths:
           - /jobs/batches
@@ -91,7 +91,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-files
         paths:
           - /jobs/files
@@ -100,14 +100,14 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-videos-lifecycle
         paths:
           - /ai/videos
         methods:
           - GET
           - DELETE
-        strip_path: false
+        strip_path: true
         tags:
           - aigw:video-lifecycle
 plugins:

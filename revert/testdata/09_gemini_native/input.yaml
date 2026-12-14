@@ -9,14 +9,14 @@ services:
         methods:
           - GET
           - POST
-        strip_path: false
+        strip_path: true
       - name: gemini-embeddings
         paths:
           - ~/ai/v1beta/models/(?<model_name>[^:/]+):(?:embedContent|batchEmbedContents)
         methods:
           - GET
           - POST
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

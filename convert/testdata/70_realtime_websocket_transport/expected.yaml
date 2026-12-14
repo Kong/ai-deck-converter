@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models-mixed
         paths:
           - ~/mixed/models/?$
@@ -26,14 +26,14 @@ services:
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
       - name: openai-realtime-2
         paths:
           - /realtime-only/realtime
         protocols:
           - ws
           - wss
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

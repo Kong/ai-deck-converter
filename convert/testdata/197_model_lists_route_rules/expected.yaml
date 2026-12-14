@@ -11,14 +11,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-2
         paths:
           - /team/chat/completions
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-chat-3
         paths:
           - /secure/chat/completions
@@ -27,7 +27,7 @@ services:
           - OPTIONS
         protocols:
           - https
-        strip_path: false
+        strip_path: true
       - name: openai-models-team
         paths:
           - ~/team/models/?$

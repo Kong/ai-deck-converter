@@ -9,7 +9,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - ai-gateway-route:public
       - name: public-openai-responses
@@ -18,7 +18,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - ai-gateway-route:public
       - name: public-openai-responses-lifecycle
@@ -29,7 +29,7 @@ services:
           - POST
           - DELETE
           - OPTIONS
-        strip_path: false
+        strip_path: true
         tags:
           - ai-gateway-route:public
           - aigw:responses-lifecycle

@@ -9,7 +9,7 @@ services:
         methods:
           - GET
           - POST
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     config:

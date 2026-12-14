@@ -10,7 +10,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: huggingface-generate
         paths:
           - /a/v1/chat/completions
@@ -18,7 +18,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models-a
         paths:
           - ~/a/models/?$

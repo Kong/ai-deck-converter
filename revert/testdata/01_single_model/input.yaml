@@ -8,7 +8,7 @@ services:
           - /ai/chat/completions
         methods:
           - POST
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-model-selector
     config:

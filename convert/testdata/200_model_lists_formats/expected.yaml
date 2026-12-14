@@ -9,14 +9,14 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-embeddings
         paths:
           - /embeddings
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: gemini-generate
         paths:
           - ~/v1beta/models/(?<model_name>[^:/]+):(?:generateContent|streamGenerateContent)
@@ -24,7 +24,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: gemini-enterprise-generate
         paths:
           - ~/v1/projects/(?<project_id>[^/]+)/locations/(?<location_id>[^/]+)/publishers/(?<publisher>[^/]+)/models/(?<model_name>[^:/]+):(?:generateContent|streamGenerateContent)
@@ -32,7 +32,7 @@ services:
           - GET
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models
         paths:
           - ~/models/?$

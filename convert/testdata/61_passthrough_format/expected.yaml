@@ -6,7 +6,7 @@ services:
       - name: openai-passthrough
         paths:
           - /ai
-        strip_path: false
+        strip_path: true
 plugins:
   - name: ai-proxy-advanced
     config:

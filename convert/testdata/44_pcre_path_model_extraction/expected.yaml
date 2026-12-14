@@ -10,7 +10,7 @@ services:
         methods:
           - POST
           - OPTIONS
-        strip_path: false
+        strip_path: true
       - name: openai-models-openai-openai-model
         paths:
           - ~/openai/(?<openai_model>[^:/]+)/models/?$

@@ -20,7 +20,7 @@ routes:
     protocols:
       - http
       - https
-    strip_path: false
+    strip_path: true
   - id: 0d0405ef-6e85-54b7-9322-1adf4b469b18
     name: openai-models-disabled-chat
     service:
