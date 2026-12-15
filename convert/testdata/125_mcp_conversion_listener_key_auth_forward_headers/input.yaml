@@ -1,5 +1,5 @@
-# ai-mcp-proxy runs a conversion-listener tool call back through the route.
-# Behind key-auth, that internal request needs the client's key, so
+# Below 2.2, ai-mcp-proxy runs a conversion-listener tool call back through
+# the route. Behind key-auth, that internal request needs the client's key, so
 # config.server.forward_client_headers is always true.
 auth_strategies:
   - name: mcp-key-auth

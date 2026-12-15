@@ -64,8 +64,6 @@ plugins:
         log_payloads: false
         log_statistics: true
       mode: conversion-listener
-      server:
-        forward_client_headers: true
       tools:
         - description: List reports
           method: GET
@@ -85,7 +83,6 @@ plugins:
   - id: 57c9bb51-b569-578a-b5c1-b109a48c3106
     name: key-auth
     config:
-      hide_credentials: false
       key_names:
         - apikey
     route:

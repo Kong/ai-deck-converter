@@ -552,9 +552,11 @@ func mcpRouteIdentifiesCaller(plugins []kong.Plugin) bool {
 }
 
 // mcpReentersKeyAuthRoute reports whether m is a conversion-listener behind a
-// key-auth auth strategy. An unknown strategy fails the server later.
+// key-auth auth strategy on a release without single-pass tool calls. An
+// unknown strategy fails the server later.
 func (c *Converter) mcpReentersKeyAuthRoute(m *aigw.MCPServer) bool {
-	if m.Type != "conversion-listener" || len(m.Access.AuthStrategies) == 0 {
+	if m.Type != "conversion-listener" || len(m.Access.AuthStrategies) == 0 ||
+		c.supports(aimap.FeatureMCPSinglePassConversion) {
 		return false
 	}
 	idp := c.authStrategies[m.Access.AuthStrategies[0]]
