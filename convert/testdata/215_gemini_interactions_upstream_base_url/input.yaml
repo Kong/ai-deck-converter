@@ -1,0 +1,34 @@
+# An Interactions route gives a target with upstream_base_url an upstream_url
+# on that base. The route target has no upstream_base_url. The generate route
+# target keeps the upstream_base_url.
+model_providers:
+  - name: gemini-prod
+    type: gemini
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: "{vault://ai/gemini-token}"
+models:
+  - name: gemini-agentic
+    type: model
+    capabilities: [agentic, generate]
+    formats: [{type: gemini}]
+    config:
+      route: {paths: [/ai]}
+    targets:
+      - name: public
+        provider: gemini-prod
+        config:
+          type: gemini
+          upstream_base_url: https://gemini-proxy.example.com/google/
+      - name: regional
+        provider: gemini-prod
+        config:
+          type: gemini
+          upstream_base_url: https://vertex-proxy.example.com
+          gcp_environment:
+            api_endpoint: https://us-central1-aiplatform.googleapis.com
+            project_id: my-project
+            location_id: us-central1

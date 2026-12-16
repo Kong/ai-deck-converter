@@ -376,6 +376,13 @@ func mapOptions(
 			addNested("databricks", k, v)
 		case providerType == "sagemaker" && (k == "aws" || k == "target"):
 			appendNested("sagemaker", k, v)
+		case providerType == "gemini" && k == aimap.UpstreamBaseURLOption:
+			// The data plane ignores a trailing slash. Revert cannot get it
+			// back from an Interactions upstream_url.
+			if base, ok := v.(string); ok {
+				v = strings.TrimRight(base, "/")
+			}
+			out[k] = v
 		default:
 			out[k] = v
 		}

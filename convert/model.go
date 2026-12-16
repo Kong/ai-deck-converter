@@ -3046,6 +3046,8 @@ func setEndpointUpstreamURL(target map[string]any, section string, spec aimap.En
 	}
 	if opts["upstream_url"] == nil {
 		opts["upstream_url"] = url
+		// A target must not set both URLs. The URL has the base already.
+		delete(opts, aimap.UpstreamBaseURLOption)
 	}
 }
 
