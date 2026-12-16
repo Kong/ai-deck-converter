@@ -1,3 +1,2 @@
-# Below 2.2, ai-mcp-proxy sends a conversion-listener tool call back through
-# the route.
-min_runtime_version: "2.1"
+# Below 2.4, the converter keeps the conversion-listener override.
+min_runtime_version: "2.3"

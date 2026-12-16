@@ -1,0 +1,26 @@
+# From min_runtime_version 2.4, a conversion-listener keeps the key-auth
+# hide_credentials of its strategy. The tool call reaches the upstream
+# without the gateway key.
+mcp_servers:
+  - type: conversion-listener
+    name: reports
+    upstream_url: http://host.docker.internal:18091
+    config:
+      route: {paths: [/mcp/reports]}
+    access:
+      auth_strategies: [mcp-key-auth]
+    tools:
+      - {name: list-reports, description: List reports, method: GET, path: reports}
+
+auth_strategies:
+  - name: mcp-key-auth
+    type: key-auth
+    config:
+      key_names: [apikey]
+      hide_credentials: true
+
+consumers:
+  - name: reports-client
+    type: api-key
+    credentials:
+      - {name: reports-key, type: api-key, api_key: mcp-reports-secret}

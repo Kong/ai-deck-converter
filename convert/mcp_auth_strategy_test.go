@@ -320,8 +320,8 @@ func TestMCPOIDCTokenVaultForcesHideCredentials(t *testing.T) {
 
 // TestMCPKeyAuthKeepsHideCredentials checks the KOKO-4840 fix. A key-auth
 // strategy with hide_credentials true keeps the key away from the upstream.
-// Below 2.2, a conversion-listener needs the key on the tool call back through
-// its route. A Token Vault reads the key from the request.
+// Below 2.4, a conversion-listener keeps the override for a tool call back
+// through its route. A Token Vault reads the key from the request.
 func TestMCPKeyAuthKeepsHideCredentials(t *testing.T) {
 	for _, tc := range []struct {
 		name, mcpType, server, extra, datastores, minRuntime string
@@ -341,11 +341,11 @@ func TestMCPKeyAuthKeepsHideCredentials(t *testing.T) {
 		},
 		{
 			name: "conversion-listener single pass forward_client_headers off", mcpType: "conversion-listener",
-			server: "server: {forward_client_headers: false}", minRuntime: "2.2", wantHide: true,
+			server: "server: {forward_client_headers: false}", minRuntime: "2.4", wantHide: true,
 		},
 		{
 			name: "conversion-listener route re-entry", mcpType: "conversion-listener",
-			server: "server: {forward_client_headers: false}", minRuntime: "2.1",
+			server: "server: {forward_client_headers: false}", minRuntime: "2.3",
 			wantHide: false, wantForward: true,
 		},
 		{
