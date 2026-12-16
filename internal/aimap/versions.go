@@ -135,6 +135,11 @@ const (
 	// mantle target under the two prefixes only. Such a target then also needs
 	// its own route, apart from the runtime targets of its model.
 	FeatureMantleStandardPath Feature = "mantle-standard-path"
+	// FeatureMCPSinglePassConversion keeps the key-auth values of a
+	// conversion-listener. Tool calls are single-pass from 2.2. The 2.4 gate
+	// keeps the output for an older min_runtime_version.
+	//nolint:gosec // a feature name, not a credential
+	FeatureMCPSinglePassConversion Feature = "mcp-single-pass-conversion"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -181,6 +186,7 @@ var featureSince = map[Feature]Version{
 	FeatureMCPRouteIdentity:              mustVersion("2.4"),
 	FeatureModelLists:                    mustVersion("2.4"),
 	FeatureMantleStandardPath:            mustVersion("2.4"),
+	FeatureMCPSinglePassConversion:       mustVersion("2.4"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an

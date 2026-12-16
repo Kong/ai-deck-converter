@@ -1,0 +1,29 @@
+# From min_runtime_version 2.4, hide_credentials and forward_client_headers
+# keep their values. A tool call is single-pass. key-auth runs one time.
+auth_strategies:
+  - name: mcp-key-auth
+    type: key-auth
+    config:
+      key_names: [x-kong-key]
+      hide_credentials: true
+
+mcp_servers:
+  - type: conversion-listener
+    name: reports-mcp
+    upstream_url: https://reports.internal.kongair.com
+    config:
+      route: {paths: [/mcp/reports]}
+    access:
+      auth_strategies: [mcp-key-auth]
+    tools:
+      - {name: list-reports, description: List reports, method: GET, path: /reports}
+  - type: conversion-listener
+    name: flights-mcp
+    upstream_url: https://flights.internal.kongair.com
+    config:
+      route: {paths: [/mcp/flights]}
+      server: {forward_client_headers: false}
+    access:
+      auth_strategies: [mcp-key-auth]
+    tools:
+      - {name: search-flights, description: Search flights, method: GET, path: /flights}

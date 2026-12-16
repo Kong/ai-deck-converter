@@ -320,24 +320,33 @@ func TestMCPOIDCTokenVaultForcesHideCredentials(t *testing.T) {
 
 // TestMCPKeyAuthKeepsHideCredentials checks the KOKO-4840 fix. A key-auth
 // strategy with hide_credentials true keeps the key away from the upstream.
-// A conversion-listener needs the key on the tool call back through its route.
-// A Token Vault reads the key from the request.
+// Below 2.4, a conversion-listener keeps the override for a tool call back
+// through its route. A Token Vault reads the key from the request.
 func TestMCPKeyAuthKeepsHideCredentials(t *testing.T) {
 	for _, tc := range []struct {
-		name, mcpType, server, extra, datastores string
-		wantHide                                 bool
+		name, mcpType, server, extra, datastores, minRuntime string
+		wantHide, wantForward                                bool
 	}{
 		{
 			name: "passthrough forward_client_headers on", mcpType: "passthrough-listener",
-			server: "server: {forward_client_headers: true}", wantHide: true,
+			server: "server: {forward_client_headers: true}", wantHide: true, wantForward: true,
 		},
 		{
 			name: "passthrough forward_client_headers off", mcpType: "passthrough-listener",
 			server: "server: {forward_client_headers: false}", wantHide: true,
 		},
 		{
-			name: "conversion-listener", mcpType: "conversion-listener",
-			server: "server: {timeout: 10000}", wantHide: false,
+			name: "conversion-listener single pass", mcpType: "conversion-listener",
+			server: "server: {timeout: 10000}", wantHide: true,
+		},
+		{
+			name: "conversion-listener single pass forward_client_headers off", mcpType: "conversion-listener",
+			server: "server: {forward_client_headers: false}", minRuntime: "2.4", wantHide: true,
+		},
+		{
+			name: "conversion-listener route re-entry", mcpType: "conversion-listener",
+			server: "server: {forward_client_headers: false}", minRuntime: "2.3",
+			wantHide: false, wantForward: true,
 		},
 		{
 			name: "passthrough with token_vault", mcpType: "passthrough-listener",
@@ -366,16 +375,29 @@ mcp_servers:
       - {name: list-reports, description: List reports, method: GET, path: /reports}
     ` + tc.extra + `
 `
-			out, warnings := convertMCP(t, src)
+			opts := testOptions
+			if tc.minRuntime != "" {
+				opts.MinRuntimeVersion = tc.minRuntime
+			}
+			result, err := Convert([]byte(src), opts)
+			require.NoError(t, err)
+			out, warnings := result.Output, reasons(result.Issues)
 
-			var keyAuth *kong.Plugin
+			var keyAuth, proxy *kong.Plugin
 			for _, p := range routePlugins(t, out, "upstream-mcp") {
-				if p.Name == "key-auth" {
+				switch p.Name {
+				case "key-auth":
 					keyAuth = &p
+				case "ai-mcp-proxy":
+					proxy = &p
 				}
 			}
 			require.NotNil(t, keyAuth)
+			require.NotNil(t, proxy)
 			require.Equal(t, tc.wantHide, keyAuth.Config["hide_credentials"])
+			server, _ := proxy.Config["server"].(map[string]any)
+			forward, _ := server["forward_client_headers"].(bool)
+			require.Equal(t, tc.wantForward, forward)
 			if tc.wantHide {
 				require.Empty(t, warnings)
 			} else {

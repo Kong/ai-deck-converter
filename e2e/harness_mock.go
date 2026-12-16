@@ -65,8 +65,11 @@ func startMockUpstreamWithContent(t *testing.T, id, content string) *mockUpstrea
 			Path:          r.URL.Path,
 			Query:         r.URL.RawQuery,
 			Authorization: r.Header.Get("Authorization"),
-			ExtraHeaders:  map[string]string{"x-api-key": r.Header.Get("x-api-key")},
-			Body:          string(body),
+			ExtraHeaders: map[string]string{
+				"x-api-key": r.Header.Get("x-api-key"),
+				"apikey":    r.Header.Get("apikey"),
+			},
+			Body: string(body),
 		})
 
 		w.Header().Set("Content-Type", "application/json")

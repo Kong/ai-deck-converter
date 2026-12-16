@@ -1,0 +1,51 @@
+_format_version: "3.0"
+_transform: false
+services:
+  - id: 22b7ecbb-f15d-5ff9-9e63-107e087179ea
+    name: reports
+    url: http://host.docker.internal:18091
+    host: host.docker.internal
+    port: 18091
+    protocol: http
+routes:
+  - id: c47755d3-6761-5ea3-82e3-5611c437ade9
+    name: reports
+    service:
+      id: 22b7ecbb-f15d-5ff9-9e63-107e087179ea
+    paths:
+      - /mcp/reports
+    protocols:
+      - http
+      - https
+consumers:
+  - id: 1a706731-478a-5a69-bf66-04382b26539d
+    username: reports-client
+plugins:
+  - id: e821e3ae-2770-5d05-a63d-a97b418bb6e7
+    name: ai-mcp-proxy
+    config:
+      include_consumer_groups: true
+      logging:
+        log_audits: false
+        log_payloads: false
+        log_statistics: true
+      mode: conversion-listener
+      tools:
+        - description: List reports
+          method: GET
+          name: list-reports
+          path: reports
+    route:
+      id: c47755d3-6761-5ea3-82e3-5611c437ade9
+  - id: bde059e7-9754-5dc8-80f7-5d4ce297e455
+    name: key-auth
+    config:
+      hide_credentials: true
+      key_names:
+        - apikey
+    route:
+      id: c47755d3-6761-5ea3-82e3-5611c437ade9
+keyauth_credentials:
+  - id: 5bccbd0b-9ce8-5adb-82a6-c13289dba376
+    key: mcp-reports-secret
+    consumer: 1a706731-478a-5a69-bf66-04382b26539d
