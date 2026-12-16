@@ -1566,23 +1566,31 @@ func allTargetsPassthrough(cfg map[string]any) bool {
 // generated for a Gemini interactions route of this target. One target
 // serves several interactions routes, so the value may match another
 // route's URL. A per-route check splits one target in two on revert.
+// A URL on a non-default host gives back the upstream_base_url.
 func dropEndpointUpstreamURL(d *defoldedTarget, section string, spec *aimap.EndpointSpec) {
 	if spec == nil {
 		return
 	}
-	stored, ok := d.options["upstream_url"]
+	stored, ok := d.options["upstream_url"].(string)
 	if !ok {
 		return
 	}
+	if _, set := d.options[aimap.UpstreamBaseURLOption]; set {
+		return
+	}
 	for _, ce := range aimap.SectionEndpoints(section) {
-		want, ok := aimap.EndpointUpstreamURL(section, ce.Spec, d.options)
-		if ok && stored == want {
-			delete(d.options, "upstream_url")
-			if len(d.options) == 0 {
-				d.options = nil
-			}
-			return
+		base, ok := aimap.EndpointUpstreamBaseURL(section, ce.Spec, d.options, stored)
+		if !ok {
+			continue
 		}
+		delete(d.options, "upstream_url")
+		if base != "" {
+			d.options[aimap.UpstreamBaseURLOption] = base
+		}
+		if len(d.options) == 0 {
+			d.options = nil
+		}
+		return
 	}
 }
 

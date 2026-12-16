@@ -895,52 +895,99 @@ func isGeminiEnterpriseInteractions(spec EndpointSpec) bool {
 		(spec.RouteLabel == "enterprise-responses" || spec.RouteLabel == "enterprise-beta-responses")
 }
 
+// UpstreamBaseURLOption is the target option that replaces the scheme, host
+// and base path of the provider upstream.
+const UpstreamBaseURLOption = "upstream_base_url"
+
 // EndpointUpstreamURL returns the upstream URL that a target needs on spec
 // when the plugin cannot get it from the route. It returns false when spec
-// needs none.
+// needs none. A set upstream_base_url replaces the default host.
 func EndpointUpstreamURL(section string, spec EndpointSpec, opts map[string]any) (string, bool) {
-	if section == "gemini" {
-		return geminiInteractionsURL(section, spec, GeminiEnvFromOptions(opts))
-	}
-	return "", false
-}
-
-// geminiInteractionsURL returns the upstream URL of the Interactions API for
-// spec and env. It returns false for any other endpoint, and for an endpoint
-// that env does not select.
-func geminiInteractionsURL(section string, spec EndpointSpec, env GeminiEnv) (string, bool) {
-	if section != "gemini" || spec.RouteType != "llm/v1/responses" {
+	host, path, ok := endpointUpstream(section, spec, opts)
+	if !ok {
 		return "", false
 	}
+	if base := upstreamBaseURL(opts); base != "" {
+		host = base
+	}
+	return host + path, true
+}
+
+// EndpointUpstreamBaseURL returns the upstream_base_url that makes
+// EndpointUpstreamURL return url on spec. It returns "" for the default host.
+// It returns false when url is not an upstream URL of spec.
+func EndpointUpstreamBaseURL(section string, spec EndpointSpec, opts map[string]any, url string) (string, bool) {
+	host, path, ok := endpointUpstream(section, spec, opts)
+	if !ok {
+		return "", false
+	}
+	if url == host+path {
+		return "", true
+	}
+	base, found := strings.CutSuffix(url, path)
+	if !found || !strings.Contains(base, "://") {
+		return "", false
+	}
+	return base, true
+}
+
+func endpointUpstream(section string, spec EndpointSpec, opts map[string]any) (host, path string, ok bool) {
+	if section == "gemini" {
+		return geminiInteractionsUpstream(section, spec, GeminiEnvFromOptions(opts))
+	}
+	return "", "", false
+}
+
+func upstreamBaseURL(opts map[string]any) string {
+	base, _ := opts[UpstreamBaseURLOption].(string)
+	return strings.TrimRight(base, "/")
+}
+
+// geminiInteractionsUpstream returns the default host and the path of the
+// Interactions API for spec and env. It returns false for any other endpoint,
+// and for an endpoint that env does not select.
+func geminiInteractionsUpstream(section string, spec EndpointSpec, env GeminiEnv) (host, path string, ok bool) {
+	if section != "gemini" || spec.RouteType != "llm/v1/responses" {
+		return "", "", false
+	}
+	const publicHost = "https://generativelanguage.googleapis.com"
 	enterprise := env.IsEnterprise()
 	switch spec.RouteLabel {
 	case "responses":
 		if !enterprise {
-			return "https://generativelanguage.googleapis.com/v1/interactions", true
+			return publicHost, "/v1/interactions", true
 		}
 	case "beta-responses":
 		if !enterprise {
-			return "https://generativelanguage.googleapis.com/v1beta/interactions", true
+			return publicHost, "/v1beta/interactions", true
 		}
 	case "enterprise-responses":
 		if enterprise {
-			return geminiEnterpriseURL(env, "v1"), true
+			return geminiEnterpriseHost(env), geminiEnterprisePath(env, "v1"), true
 		}
 	case "enterprise-beta-responses":
 		if enterprise {
-			return geminiEnterpriseURL(env, "v1beta1"), true
+			return geminiEnterpriseHost(env), geminiEnterprisePath(env, "v1beta1"), true
 		}
 	}
-	return "", false
+	return "", "", false
 }
 
 func geminiEnterpriseURL(env GeminiEnv, version string) string {
-	host := "https://" + GeminiAPIEndpoint(env.LocationID)
-	if env.APIEndpoint != "" {
-		host = strings.TrimSuffix(env.APIEndpoint, "/")
-		if !strings.Contains(host, "://") {
-			host = "https://" + host
-		}
+	return geminiEnterpriseHost(env) + geminiEnterprisePath(env, version)
+}
+
+func geminiEnterpriseHost(env GeminiEnv) string {
+	if env.APIEndpoint == "" {
+		return "https://" + GeminiAPIEndpoint(env.LocationID)
 	}
-	return host + "/" + version + "/projects/" + env.ProjectID + "/locations/" + env.LocationID + "/interactions"
+	host := strings.TrimSuffix(env.APIEndpoint, "/")
+	if !strings.Contains(host, "://") {
+		host = "https://" + host
+	}
+	return host
+}
+
+func geminiEnterprisePath(env GeminiEnv, version string) string {
+	return "/" + version + "/projects/" + env.ProjectID + "/locations/" + env.LocationID + "/interactions"
 }

@@ -1,6 +1,7 @@
 package aimap
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -409,6 +410,85 @@ func TestGeminiEnterpriseURLHosts(t *testing.T) {
 			require.Equal(t, tt.want, geminiEnterpriseURL(tt.env, "v1"))
 		})
 	}
+}
+
+func geminiInteractionsSpec(t *testing.T, label string) EndpointSpec {
+	t.Helper()
+	for _, ce := range SectionEndpoints("gemini") {
+		if ce.Spec.RouteLabel == label {
+			return ce.Spec
+		}
+	}
+	t.Fatalf("no gemini endpoint %q", label)
+	return EndpointSpec{}
+}
+
+func TestEndpointUpstreamURLBaseURL(t *testing.T) {
+	enterprise := map[string]any{"gcp_environment": map[string]any{
+		"project_id": "my-project", "location_id": "us-central1",
+	}}
+	withBase := func(opts map[string]any, base string) map[string]any {
+		out := map[string]any{UpstreamBaseURLOption: base}
+		for k, v := range opts {
+			out[k] = v
+		}
+		return out
+	}
+	const regionPath = "/v1/projects/my-project/locations/us-central1/interactions"
+	tests := []struct {
+		name  string
+		label string
+		opts  map[string]any
+		want  string
+	}{
+		{"public default host", "responses", nil, "https://generativelanguage.googleapis.com/v1/interactions"},
+		{
+			"public base", "responses", withBase(nil, "https://proxy.example.com"),
+			"https://proxy.example.com/v1/interactions",
+		},
+		{
+			"public base with path and trailing slash", "beta-responses",
+			withBase(nil, "https://proxy.example.com/google/"),
+			"https://proxy.example.com/google/v1beta/interactions",
+		},
+		{
+			"enterprise default host", "enterprise-responses", enterprise,
+			"https://us-central1-aiplatform.googleapis.com" + regionPath,
+		},
+		{
+			"enterprise base", "enterprise-responses", withBase(enterprise, "https://vertex.example.com"),
+			"https://vertex.example.com" + regionPath,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			spec := geminiInteractionsSpec(t, tt.label)
+			got, ok := EndpointUpstreamURL("gemini", spec, tt.opts)
+			require.True(t, ok)
+			require.Equal(t, tt.want, got)
+
+			base, ok := EndpointUpstreamBaseURL("gemini", spec, tt.opts, got)
+			require.True(t, ok)
+			want, _ := tt.opts[UpstreamBaseURLOption].(string)
+			require.Equal(t, strings.TrimRight(want, "/"), base)
+		})
+	}
+}
+
+func TestEndpointUpstreamBaseURLRejects(t *testing.T) {
+	spec := geminiInteractionsSpec(t, "responses")
+	for _, url := range []string{
+		"https://proxy.example.com/v1beta/interactions",
+		"/v1/interactions",
+		"https://proxy.example.com/v1/interactions/abc",
+	} {
+		t.Run(url, func(t *testing.T) {
+			_, ok := EndpointUpstreamBaseURL("gemini", spec, nil, url)
+			require.False(t, ok)
+		})
+	}
+	_, ok := EndpointUpstreamBaseURL("openai", spec, nil, "https://proxy.example.com/v1/interactions")
+	require.False(t, ok)
 }
 
 func TestGeminiEnvInvalidField(t *testing.T) {
