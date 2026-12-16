@@ -20,7 +20,7 @@ services:
   - name: tools
     host: localhost
     routes:
-      - name: tools
+      - name: tools-route
         paths:
           - /mcp
         plugins:

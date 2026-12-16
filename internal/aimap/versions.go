@@ -124,9 +124,6 @@ const (
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
 	// FeatureBudgetStatus is the ai-proxy-advanced route_type llm/v1/budgets.
 	FeatureBudgetStatus Feature = "budget-status"
-	// FeatureMCPRouteIdentity names the implicit Kong route of an MCP server
-	// after the server. Older releases add the suffix "-route".
-	FeatureMCPRouteIdentity Feature = "mcp-route-identity"
 	// FeatureModelLists is the ai-models-list plugin and the model field
 	// config.model.listed.
 	FeatureModelLists Feature = "model-lists"
@@ -183,7 +180,6 @@ var featureSince = map[Feature]Version{
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 	FeatureBudgetStatus:                  mustVersion("2.4"),
-	FeatureMCPRouteIdentity:              mustVersion("2.4"),
 	FeatureModelLists:                    mustVersion("2.4"),
 	FeatureMantleStandardPath:            mustVersion("2.4"),
 	FeatureMCPSinglePassConversion:       mustVersion("2.4"),

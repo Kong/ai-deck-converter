@@ -3,7 +3,7 @@ services:
   - name: flights-mcp
     url: https://vendor.example.com/mcp
     routes:
-      - name: flights-mcp
+      - name: flights-mcp-route
         paths:
           - /mcp/flights
           - /mcp/flights/.well-known/oauth-protected-resource

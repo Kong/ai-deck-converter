@@ -15,7 +15,7 @@ mcp_servers:
   - type: conversion-listener
     name: budget-status-x-kong-id-token
     config:
-      route: {paths: [/mcp/taken]}
+      route: {name: budget-status-x-kong-id-token, paths: [/mcp/taken]}
       server: {timeout: 10000}
     tools:
       - {name: search, description: Search, method: GET, path: /search, host: mcp.internal}

@@ -11,7 +11,6 @@ mcp_servers:
         hash_on_header: Mcp-Session-Id
       path: /mcp
       route:
-        name: vendor-mcp-route
         paths:
           - /mcp/vendor
       logging:
@@ -27,7 +26,6 @@ mcp_servers:
         algorithm: lowest-latency
       protocol: http
       route:
-        name: flights-api-route
         paths:
           - /mcp/flights
       logging:
@@ -49,7 +47,6 @@ mcp_servers:
       balancer:
         algorithm: least-connections
       route:
-        name: upstream-mcp-route
         paths:
           - /mcp/upstream
       logging:
@@ -63,7 +60,6 @@ mcp_servers:
       targets:
         - address: bookings.internal:443
       route:
-        name: bookings-mcp-route
         paths:
           - /mcp/bookings
       logging:
@@ -79,7 +75,6 @@ mcp_servers:
     name: aggregate
     config:
       route:
-        name: aggregate-route
         paths:
           - /mcp/aggregate
       logging:

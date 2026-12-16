@@ -8,8 +8,8 @@ services:
     port: 18091
     protocol: http
 routes:
-  - id: c47755d3-6761-5ea3-82e3-5611c437ade9
-    name: reports
+  - id: ec9415ea-8a9e-54c0-98f8-ccf706691acd
+    name: reports-route
     service:
       id: 22b7ecbb-f15d-5ff9-9e63-107e087179ea
     paths:
@@ -21,7 +21,7 @@ consumers:
   - id: 1a706731-478a-5a69-bf66-04382b26539d
     username: reports-client
 plugins:
-  - id: e821e3ae-2770-5d05-a63d-a97b418bb6e7
+  - id: f72d8dc5-9056-5949-8dec-a39f087834de
     name: ai-mcp-proxy
     config:
       include_consumer_groups: true
@@ -36,15 +36,15 @@ plugins:
           name: list-reports
           path: reports
     route:
-      id: c47755d3-6761-5ea3-82e3-5611c437ade9
-  - id: bde059e7-9754-5dc8-80f7-5d4ce297e455
+      id: ec9415ea-8a9e-54c0-98f8-ccf706691acd
+  - id: 5345ec8e-7414-5992-9a87-e67fb45568e2
     name: key-auth
     config:
       hide_credentials: true
       key_names:
         - apikey
     route:
-      id: c47755d3-6761-5ea3-82e3-5611c437ade9
+      id: ec9415ea-8a9e-54c0-98f8-ccf706691acd
 keyauth_credentials:
   - id: 5bccbd0b-9ce8-5adb-82a6-c13289dba376
     key: mcp-reports-secret

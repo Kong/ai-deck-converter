@@ -2115,7 +2115,7 @@ mcp_servers:
 
 			var found bool
 			for _, r := range got.Routes {
-				if r.Name == "toolset" {
+				if r.Name == "toolset-route" {
 					found = true
 					if tc.wantNil {
 						require.Nil(t, r.StripPath, "expected strip_path to be left unset")
@@ -2125,7 +2125,7 @@ mcp_servers:
 					require.Equal(t, tc.want, *r.StripPath, "unexpected strip_path value")
 				}
 			}
-			require.True(t, found, "expected the toolset route in output")
+			require.True(t, found, "expected toolset-route in output")
 		})
 	}
 }
