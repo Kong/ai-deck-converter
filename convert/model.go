@@ -636,6 +636,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				m.Name, tm.Name)
 		}
 		c.warnUnsupportedCostLists(src, tm, j)
+		c.warnUnsupportedGeminiService(src, tm, j)
 		targets = append(targets, plannedTarget{
 			index: j, tm: tm, provider: provider, providerType: providerType,
 			target: aimapTarget(tm, providerType),
@@ -2074,15 +2075,70 @@ func (c *Converter) warnUnsupportedCostLists(src ConversionIssueSource, tm *aigw
 	}
 }
 
+// warnUnsupportedGeminiService warns for the gemini service key of target j
+// that the minimum runtime version lacks. supportedTargetOptions leaves it
+// out.
+func (c *Converter) warnUnsupportedGeminiService(src ConversionIssueSource, tm *aigw.TargetModel, j int) {
+	if c.supports(aimap.FeatureGeminiService) {
+		return
+	}
+	env, _ := tm.Config.Options["gcp_environment"].(map[string]any)
+	if _, ok := env["service"]; !ok {
+		return
+	}
+	field := fmt.Sprintf("targets[%d].config.gcp_environment.service", j)
+	c.reportUnsupported(src.at(field), Warning, aimap.FeatureGeminiService, field)
+}
+
 // supportedTargetOptions returns opts without the keys that the minimum
 // runtime version lacks. It does not change opts.
 func (c *Converter) supportedTargetOptions(opts map[string]any) map[string]any {
-	if c.supports(aimap.FeatureTargetCostList) {
+	out := opts
+	if !c.supports(aimap.FeatureTargetCostList) {
+		out = withoutKeys(out, aimap.TargetCostListKeys)
+	}
+	if !c.supports(aimap.FeatureGeminiService) {
+		out = withoutGeminiService(out)
+	}
+	return out
+}
+
+// withoutKeys returns opts without keys. It does not change opts.
+func withoutKeys(opts map[string]any, keys []string) map[string]any {
+	drop := false
+	for _, key := range keys {
+		if _, ok := opts[key]; ok {
+			drop = true
+			break
+		}
+	}
+	if !drop {
 		return opts
 	}
 	out := maps.Clone(opts)
-	for _, key := range aimap.TargetCostListKeys {
+	for _, key := range keys {
 		delete(out, key)
+	}
+	return out
+}
+
+// withoutGeminiService returns opts without gcp_environment.service. It does
+// not change opts.
+func withoutGeminiService(opts map[string]any) map[string]any {
+	env, ok := opts["gcp_environment"].(map[string]any)
+	if !ok {
+		return opts
+	}
+	if _, ok := env["service"]; !ok {
+		return opts
+	}
+	out := maps.Clone(opts)
+	envClone := maps.Clone(env)
+	delete(envClone, "service")
+	if len(envClone) == 0 {
+		delete(out, "gcp_environment")
+	} else {
+		out["gcp_environment"] = envClone
 	}
 	return out
 }

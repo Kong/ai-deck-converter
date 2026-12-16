@@ -62,6 +62,7 @@ var allFeatures = []Feature{
 	FeatureTogetherai,
 	FeatureGeminiAgenticCapability,
 	FeatureGeminiEndpointDerivation,
+	FeatureGeminiService,
 	FeatureBedrockRuntimeResponses,
 	FeatureSagemaker,
 	FeatureAuthStrategyTokenVault,
