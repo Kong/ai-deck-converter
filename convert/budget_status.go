@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/Kong/ai-deck-converter/internal/aigw"
 	"github.com/Kong/ai-deck-converter/internal/aimap"
@@ -19,13 +20,32 @@ const (
 	budgetStatusServiceURL         = "http://budget-status.upstream.local"
 	budgetStatusWellKnownRouteName = budgetStatusName + "-well-known"
 
+	// budgetStatusHeaderMatch matches a header that has at least one
+	// character. An empty header value takes the shared route.
+	budgetStatusHeaderMatch = "~*.+"
+
+	// defaultBudgetStatusAuthHeader is the header that an openid-connect
+	// strategy reads when it sets no bearer_token_header_name.
+	defaultBudgetStatusAuthHeader = "authorization"
+
 	minBudgetStatusTimeout = 100
 	maxBudgetStatusTimeout = 5000
 )
 
+// budgetStatusAuthGroup is one budget route and the strategies it carries.
+// A group holds at most one plugin of each type.
+type budgetStatusAuthGroup struct {
+	name   string
+	header string
+	refs   []string
+}
+
 // convertBudgetStatus makes the Service and Routes of the budget status
-// endpoint. The endpoint Route uses every auth strategy of a converted model.
-// Each auth plugin falls back to a Consumer that the plugin accepts.
+// endpoint. A group of strategies that read the same header shares a Route.
+// An openid-connect strategy that reads another header gets a Route that
+// matches on that header alone. A strategy that reads no bearer token shares
+// the route with no header rule. Each auth plugin falls back to a Consumer that
+// the plugin accepts.
 func (c *Converter) convertBudgetStatus() {
 	b := c.src.BudgetStatus
 	if b == nil || b.Exposed == nil || !*b.Exposed {
@@ -43,19 +63,29 @@ func (c *Converter) convertBudgetStatus() {
 		if err := c.validateBudgetStatusOptions(src, b.Options); err != nil {
 			return err
 		}
-		if err := c.checkBudgetStatusNames(src); err != nil {
+		strategies := c.budgetStatusAuthStrategies()
+		groups := c.budgetStatusAuthGroups(strategies)
+		if len(groups) == 0 {
+			groups = []budgetStatusAuthGroup{{name: budgetStatusName}}
+		}
+		names := make([]string, 0, len(groups))
+		for _, g := range groups {
+			names = append(names, g.name)
+		}
+		if err := c.checkBudgetStatusNames(src, names); err != nil {
 			return err
 		}
-		refs := c.budgetStatusAuthStrategies()
-		authPlugins, err := c.scopedAuthStrategyPlugins(src, refs)
+		authPlugins, err := c.scopedAuthStrategyPlugins(src, strategies)
 		if err != nil {
 			return err
 		}
-		c.warnBudgetStatusWithoutPrincipals(src, refs, authPlugins)
+		c.warnBudgetStatusWithoutPrincipals(src, strategies, authPlugins)
 		// The fallback Consumer has no request-termination plugin.
 		// A request without a credential then reaches the budget status plugin.
+		plugins := make(map[string]kong.Plugin, len(strategies))
 		for i := range authPlugins {
 			authPlugins[i] = withAnonymousFallback(authPlugins[i], aimap.BudgetStatusAnonymousConsumer)
+			plugins[strategies[i]] = authPlugins[i]
 		}
 		if len(authPlugins) > 0 {
 			// A Consumer of the user can have plugins that block the request.
@@ -72,30 +102,223 @@ func (c *Converter) convertBudgetStatus() {
 				"no converted model has an auth strategy and no global authentication policy exists. "+
 					"The budget status endpoint answers 401 to every request.")
 		}
-		// The plugin ends the request, so the path matches itself alone.
-		route := kong.Route{
-			Source: source(kindBudgetStatus, budgetStatusName, "exposed"),
-			Name:   budgetStatusName,
-			Paths:  []string{aimap.AnchorPath(budgetStatusPath)},
-			Plugins: append(authPlugins, kong.Plugin{
-				Name:   aimap.BudgetStatusPlugin,
-				Config: budgetStatusPluginConfig(b.Options),
-			}),
+		routes := make([]kong.Route, 0, len(groups))
+		for _, g := range groups {
+			routes = append(routes, c.budgetStatusRoute(src, g, plugins, b.Options))
 		}
 		c.out.Services = append(c.out.Services, kong.Service{
 			Name:   budgetStatusName,
 			URL:    budgetStatusServiceURL,
-			Routes: []kong.Route{route},
+			Routes: routes,
 		})
 		c.out.Routes = append(c.out.Routes, budgetStatusWellKnownRoute())
 		return nil
 	})
 }
 
+// budgetStatusRoute makes one budget Route for the strategies of g. It keeps
+// one plugin of each type, because Kong keeps one plugin of a name per route.
+func (c *Converter) budgetStatusRoute(
+	src ConversionIssueSource, g budgetStatusAuthGroup, plugins map[string]kong.Plugin,
+	options aigw.BudgetStatusOptions,
+) kong.Route {
+	route := kong.Route{
+		Source: source(kindBudgetStatus, budgetStatusName, "exposed"),
+		Name:   g.name,
+		// The plugin ends the request, so the path matches itself alone.
+		Paths: []string{aimap.AnchorPath(budgetStatusPath)},
+	}
+	if g.header != "" {
+		route.Headers = map[string][]string{g.header: {budgetStatusHeaderMatch}}
+	}
+	kept, collisions := c.budgetStatusKeptRefs(g)
+	for _, ref := range kept {
+		route.Plugins = append(route.Plugins, plugins[ref])
+	}
+	for _, collision := range collisions {
+		c.warnBudgetStatusCollision(src, collision, g.header)
+	}
+	route.Plugins = append(route.Plugins, kong.Plugin{
+		Name:   aimap.BudgetStatusPlugin,
+		Config: budgetStatusPluginConfig(options),
+	})
+	return route
+}
+
+// budgetStatusCollision is a group of strategies of one plugin type that one
+// Route cannot all carry.
+type budgetStatusCollision struct {
+	pluginType string
+	// refs holds every strategy of the type, in the order of the models.
+	refs []string
+	// dropped holds the refs that a route leaves out.
+	dropped []string
+}
+
+// budgetStatusKeptRefs returns the refs of g that keep a plugin, one per
+// plugin type and in the order of the group. It reports each type that a
+// later strategy collides with.
+func (c *Converter) budgetStatusKeptRefs(g budgetStatusAuthGroup) ([]string, []budgetStatusCollision) {
+	var kept, order []string
+	refsByType := map[string][]string{}
+	for _, ref := range g.refs {
+		idp := c.authStrategies[ref]
+		if idp == nil {
+			continue
+		}
+		if _, ok := refsByType[idp.Type]; !ok {
+			order = append(order, idp.Type)
+			kept = append(kept, ref)
+		}
+		refsByType[idp.Type] = append(refsByType[idp.Type], ref)
+	}
+	var collisions []budgetStatusCollision
+	for _, pluginType := range order {
+		refs := refsByType[pluginType]
+		if len(refs) == 1 {
+			continue
+		}
+		collisions = append(collisions, budgetStatusCollision{
+			pluginType: pluginType,
+			refs:       refs,
+			dropped:    refs[1:],
+		})
+	}
+	return kept, collisions
+}
+
+// warnBudgetStatusCollision reports the strategies that a budget Route cannot
+// keep. Kong keeps one plugin of a name per route, so the later strategies
+// are left out.
+func (c *Converter) warnBudgetStatusCollision(
+	src ConversionIssueSource, collision budgetStatusCollision, header string,
+) {
+	refs := quotedNames(collision.refs)
+	dropped := quotedNames(collision.dropped)
+	if collision.pluginType == authStrategyTypeOpenIDConnect {
+		if header == "" {
+			// One strategy may read no bearer token, so its header name would
+			// be wrong here.
+			c.warn(src.at("exposed"), RoutingConflict,
+				"auth strategies %s share the budget status route, which has no header rule. "+
+					"The route keeps the first strategy only. "+
+					"Kong keeps one openid-connect plugin per route, so the callers of %s are refused.",
+				refs, dropped)
+			return
+		}
+		c.warn(src.at("exposed"), RoutingConflict,
+			"auth strategies %s read the token from the %s header. "+
+				"The budget status route keeps the first strategy only. "+
+				"Kong keeps one openid-connect plugin per route, so the callers of %s are refused.",
+			refs, header, dropped)
+		return
+	}
+	c.warn(src.at("exposed"), RoutingConflict,
+		"auth strategies %s use %s on the budget status route. "+
+			"The budget status route keeps the first strategy only, so the callers of %s are refused.",
+		refs, collision.pluginType, dropped)
+}
+
+// quotedNames quotes each name and joins them as "a", "b" and "c".
+func quotedNames(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = fmt.Sprintf("%q", name)
+	}
+	switch len(quoted) {
+	case 0:
+		return ""
+	case 1:
+		return quoted[0]
+	}
+	return strings.Join(quoted[:len(quoted)-1], ", ") + " and " + quoted[len(quoted)-1]
+}
+
+// budgetStatusAuthGroups groups the strategies of refs by the header that an
+// openid-connect strategy reads. A key-auth strategy and a strategy that reads
+// no bearer token share the route with no header rule. The group order follows
+// refs.
+func (c *Converter) budgetStatusAuthGroups(refs []string) []budgetStatusAuthGroup {
+	var groups []budgetStatusAuthGroup
+	index := map[string]int{}
+	// The well-known route keeps its name. The shared group takes the budget
+	// status name.
+	used := map[string]bool{budgetStatusWellKnownRouteName: true}
+	for _, ref := range refs {
+		header := c.budgetStatusAuthHeader(ref)
+		i, ok := index[header]
+		if !ok {
+			i = len(groups)
+			index[header] = i
+			groups = append(groups, budgetStatusAuthGroup{
+				name:   uniqueBudgetStatusRouteName(budgetStatusRouteName(header), used),
+				header: header,
+			})
+		}
+		groups[i].refs = append(groups[i].refs, ref)
+	}
+	return groups
+}
+
+// bearerTokenAuthMethods are the openid-connect auth methods that read the
+// bearer token header. The plugin reads the header for each of them.
+var bearerTokenAuthMethods = map[string]bool{
+	"bearer":        true,
+	"introspection": true,
+	"userinfo":      true,
+	"kong_oauth2":   true,
+}
+
+// budgetStatusAuthHeader returns the header that an openid-connect strategy
+// reads the token from. It returns "" for a key-auth strategy, for a strategy
+// that reads no bearer token, and for a strategy that reads the default
+// Authorization header.
+func (c *Converter) budgetStatusAuthHeader(ref string) string {
+	idp := c.authStrategies[ref]
+	if idp == nil || idp.Type != authStrategyTypeOpenIDConnect {
+		return ""
+	}
+	// An empty list means every method, and the default list reads the header.
+	if methods := aimap.ConfigStrings(idp.Config, "auth_methods"); len(methods) > 0 &&
+		!slices.ContainsFunc(methods, func(method string) bool { return bearerTokenAuthMethods[method] }) {
+		return ""
+	}
+	name, _ := idp.Config["bearer_token_header_name"].(string)
+	header, _, _ := strings.Cut(strings.ToLower(strings.TrimSpace(name)), ":")
+	if header == "" || header == defaultBudgetStatusAuthHeader {
+		return ""
+	}
+	return header
+}
+
+// budgetStatusRouteName returns the Route name of a group. The shared group
+// keeps the budget status name.
+func budgetStatusRouteName(header string) string {
+	if header == "" {
+		return budgetStatusName
+	}
+	name := strings.Trim(listNameUnsafe.ReplaceAllString(header, "-"), "-")
+	if name == "" {
+		name = "header"
+	}
+	return budgetStatusName + "-" + name
+}
+
+// uniqueBudgetStatusRouteName returns base, or base with a counter, and
+// records the name as used.
+func uniqueBudgetStatusRouteName(base string, used map[string]bool) string {
+	name := base
+	for i := 2; used[name]; i++ {
+		name = fmt.Sprintf("%s-%d", base, i)
+	}
+	used[name] = true
+	return name
+}
+
 // checkBudgetStatusNames fails when an entity of the output already has the
 // name of the budget status Service or of one of its Routes. Two entities of
 // one name get one ID in db-less mode.
-func (c *Converter) checkBudgetStatusNames(src ConversionIssueSource) error {
+func (c *Converter) checkBudgetStatusNames(src ConversionIssueSource, routeNames []string) error {
 	for _, svc := range c.out.Services {
 		if svc.Name == budgetStatusName {
 			return c.fail(src.at("exposed"), ConfigFieldInvalid,
@@ -103,7 +326,10 @@ func (c *Converter) checkBudgetStatusNames(src ConversionIssueSource) error {
 				budgetStatusName, serviceOwner(svc))
 		}
 	}
-	for _, name := range []string{budgetStatusName, budgetStatusWellKnownRouteName} {
+	names := make([]string, 0, len(routeNames)+1)
+	names = append(names, budgetStatusWellKnownRouteName)
+	names = append(names, routeNames...)
+	for _, name := range names {
 		if owner, ok := c.outRouteOwner(name); ok {
 			return c.fail(src.at("exposed"), ConfigFieldInvalid,
 				"budget_status makes a Kong route with the name %q, but the Kong route of %s has this name",

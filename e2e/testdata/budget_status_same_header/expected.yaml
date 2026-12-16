@@ -1,0 +1,280 @@
+_format_version: "3.0"
+_transform: false
+services:
+  - id: 947a4e23-b483-5a65-8165-da9aed24565b
+    name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    host: ai-gateway.upstream.local
+    port: 80
+    protocol: http
+  - id: df3b01c5-190d-5ad6-8c69-8ab389c675ec
+    name: budget-status
+    url: http://budget-status.upstream.local
+    host: budget-status.upstream.local
+    port: 80
+    protocol: http
+routes:
+  - id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+    name: openai-chat
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - /subscription-a/chat/completions
+    methods:
+      - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
+    name: openai-chat-2
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - /subscription-b/chat/completions
+    methods:
+      - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: f8dbb1e3-3242-5afd-8b50-4d8b9022d717
+    name: openai-models-subscription-a
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/subscription-a/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 429a6d88-9509-5b11-bba4-481e311c97ba
+    name: openai-models-subscription-b
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/subscription-b/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: d1d28d16-f36d-5f75-955c-e9d842ed43a3
+    name: budget-status-x-kong-id-token
+    service:
+      id: df3b01c5-190d-5ad6-8c69-8ab389c675ec
+    paths:
+      - ~/v1/account/budgets/?$
+    protocols:
+      - http
+      - https
+    headers:
+      x-kong-id-token:
+        - ~*.+
+  - id: f697346e-6579-5405-a2cf-db90d3a3d739
+    name: budget-status-well-known
+    paths:
+      - ~/\.well-known/budget-status/?$
+    methods:
+      - GET
+    protocols:
+      - http
+      - https
+consumers:
+  - id: 950b8542-80e3-56cb-b2c1-04bf544e7372
+    username: budget-status-anonymous
+    custom_id: budget-status-anonymous
+plugins:
+  - id: 1b66ee23-0e11-51ae-a588-01ed562d1528
+    name: openid-connect
+    config:
+      anonymous: budget-status-anonymous
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: http://host.docker.internal:18091
+      principals:
+        directory: my-directory
+        enabled: true
+    route:
+      id: d1d28d16-f36d-5f75-955c-e9d842ed43a3
+  - id: 0ab5639f-e162-525f-870e-8ebc04c4ca97
+    name: ai-budget-status
+    route:
+      id: d1d28d16-f36d-5f75-955c-e9d842ed43a3
+  - id: 4c99003f-bea1-5611-ad40-c4f918a240ea
+    name: request-termination
+    config:
+      status_code: 307
+    route:
+      id: f697346e-6579-5405-a2cf-db90d3a3d739
+  - id: 7cef6707-5fe4-5e5f-b06b-42ba2dd5f097
+    name: response-transformer
+    config:
+      add:
+        headers:
+          - Location:/v1/account/budgets
+    route:
+      id: f697346e-6579-5405-a2cf-db90d3a3d739
+  - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
+    name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route:
+      id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+  - id: f3adc007-171c-5519-8763-3a0eef79bde3
+    name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5.4
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: subscription-a
+            name: gpt-5.4
+            provider: openai
+          route_type: llm/v1/chat
+    route:
+      id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+    model:
+      id: 8564ebf6-d776-5252-b1a8-16e3bad3e8ae
+  - id: dcebfb31-cc0f-5469-b6d7-9d8807a4e8d2
+    name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route:
+      id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
+  - id: 75ff22ed-6245-594b-895f-6a9fa36f4581
+    name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5.4
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: subscription-b
+            name: gpt-5.4
+            provider: openai
+          route_type: llm/v1/chat
+    route:
+      id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
+    model:
+      id: ba38d01f-9612-575e-8d1e-0db83d0e2634
+  - id: bb79eabd-8d6e-57e1-9428-fd9dc2b9cbad
+    name: openid-connect
+    config:
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: http://host.docker.internal:18091
+      principals:
+        directory: my-directory
+        enabled: true
+    route:
+      id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+  - id: a26814ac-2155-5930-a3bc-bc08427fa26f
+    name: openid-connect
+    config:
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: http://host.docker.internal:18092
+      principals:
+        directory: my-directory
+        enabled: true
+    route:
+      id: 2384fe9d-eacc-5ac2-ae4c-4752cc597f81
+  - id: bbefa2a8-2cc8-5081-91f2-2035dfc2b119
+    name: openid-connect
+    config:
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: http://host.docker.internal:18091
+      principals:
+        directory: my-directory
+        enabled: true
+    route:
+      id: f8dbb1e3-3242-5afd-8b50-4d8b9022d717
+  - id: baf896bf-f98f-5e05-9928-bf72caf9ee2f
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: subscription-a
+          providers:
+            - openai
+    route:
+      id: f8dbb1e3-3242-5afd-8b50-4d8b9022d717
+  - id: 2e75e110-d4b1-515c-a07d-abfb5aba8365
+    name: openid-connect
+    config:
+      audience_required:
+        - claude-code
+      auth_methods:
+        - bearer
+      bearer_token_header_name: x-kong-id-token
+      credential_claim:
+        - sub
+      issuer: http://host.docker.internal:18092
+      principals:
+        directory: my-directory
+        enabled: true
+    route:
+      id: 429a6d88-9509-5b11-bba4-481e311c97ba
+  - id: 076864b4-95f6-5e43-a644-dceaf7aade0c
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: subscription-b
+          providers:
+            - openai
+    route:
+      id: 429a6d88-9509-5b11-bba4-481e311c97ba
+ai_models:
+  - id: 8564ebf6-d776-5252-b1a8-16e3bad3e8ae
+    name: subscription-a
+  - id: ba38d01f-9612-575e-8d1e-0db83d0e2634
+    name: subscription-b

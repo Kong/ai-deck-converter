@@ -1,0 +1,89 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /subscription/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: openai-models-subscription
+        paths:
+          - ~/subscription/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+  - name: budget-status-x-kong-id-token
+    host: localhost
+    routes:
+      - name: budget-status-x-kong-id-token
+        paths:
+          - /mcp/taken
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: conversion-listener
+              server:
+                timeout: 10000
+              tools:
+                - description: Search
+                  host: mcp.internal
+                  method: GET
+                  name: search
+                  path: /search
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5.4
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: subscription
+            name: gpt-5.4
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: subscription
+  - name: openid-connect
+    config:
+      bearer_token_header_name: x-kong-id-token
+      issuer: https://subscriptions.auth0.com/
+    route: openai-chat
+  - name: openid-connect
+    config:
+      bearer_token_header_name: x-kong-id-token
+      issuer: https://subscriptions.auth0.com/
+    route: openai-models-subscription
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: subscription
+          providers:
+            - openai
+    route: openai-models-subscription
+ai_models:
+  - name: subscription

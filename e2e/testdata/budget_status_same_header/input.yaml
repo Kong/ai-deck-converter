@@ -1,0 +1,45 @@
+# Two openid-connect strategies read the subscription token from the same
+# header. The converter keeps the first strategy and warns.
+budget_status:
+  exposed: true
+models:
+  - name: subscription-a
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/subscription-a]}}
+    targets: [{name: gpt-5.4, provider: provider-a, config: {type: openai}}]
+    access: {auth_strategies: [subscription-sso-a]}
+  - name: subscription-b
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/subscription-b]}}
+    targets: [{name: gpt-5.4, provider: provider-b, config: {type: openai}}]
+    access: {auth_strategies: [subscription-sso-b]}
+model_providers:
+  - {name: provider-a, type: openai}
+  - {name: provider-b, type: openai}
+auth_strategies:
+  - name: subscription-sso-a
+    type: openid-connect
+    config:
+      issuer: http://host.docker.internal:18091
+      auth_methods: [bearer]
+      bearer_token_header_name: x-kong-id-token
+      audience_required: [claude-code]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory
+  - name: subscription-sso-b
+    type: openid-connect
+    config:
+      issuer: http://host.docker.internal:18092
+      auth_methods: [bearer]
+      bearer_token_header_name: x-kong-id-token
+      audience_required: [claude-code]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory

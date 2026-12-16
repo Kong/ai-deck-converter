@@ -1,0 +1,27 @@
+# An MCP server holds the name of the budget route for x-kong-id-token.
+budget_status:
+  exposed: true
+models:
+  - name: subscription
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/subscription]}}
+    targets: [{name: gpt-5.4, provider: p, config: {type: openai}}]
+    access: {auth_strategies: [subscription-sso]}
+model_providers:
+  - {name: p, type: openai}
+mcp_servers:
+  - type: conversion-listener
+    name: budget-status-x-kong-id-token
+    config:
+      route: {paths: [/mcp/taken]}
+      server: {timeout: 10000}
+    tools:
+      - {name: search, description: Search, method: GET, path: /search, host: mcp.internal}
+auth_strategies:
+  - name: subscription-sso
+    type: openid-connect
+    config:
+      issuer: https://subscriptions.auth0.com/
+      bearer_token_header_name: x-kong-id-token

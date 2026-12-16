@@ -1,0 +1,22 @@
+# A client-credentials strategy reads no bearer header. A budget read from it
+# sends no x-kong-id-token, so the strategy belongs on the shared route.
+budget_status:
+  exposed: true
+models:
+  - name: service
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/service]}}
+    targets: [{name: gpt-5.4, provider: p, config: {type: openai}}]
+    access: {auth_strategies: [client-credentials]}
+model_providers:
+  - {name: p, type: openai}
+auth_strategies:
+  - name: client-credentials
+    type: openid-connect
+    config:
+      issuer: https://company.okta.com/oauth2/default
+      auth_methods: [client_credentials]
+      bearer_token_header_name: x-kong-id-token
+      principals: {enabled: true}

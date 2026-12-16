@@ -1,0 +1,31 @@
+# Two key-auth strategies on one gateway. The shared budget route keeps one.
+budget_status:
+  exposed: true
+models:
+  - name: keys-a
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/keys-a]}}
+    targets: [{name: gpt-5.4, provider: p, config: {type: openai}}]
+    access: {auth_strategies: [keys-a]}
+  - name: keys-b
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/keys-b]}}
+    targets: [{name: gpt-5.4, provider: p, config: {type: openai}}]
+    access: {auth_strategies: [keys-b]}
+model_providers:
+  - {name: p, type: openai}
+auth_strategies:
+  - name: keys-a
+    type: key-auth
+    config:
+      key_names: [x-api-key]
+      principals: {enabled: true, directory: my-directory}
+  - name: keys-b
+    type: key-auth
+    config:
+      key_names: [x-api-key-2]
+      principals: {enabled: true, directory: my-directory}

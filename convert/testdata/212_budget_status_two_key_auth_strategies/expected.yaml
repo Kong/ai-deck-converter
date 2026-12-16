@@ -1,0 +1,176 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /keys-a/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: openai-chat-2
+        paths:
+          - /keys-b/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: openai-models-keys-a
+        paths:
+          - ~/keys-a/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-keys-b
+        paths:
+          - ~/keys-b/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+  - name: budget-status
+    url: http://budget-status.upstream.local
+    routes:
+      - name: budget-status
+        paths:
+          - ~/v1/account/budgets/?$
+        plugins:
+          - name: key-auth
+            config:
+              anonymous: budget-status-anonymous
+              identity_realms: []
+              key_names:
+                - x-api-key
+              principals:
+                directory: my-directory
+                enabled: true
+          - name: ai-budget-status
+routes:
+  - name: budget-status-well-known
+    paths:
+      - ~/\.well-known/budget-status/?$
+    methods:
+      - GET
+    plugins:
+      - name: request-termination
+        config:
+          status_code: 307
+      - name: response-transformer
+        config:
+          add:
+            headers:
+              - Location:/v1/account/budgets
+consumers:
+  - username: budget-status-anonymous
+    custom_id: budget-status-anonymous
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5.4
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: keys-a
+            name: gpt-5.4
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat
+    model: keys-a
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5.4
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: keys-b
+            name: gpt-5.4
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: keys-b
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        directory: my-directory
+        enabled: true
+    route: openai-chat
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key-2
+      principals:
+        directory: my-directory
+        enabled: true
+    route: openai-chat-2
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key
+      principals:
+        directory: my-directory
+        enabled: true
+    route: openai-models-keys-a
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: keys-a
+          providers:
+            - openai
+    route: openai-models-keys-a
+  - name: key-auth
+    config:
+      identity_realms: []
+      key_names:
+        - x-api-key-2
+      principals:
+        directory: my-directory
+        enabled: true
+    route: openai-models-keys-b
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: keys-b
+          providers:
+            - openai
+    route: openai-models-keys-b
+ai_models:
+  - name: keys-a
+  - name: keys-b

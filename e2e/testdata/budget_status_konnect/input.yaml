@@ -1,0 +1,60 @@
+# The Claude subscriptions layout for the Konnect-mode case. Each strategy
+# enables Kong Identity principals, so the budget plugin gets a principal.
+budget_status:
+  exposed: true
+models:
+  - name: company
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/company]}}
+    targets: [{name: gpt-5.4, provider: company-provider, config: {type: openai}}]
+    access: {auth_strategies: [company-sso, company-keys]}
+  - name: subscription
+    type: model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    config: {route: {paths: [/subscription]}}
+    targets: [{name: gpt-5.4, provider: subscription-provider, config: {type: openai}}]
+    access: {auth_strategies: [subscription-sso]}
+model_providers:
+  - {name: company-provider, type: openai}
+  - {name: subscription-provider, type: openai}
+consumers:
+  - name: dev
+    type: api-key
+    credentials:
+      - name: dev-key
+        type: api-key
+        api_key: e2e-static-key
+auth_strategies:
+  - name: company-sso
+    type: openid-connect
+    config:
+      issuer: http://host.docker.internal:18091
+      auth_methods: [bearer]
+      bearer_token_header_name: "authorization:bearer"
+      audience_required: [ai-gateway]
+      scopes_required: [ai-gateway.use]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory
+  - name: subscription-sso
+    type: openid-connect
+    config:
+      issuer: http://host.docker.internal:18092
+      auth_methods: [bearer]
+      bearer_token_header_name: x-kong-id-token
+      audience_required: [claude-code]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+        directory: my-directory
+  - name: company-keys
+    type: key-auth
+    config:
+      key_names: [x-api-key]
+      principals:
+        enabled: true
+        directory: my-directory

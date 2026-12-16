@@ -1,0 +1,76 @@
+# Two openid-connect strategies read the subscription token from the same
+# header. A budget read carries no other signal, so the converter cannot tell
+# the two sets apart.
+budget_status:
+  exposed: true
+models:
+  - name: subscription-a
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: anthropic
+    config:
+      route:
+        paths: [/subscription-a]
+    targets:
+      - name: claude-sonnet-4-5
+        provider: provider-a
+        config:
+          type: anthropic
+    access:
+      auth_strategies: [subscription-sso-a]
+  - name: subscription-b
+    type: model
+    capabilities: [generate]
+    formats:
+      - type: anthropic
+    config:
+      route:
+        paths: [/subscription-b]
+    targets:
+      - name: claude-sonnet-4-5
+        provider: provider-b
+        config:
+          type: anthropic
+    access:
+      auth_strategies: [subscription-sso-b]
+model_providers:
+  - name: provider-a
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer {vault://ai/provider-a-token}
+  - name: provider-b
+    type: anthropic
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: Bearer {vault://ai/provider-b-token}
+auth_strategies:
+  - name: subscription-sso-a
+    type: openid-connect
+    config:
+      issuer: https://subscriptions-a.auth0.com/
+      auth_methods: [bearer]
+      bearer_token_header_name: x-kong-id-token
+      audience_required: [claude-code]
+      scopes_required: [subscription-a.use]
+      credential_claim: [sub]
+      principals:
+        enabled: true
+  - name: subscription-sso-b
+    type: openid-connect
+    config:
+      issuer: https://subscriptions-b.auth0.com/
+      auth_methods: [bearer]
+      bearer_token_header_name: x-kong-id-token
+      audience_required: [claude-code]
+      scopes_required: [subscription-b.use]
+      credential_claim: [sub]
+      principals:
+        enabled: true

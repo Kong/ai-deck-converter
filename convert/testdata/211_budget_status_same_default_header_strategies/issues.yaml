@@ -1,0 +1,8 @@
+- code: ROUTING_CONFLICT
+  reason: auth strategies "company-sso-a" and "company-sso-b" share the budget status route, which has no header rule. The route keeps the first strategy only. Kong keeps one openid-connect plugin per route, so the callers of "company-sso-b" are refused.
+  source:
+    kind: budget_status
+    name: budget-status
+    fields:
+      - exposed
+  severity: WARNING
