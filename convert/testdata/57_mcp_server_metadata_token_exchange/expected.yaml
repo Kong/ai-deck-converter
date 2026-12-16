@@ -3,7 +3,7 @@ services:
   - name: mcp-no-metadata
     host: localhost
     routes:
-      - name: mcp-no-metadata
+      - name: mcp-no-metadata-route
         paths:
           - /mcp/no-meta
         plugins:

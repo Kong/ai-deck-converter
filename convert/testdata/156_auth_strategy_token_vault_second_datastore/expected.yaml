@@ -3,7 +3,7 @@ services:
   - name: tools-a
     url: https://a.internal.kongair.com
     routes:
-      - name: tools-a
+      - name: tools-a-route
         paths:
           - /mcp/tools-a
         plugins:
@@ -33,7 +33,7 @@ services:
   - name: tools-b
     url: https://b.internal.kongair.com
     routes:
-      - name: tools-b
+      - name: tools-b-route
         paths:
           - /mcp/tools-b
         plugins:

@@ -78,7 +78,6 @@ var allFeatures = []Feature{
 	FeatureHTTPAgentUpstreamAuth,
 	FeatureMeta,
 	FeatureBudgetStatus,
-	FeatureMCPRouteIdentity,
 	FeatureMantleStandardPath,
 	FeatureMCPSinglePassConversion,
 }
