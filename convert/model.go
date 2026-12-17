@@ -1381,12 +1381,17 @@ func (c *Converter) convertVideoLifecycle(
 	if err != nil {
 		return err
 	}
+	lifecycleEmbeddings, err := c.resolveEmbeddings(src, balancerExtra(candidate.model.Config.Balancer, "embeddings"))
+	if err != nil {
+		return err
+	}
 	pg := &proxyGroup{
 		routeName:         routeName,
 		llmFormat:         candidate.section,
 		genaiCategory:     candidate.spec.GenaiCategory,
 		balancer:          c.balancerConfig(candidate.model.Config.Balancer),
 		vectordb:          lifecycleVectorDB,
+		embeddings:        lifecycleEmbeddings,
 		tokenVault:        st.tokenVaults[candidate.model],
 		conversationState: lifecycleConversationState,
 		responseStreaming: candidate.model.Config.ResponseStreaming,
