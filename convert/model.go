@@ -2335,11 +2335,11 @@ func (c *Converter) checkSemanticBalancer(src ConversionIssueSource, m *aigw.Mod
 		return nil
 	}
 	if balancerExtra(m.Config.Balancer, "embeddings") == nil {
-		return c.fail(src.at("config.balancer.embeddings"), ConfigFieldInvalid,
+		return c.fail(src.at("config.balancer.embeddings"), MissingRequiredConfigField,
 			"model %q: the semantic balancer algorithm requires config.balancer.embeddings", m.Name)
 	}
 	if ds == nil && balancerExtra(m.Config.Balancer, "vectordb") == nil {
-		return c.fail(src.at("config.balancer.vectordb", "datastores"), ConfigFieldInvalid,
+		return c.fail(src.at("config.balancer.vectordb", "datastores"), MissingRequiredConfigField,
 			"model %q: the semantic balancer algorithm requires config.balancer.vectordb "+
 				"or a datastore with purpose %q", m.Name, modelDatastorePurposeSemanticBalancer)
 	}

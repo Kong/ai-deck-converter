@@ -573,7 +573,7 @@ and `formats` beyond the first.
 - **Semantic balancer.** A model with the `semantic` balancer needs
   `config.balancer.embeddings` and a vector store: `config.balancer.vectordb`
   or a `semantic-balancer` datastore. A model that lacks either is left out with
-  a `CONFIG_FIELD_INVALID` error. `ai-proxy-advanced` requires both, AIGW 2.4
+  a `MISSING_REQUIRED_CONFIG_FIELD` error. `ai-proxy-advanced` requires both, AIGW 2.4
   rejects the plugin in its schema, and the data plane then refuses the whole
   config.
 - **Passthrough models.** A passthrough model cannot share its base path with

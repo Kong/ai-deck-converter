@@ -1,4 +1,4 @@
-- code: CONFIG_FIELD_INVALID
+- code: MISSING_REQUIRED_CONFIG_FIELD
   reason: 'model "no-embeddings": the semantic balancer algorithm requires config.balancer.embeddings'
   source:
     kind: model
@@ -6,7 +6,7 @@
     fields:
       - config.balancer.embeddings
   severity: ERROR
-- code: CONFIG_FIELD_INVALID
+- code: MISSING_REQUIRED_CONFIG_FIELD
   reason: 'model "no-vectordb": the semantic balancer algorithm requires config.balancer.vectordb or a datastore with purpose "semantic-balancer"'
   source:
     kind: model
