@@ -783,7 +783,7 @@ func PluginProvider(providerType string) string {
 // GeminiOptionKeys are target-config keys that nest under model.options.gemini
 // for the gemini provider type.
 var GeminiOptionKeys = map[string]bool{
-	"location_id": true, "api_endpoint": true, "endpoint_id": true, "project_id": true,
+	"location_id": true, "api_endpoint": true, "endpoint_id": true, "project_id": true, "service": true,
 }
 
 // BedrockOptionKeys are target-config keys that nest under model.options.bedrock.
