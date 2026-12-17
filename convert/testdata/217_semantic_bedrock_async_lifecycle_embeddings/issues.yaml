@@ -1,0 +1,8 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: 'model "semantic-bedrock-video": video lifecycle route has multiple targets; requests without a model alias may reach a different target than creation'
+  source:
+    kind: model
+    name: semantic-bedrock-video
+    fields:
+      - targets
+  severity: WARNING

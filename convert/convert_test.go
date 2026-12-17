@@ -1728,6 +1728,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}
         vectordb: {strategy: redis, dimensions: 1536, distance_metric: cosine}
 model_providers:
   - name: p1
@@ -1768,6 +1769,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}
         vectordb: {strategy: ` + tc.strategy + `, dimensions: 1536, distance_metric: cosine}
 model_providers:
   - name: p1
@@ -1861,6 +1863,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}
         vectordb: {strategy: pgvector, dimensions: 1024, distance_metric: cosine}
 model_providers:
   - name: p1
@@ -1892,7 +1895,7 @@ models:
     datastores: [{name: ds}]
     config:
       route: {paths: [/v1]}
-      balancer: {algorithm: semantic}
+      balancer: {algorithm: semantic, embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}}
   - type: api
     name: files-api-2
     capabilities: [files]
@@ -1937,7 +1940,7 @@ models:
     datastores: [{name: ds}]
     config:
       route: {paths: [/v1]}
-      balancer: {algorithm: semantic}
+      balancer: {algorithm: semantic, embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}}
 model_providers:
   - name: p1
     type: openai
@@ -1962,7 +1965,7 @@ models:
     datastores: [{name: ds1}]
     config:
       route: {paths: [/v1]}
-      balancer: {algorithm: semantic}
+      balancer: {algorithm: semantic, embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}}
   - type: api
     name: files-api-2
     capabilities: [files]
@@ -1974,7 +1977,7 @@ models:
     datastores: [{name: ds2}]
     config:
       route: {paths: [/v1]}
-      balancer: {algorithm: semantic}
+      balancer: {algorithm: semantic, embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}}
 model_providers:
   - name: p1
     type: openai
@@ -2012,6 +2015,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        embeddings: {provider: p1, model: {name: text-embedding-3-small, config: {type: openai}}}
         vectordb:
           strategy: pgvector
           dimensions: 1024

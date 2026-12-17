@@ -56,6 +56,14 @@ plugins:
             name: gpt-4o
             provider: openai
           route_type: llm/v1/chat
+      vectordb:
+        dimensions: 1024
+        distance_metric: cosine
+        redis:
+          host: 127.0.0.1
+          port: 6379
+        strategy: redis
+        threshold: 0.7
     route: openai-chat
     model: semantic-lb
   - name: ai-models-list

@@ -1,0 +1,126 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: bedrock-async-invoke
+        paths:
+          - /chat/async-invoke
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: bedrock-async-invoke-lifecycle
+        paths:
+          - /chat/async-invoke
+        methods:
+          - GET
+        strip_path: true
+        tags:
+          - aigw:video-lifecycle
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 20000000
+      sources:
+        - body_path: modelId
+          source: body
+    route: bedrock-async-invoke
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: semantic
+      embeddings:
+        auth:
+          aws_access_key_id: '{vault://env/aws-key-id}'
+          aws_secret_access_key: '{vault://env/aws-secret}'
+        model:
+          name: amazon.titan-embed-text-v2:0
+          provider: bedrock
+      genai_category: video/generation
+      llm_format: bedrock
+      max_request_body_size: 20000000
+      targets:
+        - auth:
+            aws_access_key_id: '{vault://env/aws-key-id}'
+            aws_secret_access_key: '{vault://env/aws-secret}'
+          description: Photosynthesis
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: semantic-bedrock-video
+            name: amazon.nova-reel-v1:0
+            provider: bedrock
+          route_type: video/v1/videos/generations
+        - auth:
+            aws_access_key_id: '{vault://env/aws-key-id}'
+            aws_secret_access_key: '{vault://env/aws-secret}'
+          description: Python
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: semantic-bedrock-video
+            name: amazon.nova-reel-v1:1
+            provider: bedrock
+          route_type: video/v1/videos/generations
+      vectordb:
+        dimensions: 1024
+        distance_metric: cosine
+        redis:
+          host: redis
+          port: 6379
+        strategy: redis
+        threshold: 1
+    route: bedrock-async-invoke
+    model: semantic-bedrock-video
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: semantic
+      embeddings:
+        auth:
+          aws_access_key_id: '{vault://env/aws-key-id}'
+          aws_secret_access_key: '{vault://env/aws-secret}'
+        model:
+          name: amazon.titan-embed-text-v2:0
+          provider: bedrock
+      genai_category: video/generation
+      llm_format: bedrock
+      max_request_body_size: 20000000
+      model_name_header: false
+      targets:
+        - auth:
+            aws_access_key_id: '{vault://env/aws-key-id}'
+            aws_secret_access_key: '{vault://env/aws-secret}'
+          description: Photosynthesis
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: amazon.nova-reel-v1:0
+            provider: bedrock
+          route_type: video/v1/videos/generations
+        - auth:
+            aws_access_key_id: '{vault://env/aws-key-id}'
+            aws_secret_access_key: '{vault://env/aws-secret}'
+          description: Python
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: amazon.nova-reel-v1:1
+            provider: bedrock
+          route_type: video/v1/videos/generations
+      vectordb:
+        dimensions: 1024
+        distance_metric: cosine
+        redis:
+          host: redis
+          port: 6379
+        strategy: redis
+        threshold: 1
+    route: bedrock-async-invoke-lifecycle
+ai_models:
+  - name: semantic-bedrock-video

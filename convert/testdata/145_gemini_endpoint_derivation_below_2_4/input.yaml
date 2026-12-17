@@ -86,6 +86,13 @@ models:
       route: {paths: [/lb]}
       balancer:
         algorithm: semantic
+        vectordb:
+          strategy: redis
+          distance_metric: cosine
+          threshold: 0.7
+          dimensions: 1024
+          host: 127.0.0.1
+          port: 6379
         embeddings:
           provider: gemini-prod
           model:
