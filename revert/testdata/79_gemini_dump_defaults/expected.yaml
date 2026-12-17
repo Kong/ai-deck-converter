@@ -1,0 +1,105 @@
+models:
+  - type: model
+    name: solo-gemini
+    capabilities:
+      - agentic
+    formats:
+      - type: gemini
+    targets:
+      - name: gemini-2.5-pro
+        weight: 100
+        allow_auth_override: false
+        provider: gemini-env
+        config:
+          anthropic_version: null
+          azure_api_version: "2023-05-15"
+          azure_deployment_id: null
+          azure_foundry_domain: services.ai.azure.com
+          azure_foundry_path_prefix: /openai/v1
+          azure_foundry_resource: null
+          azure_instance: null
+          azure_service: azure-openai
+          cache_read_cost: null
+          cache_read_cost_list: null
+          cache_write_cost: null
+          cache_write_cost_list: null
+          cohere: null
+          context_window_factor: null
+          dashscope: null
+          databricks: null
+          embeddings_dimensions: null
+          huggingface: null
+          input_cost: null
+          input_cost_list: null
+          kimi: null
+          llama2_format: null
+          max_tokens: null
+          mistral_format: null
+          output_cost: null
+          output_cost_list: null
+          sagemaker: null
+          service_tier_factor: null
+          temperature: null
+          top_k: null
+          top_p: null
+          type: gemini
+          upstream_base_url: null
+    config:
+      route:
+        paths:
+          - /solo
+        protocols:
+          - https
+        strip_path: false
+        preserve_host: false
+        https_redirect_status_code: 426
+        regex_priority: 0
+        path_handling: v0
+        request_buffering: true
+        response_buffering: true
+        tags:
+          - managed_by:deck-ai
+      logging:
+        payloads: false
+        statistics: true
+      response_streaming: allow
+      max_request_body_size: 8388608
+      model:
+        name_header: true
+      balancer:
+        algorithm: round-robin
+        classifier: null
+        connect_timeout: 60000
+        cost_quality_tradeoff: null
+        fail_timeout: 10000
+        failover_criteria:
+          - error
+          - timeout
+        hash_on_header: X-Kong-LLM-Request-ID
+        latency_strategy: tpot
+        margin: null
+        max_fails: 0
+        read_timeout: 60000
+        retries: 5
+        session_affinity:
+          enabled: true
+          storage:
+            type: local
+          ttl: 21600
+        slots: 10000
+        strategy: null
+        tokens_count_strategy: total-tokens
+        write_timeout: 60000
+    labels:
+      managed_by: deck-ai
+model_providers:
+  - type: gemini
+    name: gemini-env
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: '{vault://env/gemini-key}'
+        use_managed_identity: false
+        use_gcp_service_account: false

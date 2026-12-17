@@ -1,0 +1,327 @@
+# A live-gateway dump of one gemini model. Kong fills every schema default:
+# null option keys, the conversation_state block, weight 100, and a null
+# upstream_base_url on both interactions routes. One target serves both
+# routes, so the null must not split it in two on revert.
+_format_version: "3.0"
+ai_models:
+- alias: solo-gemini
+  name: solo-gemini
+  tags:
+  - managed_by:deck-ai
+services:
+- connect_timeout: 60000
+  enabled: true
+  host: ai-gateway.upstream.local
+  name: ai-gateway
+  port: 80
+  protocol: http
+  read_timeout: 60000
+  retries: 5
+  routes:
+  - https_redirect_status_code: 426
+    methods:
+    - GET
+    - POST
+    - OPTIONS
+    name: gemini-beta-responses
+    path_handling: v0
+    paths:
+    - /solo/v1beta/interactions
+    plugins:
+    - config:
+        max_request_body_size: 8388608
+        sources:
+        - body_path: model
+          header_name: null
+          path_pattern: null
+          pcre_capture_name: null
+          pcre_pattern: null
+          source: body
+      enabled: true
+      name: ai-model-selector
+      protocols:
+      - grpc
+      - grpcs
+      - http
+      - https
+      tags:
+      - managed_by:deck-ai
+    - config:
+        acls: null
+        balancer:
+          algorithm: round-robin
+          classifier: null
+          connect_timeout: 60000
+          cost_quality_tradeoff: null
+          fail_timeout: 10000
+          failover_criteria:
+          - error
+          - timeout
+          hash_on_header: X-Kong-LLM-Request-ID
+          latency_strategy: tpot
+          margin: null
+          max_fails: 0
+          read_timeout: 60000
+          retries: 5
+          slots: 10000
+          strategy: null
+          tokens_count_strategy: total-tokens
+          write_timeout: 60000
+        conversation_state:
+          enabled: true
+          redis: null
+          strategy: local
+          ttl: 21600
+        embeddings: null
+        genai_category: text/generation
+        llm_format: gemini
+        max_request_body_size: 8388608
+        model_name_header: true
+        proxy_config: null
+        response_streaming: allow
+        targets:
+        - auth:
+            allow_override: false
+            aws_access_key_id: null
+            aws_secret_access_key: null
+            aws_session_token: null
+            azure_client_id: null
+            azure_client_secret: null
+            azure_tenant_id: null
+            azure_use_managed_identity: false
+            gcp_metadata_url: null
+            gcp_oauth_token_url: null
+            gcp_service_account_json: null
+            gcp_use_service_account: false
+            gcp_workload_identity_federation_auth_json: null
+            gcp_workload_identity_federation_source: null
+            header_name: Authorization
+            header_value: '{vault://env/gemini-key}'
+            param_location: null
+            param_name: null
+            param_value: null
+          description: gemini-2.5-pro
+          logging:
+            log_payloads: false
+            log_statistics: true
+            opentelemetry_attribute_keys_format: openllmetry
+          metadata: null
+          model:
+            model_alias: null
+            name: gemini-2.5-pro
+            options:
+              anthropic_version: null
+              azure_api_version: "2023-05-15"
+              azure_deployment_id: null
+              azure_foundry_domain: services.ai.azure.com
+              azure_foundry_path_prefix: /openai/v1
+              azure_foundry_resource: null
+              azure_instance: null
+              azure_service: azure-openai
+              bedrock: null
+              cache_read_cost: null
+              cache_read_cost_list: null
+              cache_write_cost: null
+              cache_write_cost_list: null
+              cohere: null
+              context_window_factor: null
+              dashscope: null
+              databricks: null
+              embeddings_dimensions: null
+              gemini: null
+              huggingface: null
+              input_cost: null
+              input_cost_list: null
+              kimi: null
+              llama2_format: null
+              max_tokens: null
+              mistral_format: null
+              output_cost: null
+              output_cost_list: null
+              sagemaker: null
+              service_tier_factor: null
+              temperature: null
+              top_k: null
+              top_p: null
+              upstream_base_url: null
+              upstream_url: https://generativelanguage.googleapis.com/v1beta/interactions
+            provider: gemini
+          route_type: llm/v1/responses
+          weight: 100
+        vectordb: null
+      enabled: true
+      model: solo-gemini
+      name: ai-proxy-advanced
+      protocols:
+      - grpc
+      - grpcs
+      - http
+      - https
+      - ws
+      - wss
+      tags:
+      - managed_by:deck-ai
+    preserve_host: false
+    protocols:
+    - https
+    regex_priority: 0
+    request_buffering: true
+    response_buffering: true
+    strip_path: false
+    tags:
+    - managed_by:deck-ai
+  - https_redirect_status_code: 426
+    methods:
+    - GET
+    - POST
+    - OPTIONS
+    name: gemini-responses
+    path_handling: v0
+    paths:
+    - /solo/v1/interactions
+    plugins:
+    - config:
+        max_request_body_size: 8388608
+        sources:
+        - body_path: model
+          header_name: null
+          path_pattern: null
+          pcre_capture_name: null
+          pcre_pattern: null
+          source: body
+      enabled: true
+      name: ai-model-selector
+      protocols:
+      - grpc
+      - grpcs
+      - http
+      - https
+      tags:
+      - managed_by:deck-ai
+    - config:
+        acls: null
+        balancer:
+          algorithm: round-robin
+          classifier: null
+          connect_timeout: 60000
+          cost_quality_tradeoff: null
+          fail_timeout: 10000
+          failover_criteria:
+          - error
+          - timeout
+          hash_on_header: X-Kong-LLM-Request-ID
+          latency_strategy: tpot
+          margin: null
+          max_fails: 0
+          read_timeout: 60000
+          retries: 5
+          slots: 10000
+          strategy: null
+          tokens_count_strategy: total-tokens
+          write_timeout: 60000
+        conversation_state:
+          enabled: true
+          redis: null
+          strategy: local
+          ttl: 21600
+        embeddings: null
+        genai_category: text/generation
+        llm_format: gemini
+        max_request_body_size: 8388608
+        model_name_header: true
+        proxy_config: null
+        response_streaming: allow
+        targets:
+        - auth:
+            allow_override: false
+            aws_access_key_id: null
+            aws_secret_access_key: null
+            aws_session_token: null
+            azure_client_id: null
+            azure_client_secret: null
+            azure_tenant_id: null
+            azure_use_managed_identity: false
+            gcp_metadata_url: null
+            gcp_oauth_token_url: null
+            gcp_service_account_json: null
+            gcp_use_service_account: false
+            gcp_workload_identity_federation_auth_json: null
+            gcp_workload_identity_federation_source: null
+            header_name: Authorization
+            header_value: '{vault://env/gemini-key}'
+            param_location: null
+            param_name: null
+            param_value: null
+          description: gemini-2.5-pro
+          logging:
+            log_payloads: false
+            log_statistics: true
+            opentelemetry_attribute_keys_format: openllmetry
+          metadata: null
+          model:
+            model_alias: null
+            name: gemini-2.5-pro
+            options:
+              anthropic_version: null
+              azure_api_version: "2023-05-15"
+              azure_deployment_id: null
+              azure_foundry_domain: services.ai.azure.com
+              azure_foundry_path_prefix: /openai/v1
+              azure_foundry_resource: null
+              azure_instance: null
+              azure_service: azure-openai
+              bedrock: null
+              cache_read_cost: null
+              cache_read_cost_list: null
+              cache_write_cost: null
+              cache_write_cost_list: null
+              cohere: null
+              context_window_factor: null
+              dashscope: null
+              databricks: null
+              embeddings_dimensions: null
+              gemini: null
+              huggingface: null
+              input_cost: null
+              input_cost_list: null
+              kimi: null
+              llama2_format: null
+              max_tokens: null
+              mistral_format: null
+              output_cost: null
+              output_cost_list: null
+              sagemaker: null
+              service_tier_factor: null
+              temperature: null
+              top_k: null
+              top_p: null
+              upstream_base_url: null
+              upstream_url: https://generativelanguage.googleapis.com/v1/interactions
+            provider: gemini
+          route_type: llm/v1/responses
+          weight: 100
+        vectordb: null
+      enabled: true
+      model: solo-gemini
+      name: ai-proxy-advanced
+      protocols:
+      - grpc
+      - grpcs
+      - http
+      - https
+      - ws
+      - wss
+      tags:
+      - managed_by:deck-ai
+    preserve_host: false
+    protocols:
+    - https
+    regex_priority: 0
+    request_buffering: true
+    response_buffering: true
+    strip_path: false
+    tags:
+    - managed_by:deck-ai
+  tags:
+  - managed_by:deck-ai
+  write_timeout: 60000
