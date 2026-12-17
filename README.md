@@ -570,6 +570,12 @@ and `formats` beyond the first.
   has no `issuer` (`MISSING_REQUIRED_CONFIG_FIELD`), and otherwise gives an
   `openid-connect` plugin, not `ai-mcp-oauth2`.
 - **Labels** are lossy as tags when a value contains `:`.
+- **Semantic balancer.** A model with the `semantic` balancer needs
+  `config.balancer.embeddings` and a vector store: `config.balancer.vectordb`
+  or a `semantic-balancer` datastore. A model that lacks either is left out with
+  a `MISSING_REQUIRED_CONFIG_FIELD` error. `ai-proxy-advanced` requires both, AIGW 2.4
+  rejects the plugin in its schema, and the data plane then refuses the whole
+  config.
 - **Passthrough models.** A passthrough model cannot share its base path with
   another passthrough model, be combined with another format, or use the
   `semantic` or `intelligent` balancer. Each leaves out the model with an error. A databricks

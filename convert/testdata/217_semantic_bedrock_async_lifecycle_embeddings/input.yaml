@@ -1,0 +1,49 @@
+models:
+  # A semantic model on the bedrock format that serves video gets the async
+  # invoke lifecycle route too. Its ai-proxy-advanced plugin must carry the
+  # embeddings block like the other plugins of the model.
+  - type: model
+    name: semantic-bedrock-video
+    capabilities: [video]
+    formats:
+      - type: bedrock
+    targets:
+      - name: amazon.nova-reel-v1:0
+        provider: bedrock-main
+        semantic_description: Photosynthesis
+        config:
+          type: bedrock
+      - name: amazon.nova-reel-v1:1
+        provider: bedrock-main
+        semantic_description: Python
+        config:
+          type: bedrock
+    policies: []
+    access:
+      acls: {allow: [], deny: []}
+    config:
+      route:
+        paths: [/chat]
+      balancer:
+        algorithm: semantic
+        vectordb:
+          strategy: redis
+          distance_metric: cosine
+          threshold: 1
+          dimensions: 1024
+          host: redis
+          port: 6379
+        embeddings:
+          provider: bedrock-main
+          model:
+            name: amazon.titan-embed-text-v2:0
+            config:
+              type: bedrock
+model_providers:
+  - type: bedrock
+    name: bedrock-main
+    config:
+      auth:
+        type: aws
+        access_key_id: "{vault://env/aws-key-id}"
+        secret_access_key: "{vault://env/aws-secret}"

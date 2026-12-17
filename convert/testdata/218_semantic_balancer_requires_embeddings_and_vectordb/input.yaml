@@ -1,0 +1,97 @@
+models:
+  # ai-proxy-advanced requires embeddings and a vector store for the semantic
+  # algorithm. A model that lacks either is left out with an error, because the
+  # data plane would refuse the whole config for the plugin.
+  - type: model
+    name: no-embeddings
+    capabilities: [generate]
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4o
+        provider: openai-main
+        semantic_description: general
+        config: {type: openai}
+    policies: []
+    access:
+      acls: {allow: [], deny: []}
+    config:
+      route:
+        paths: [/no-embeddings]
+      balancer:
+        algorithm: semantic
+        vectordb:
+          strategy: redis
+          distance_metric: cosine
+          dimensions: 1024
+          host: redis
+          port: 6379
+  - type: model
+    name: no-vectordb
+    capabilities: [generate]
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4o
+        provider: openai-main
+        semantic_description: general
+        config: {type: openai}
+    policies: []
+    access:
+      acls: {allow: [], deny: []}
+    config:
+      route:
+        paths: [/no-vectordb]
+      balancer:
+        algorithm: semantic
+        embeddings:
+          provider: openai-main
+          model:
+            name: text-embedding-3-small
+            config: {type: openai}
+  # A semantic-balancer datastore supplies the vector store.
+  - type: model
+    name: datastore-vectordb
+    capabilities: [generate]
+    formats:
+      - type: openai
+    targets:
+      - name: gpt-4o
+        provider: openai-main
+        semantic_description: general
+        config: {type: openai}
+    policies: []
+    access:
+      acls: {allow: [], deny: []}
+    datastores:
+      - name: shared-pgvector
+    config:
+      route:
+        paths: [/datastore-vectordb]
+      balancer:
+        algorithm: semantic
+        vectordb:
+          strategy: pgvector
+          distance_metric: cosine
+          dimensions: 1024
+          threshold: 0.7
+        embeddings:
+          provider: openai-main
+          model:
+            name: text-embedding-3-small
+            config: {type: openai}
+model_providers:
+  - type: openai
+    name: openai-main
+    config:
+      auth:
+        type: basic
+        headers:
+          - name: Authorization
+            value: "{vault://env/openai-key}"
+datastores:
+  - type: vectordb
+    name: shared-pgvector
+    config:
+      host: pg.internal
+      port: 5432

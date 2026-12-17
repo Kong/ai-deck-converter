@@ -54,6 +54,14 @@ plugins:
                 embeddings_normalize: true
             provider: bedrock
           route_type: llm/v1/embeddings
+      vectordb:
+        dimensions: 1024
+        distance_metric: cosine
+        redis:
+          host: 127.0.0.1
+          port: 6379
+        strategy: redis
+        threshold: 0.7
     route: bedrock-invoke
     model: titan-embed-text-v2
 ai_models:

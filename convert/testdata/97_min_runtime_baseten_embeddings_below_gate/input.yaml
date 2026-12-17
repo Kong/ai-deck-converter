@@ -30,6 +30,13 @@ models:
       route: {paths: [/explicit]}
       balancer:
         algorithm: semantic
+        vectordb:
+          strategy: redis
+          distance_metric: cosine
+          threshold: 0.7
+          dimensions: 1024
+          host: 127.0.0.1
+          port: 6379
         embeddings:
           model:
             name: baseten-embed-model
@@ -46,6 +53,13 @@ models:
       route: {paths: [/provider]}
       balancer:
         algorithm: semantic
+        vectordb:
+          strategy: redis
+          distance_metric: cosine
+          threshold: 0.7
+          dimensions: 1024
+          host: 127.0.0.1
+          port: 6379
         embeddings:
           provider: baseten-embed
           model:
@@ -63,6 +77,13 @@ models:
       route: {paths: [/openai]}
       balancer:
         algorithm: semantic
+        vectordb:
+          strategy: redis
+          distance_metric: cosine
+          threshold: 0.7
+          dimensions: 1024
+          host: 127.0.0.1
+          port: 6379
         embeddings:
           provider: openai-prod
           model:

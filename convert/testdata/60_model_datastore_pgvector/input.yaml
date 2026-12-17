@@ -24,6 +24,12 @@ models:
         paths: [/ai]
       balancer:
         algorithm: semantic
+        embeddings:
+          provider: openai-main
+          model:
+            name: text-embedding-3-small
+            config:
+              type: openai
         slots: 10000
         vectordb:
           strategy: pgvector

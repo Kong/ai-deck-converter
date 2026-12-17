@@ -528,6 +528,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        vectordb: {strategy: redis, dimensions: 1024, distance_metric: cosine, host: redis.internal, port: 6379}
         embeddings:
           provider: vault
           model:

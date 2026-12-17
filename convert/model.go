@@ -580,6 +580,9 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 	if err != nil {
 		return err
 	}
+	if err := c.checkSemanticBalancer(src, m, ds); err != nil {
+		return err
+	}
 	conversationState, err := c.modelConversationState(src, m, affinityDS)
 	if err != nil {
 		return err
@@ -2319,6 +2322,28 @@ func (c *Converter) lookupModelDatastore(
 		return nil
 	}
 	return ds
+}
+
+// checkSemanticBalancer leaves out a model whose semantic balancer has no
+// embeddings or no vector store. ai-proxy-advanced requires both for the
+// semantic algorithm: AIGW 2.4 rejects the plugin in its schema, which makes
+// the data plane refuse the whole config, and older releases fail when they
+// build the balancer. The vector store can come from balancer.vectordb or from
+// a semantic-balancer datastore.
+func (c *Converter) checkSemanticBalancer(src ConversionIssueSource, m *aigw.Model, ds *aigw.Datastore) error {
+	if balancerAlgorithm(m.Config.Balancer) != "semantic" {
+		return nil
+	}
+	if balancerExtra(m.Config.Balancer, "embeddings") == nil {
+		return c.fail(src.at("config.balancer.embeddings"), MissingRequiredConfigField,
+			"model %q: the semantic balancer algorithm requires config.balancer.embeddings", m.Name)
+	}
+	if ds == nil && balancerExtra(m.Config.Balancer, "vectordb") == nil {
+		return c.fail(src.at("config.balancer.vectordb", "datastores"), MissingRequiredConfigField,
+			"model %q: the semantic balancer algorithm requires config.balancer.vectordb "+
+				"or a datastore with purpose %q", m.Name, modelDatastorePurposeSemanticBalancer)
+	}
+	return nil
 }
 
 // modelVectorDB lowers the model's balancer.vectordb to plugin shape, then

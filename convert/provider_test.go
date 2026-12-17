@@ -250,6 +250,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        vectordb: {strategy: redis, dimensions: 1024, distance_metric: cosine, host: redis.internal, port: 6379}
         embeddings:
           provider: gemini-prod
           model:
@@ -289,6 +290,7 @@ models:
       route: {paths: [/ai]}
       balancer:
         algorithm: semantic
+        vectordb: {strategy: redis, dimensions: 1024, distance_metric: cosine, host: redis.internal, port: 6379}
         embeddings:
           model:
             name: text-embedding-004
