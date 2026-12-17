@@ -4,9 +4,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Kong/ai-deck-converter/convert"
 	"github.com/Kong/ai-deck-converter/internal/aigw"
 	"github.com/Kong/ai-deck-converter/internal/aimap"
+	"github.com/Kong/ai-deck-converter/internal/kong"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 )
 
 func TestBasePathRecovery(t *testing.T) {
@@ -382,6 +385,91 @@ services:
 	_, _, err = revertYAML(t, in, Options{Strict: true})
 	require.Error(t, err, "strict: want a no-routes error")
 	require.Contains(t, err.Error(), "no routes", "strict: want a no-routes error")
+}
+
+// A gateway dump fills every schema default of the gemini options block,
+// including the 2.4 service key. Revert lifts the whole gemini block into
+// gcp_environment. Convert lowers the unknown service key to model.options
+// top level, where the live plugin schema rejects it as an unknown field.
+func TestRevertRoundTripKeepsGeminiServiceInSchema(t *testing.T) {
+	in := []byte(`
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: gemini-generate
+        paths:
+          - ~/ai/v1beta/models/(?<model_name>[^:/]+):generateContent
+        methods: [GET, POST]
+        plugins:
+          - name: ai-proxy-advanced
+            config:
+              llm_format: gemini
+              targets:
+                - model:
+                    name: gemini-2.5-pro
+                    provider: gemini
+                    options:
+                      gemini:
+                        service: legacy
+                        api_endpoint: null
+                        endpoint_id: null
+                        location_id: us-central1
+                        project_id: kong-gemini-project
+                  route_type: llm/v1/chat
+`)
+	doc, warnings, err := revertYAML(t, in, Options{})
+	require.NoErrorf(t, err, "revert (warnings: %v)", warnings)
+	require.Empty(t, warnings, "want no warnings")
+	require.Len(t, doc.Models, 1)
+
+	out, err := yaml.Marshal(doc)
+	require.NoError(t, err, "re-encode reverted document")
+	result, err := convert.Convert(out, latestConvertOptions)
+	require.NoError(t, err, "re-convert")
+	require.Empty(t, result.Issues, "re-convert issues for input:\n%s", out)
+	seen := false
+	assertTargetsInSchema := func(plugins []kong.Plugin) {
+		for _, p := range plugins {
+			if p.Name != "ai-proxy-advanced" {
+				continue
+			}
+			for _, raw := range pluginTargets(p) {
+				target, ok := raw.(map[string]any)
+				if !ok {
+					continue
+				}
+				options := getMap(getMap(target, "model"), "options")
+				require.NotContainsf(t, options, "service",
+					"target options = %#v; the live schema rejects model.options.service", options)
+				seen = true
+			}
+		}
+	}
+	assertTargetsInSchema(result.Output.Plugins)
+	for _, svc := range result.Output.Services {
+		assertTargetsInSchema(svc.Plugins)
+		for _, rt := range svc.Routes {
+			assertTargetsInSchema(rt.Plugins)
+		}
+	}
+	require.True(t, seen, "the re-converted document must hold an ai-proxy-advanced target")
+}
+
+// pluginTargets reads config.targets, which convert stores as a typed slice.
+func pluginTargets(p kong.Plugin) []any {
+	switch v := p.Config["targets"].(type) {
+	case []any:
+		return v
+	case []map[string]any:
+		out := make([]any, len(v))
+		for i, t := range v {
+			out[i] = t
+		}
+		return out
+	}
+	return nil
 }
 
 func TestUnresolvableCapabilityDefaultsToGenerate(t *testing.T) {
