@@ -158,6 +158,7 @@ func (c *Converter) resolveEmbeddings(src ConversionIssueSource, raw any) (any, 
 	if err := c.fillEmbeddingsGeminiEndpoint(src, modelMap); err != nil {
 		return nil, err
 	}
+	c.dropUnsupportedEmbeddingsGeminiService(src, modelMap)
 
 	providerType, explicit := lowerEmbeddingsModel(emb, provider, c.minRuntimeVersion)
 	if f, gated := aimap.ProviderFeature(providerType); gated && !c.supports(f) {
@@ -187,6 +188,28 @@ func (c *Converter) resolveEmbeddings(src ConversionIssueSource, raw any) (any, 
 		}
 	}
 	return emb, nil
+}
+
+// dropUnsupportedEmbeddingsGeminiService warns for the gemini service key of
+// the embeddings model that the minimum runtime version lacks, and leaves it
+// out of the lowered options.
+func (c *Converter) dropUnsupportedEmbeddingsGeminiService(
+	src ConversionIssueSource, modelMap map[string]any,
+) {
+	if c.supports(aimap.FeatureGeminiService) {
+		return
+	}
+	config, _ := modelMap["config"].(map[string]any)
+	env, _ := config["gcp_environment"].(map[string]any)
+	if _, ok := env["service"]; !ok {
+		return
+	}
+	delete(env, "service")
+	if len(env) == 0 {
+		delete(config, "gcp_environment")
+	}
+	c.reportUnsupported(src.at("config.balancer.embeddings.model.config.gcp_environment.service"),
+		Warning, aimap.FeatureGeminiService, "config.balancer.embeddings.model.config.gcp_environment.service")
 }
 
 // fillEmbeddingsGeminiEndpoint fills api_endpoint in the embeddings gemini
