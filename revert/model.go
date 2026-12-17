@@ -1575,7 +1575,12 @@ func dropEndpointUpstreamURL(d *defoldedTarget, section string, spec *aimap.Endp
 	if !ok {
 		return
 	}
-	if _, set := d.options[aimap.UpstreamBaseURLOption]; set {
+	// A stored nil is the Kong schema default (Kong fills every options key
+	// it knows with null), not a base URL the author set; presence alone
+	// must not stop the URL drop, or a target served by several gemini
+	// interactions routes keeps its per-route upstream_url and splits in
+	// two on revert.
+	if base, set := d.options[aimap.UpstreamBaseURLOption]; set && base != nil && base != "" {
 		return
 	}
 	for _, ce := range aimap.SectionEndpoints(section) {
