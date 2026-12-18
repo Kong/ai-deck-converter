@@ -119,6 +119,9 @@ const (
 	FeatureSessionAffinity Feature = "session-affinity"
 	// FeatureIntelligentBalancer is the model balancer algorithm intelligent.
 	FeatureIntelligentBalancer Feature = "intelligent-balancer"
+	// FeatureOrchestrator is the model balancer algorithm orchestration, which the converter
+	// lowers to an ai-orchestrator plugin.
+	FeatureOrchestrator Feature = "orchestrator"
 	// FeatureHTTPAgentUpstreamAuth is the signing of an http agent request by
 	// ai-a2a-proxy. Older releases only sign A2A requests.
 	FeatureHTTPAgentUpstreamAuth Feature = "http-agent-upstream-auth"
@@ -177,6 +180,7 @@ var featureSince = map[Feature]Version{
 	FeatureClonedPlugins:                 mustVersion("2.1"),
 	FeatureSessionAffinity:               mustVersion("2.4"),
 	FeatureIntelligentBalancer:           mustVersion("2.4"),
+	FeatureOrchestrator:                  mustVersion("2.5"),
 	FeatureMeta:                          mustVersion("2.4"),
 	FeatureOpenAIDecisions:               mustVersion("2.4"),
 	FeatureBudgetStatus:                  mustVersion("2.4"),

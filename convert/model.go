@@ -144,7 +144,9 @@ type proxyGroup struct {
 	// WebSocket route, so an aliased target is in a pool nothing selects.
 	realtimeModel string
 	// unlisted is true for a listable plugin of an unlisted model.
-	unlisted          bool
+	unlisted bool
+	// algorithm is the model balancer algorithm; orchestration lowers to ai-orchestrator.
+	algorithm         string
 	llmFormat         string
 	genaiCategory     string
 	balancer          map[string]any
@@ -338,6 +340,27 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 				if pg.realtimeModel != "" {
 					tags = []string{aimap.EncodeRealtimeModel(pg.realtimeModel)}
 				}
+				if pg.algorithm == "orchestration" {
+					src := issueSource(kindModel, g.models[0])
+					var orchConfig map[string]any
+					if err := c.guard(src, func() error {
+						var err error
+						orchConfig, err = c.orchestrationPluginConfig(src, pg)
+						return err
+					}); err != nil {
+						return false
+					}
+					c.out.Plugins = append(c.out.Plugins, kong.Plugin{
+						Name:          "ai-orchestrator",
+						Protocols:     protocols,
+						Route:         kong.NewStringRef(pg.routeName),
+						Config:        orchConfig,
+						Tags:          tags,
+						TargetSources: pg.targetSources,
+						Source:        pg.source,
+					})
+					continue
+				}
 				c.out.Plugins = append(c.out.Plugins, kong.Plugin{
 					Name:          "ai-proxy-advanced",
 					Protocols:     protocols,
@@ -355,6 +378,15 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 			// ai_models row, so each alias needs its own plugin/FK, with its
 			// targets' model_alias set to that same alias.
 			for _, alias := range pg.aliases {
+				if pg.algorithm == "orchestration" {
+					src := issueSource(kindModel, g.models[0])
+					if err := c.guard(src, func() error {
+						return c.fail(src.at("config.route.model"), ConfigFieldInvalid,
+							"orchestration does not support model aliases")
+					}); err != nil {
+						return false
+					}
+				}
 				cfg := pg.proxyConfig()
 				cfg["targets"] = withModelAlias(pg.targets, alias, pg.llmFormat)
 				var tags []string
@@ -939,6 +971,7 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 						routeName:         g.route.Name,
 						aliases:           pluginAliases,
 						realtimeModel:     realtimeModel,
+						algorithm:         balancerAlgorithm(m.Config.Balancer),
 						llmFormat:         format,
 						genaiCategory:     spec.GenaiCategory,
 						balancer:          c.balancerConfig(m.Config.Balancer),
@@ -1338,6 +1371,10 @@ func (c *Converter) convertVideoLifecycle(
 	st *modelPass, candidate videoLifecycleCandidate, service *kong.Service,
 ) error {
 	src := issueSource(kindModel, candidate.model.Name)
+	if balancerAlgorithm(candidate.model.Config.Balancer) == "orchestration" {
+		return c.fail(src.at("config.balancer.algorithm"), ConfigFieldInvalid,
+			"model %q: orchestration is not supported on a video lifecycle route", candidate.model.Name)
+	}
 	lifecycle, ok := aimap.VideoLifecycleRouteFor(candidate.section)
 	if !ok {
 		return nil
@@ -1885,6 +1922,95 @@ func (g *proxyGroup) proxyConfig() map[string]any {
 		cfg["proxy_config"] = g.proxy
 	}
 	return cfg
+}
+
+// orchestrationPluginConfig lowers the model's orchestration balancer to an ai-orchestrator
+// plugin. Roles name model targets; the worker is required and the other roles are emitted
+// only when the model sets them. koko stores the prompts and flow.judge_calls_per_prompt /
+// edit_tool_gate, which have no M1 data plane field, so they are not sent.
+func (c *Converter) orchestrationPluginConfig(src ConversionIssueSource, pg *proxyGroup) (map[string]any, error) {
+	if !c.supports(aimap.FeatureOrchestrator) {
+		return nil, c.failUnsupported(src.at("config.balancer.algorithm"), aimap.FeatureOrchestrator,
+			"config.balancer.algorithm: orchestration")
+	}
+
+	rolesMap, _ := pg.balancer["roles"].(map[string]any)
+	if rolesMap == nil {
+		return nil, c.fail(src.at("config.balancer.roles"), MissingRequiredConfigField,
+			"orchestration needs roles")
+	}
+	targetsByName := map[string]map[string]any{}
+	for _, target := range pg.targets {
+		model, _ := target["model"].(map[string]any)
+		name, _ := model["name"].(string)
+		if name != "" {
+			targetsByName[name] = target
+		}
+	}
+
+	roles := make([]any, 0, len(rolesMap))
+	for _, role := range []string{"worker", "gate", "judge", "helper"} {
+		value, _ := rolesMap[role].(string)
+		if value == "" {
+			continue
+		}
+		target, ok := targetsByName[value]
+		if !ok {
+			return nil, c.fail(src.at("config.balancer.roles."+role), ConfigFieldInvalid,
+				"role %q names %q, which is not a target of the model", role, value)
+		}
+		entry := map[string]any{"name": role, "targets": []any{target}}
+		if role == "judge" {
+			if flow, ok := pg.balancer["flow"].(map[string]any); ok {
+				if effort, _ := flow["judge_effort"].(string); effort != "" && effort != "follow_client" {
+					model, _ := target["model"].(map[string]any)
+					provider, _ := model["provider"].(string)
+					routeType, _ := target["route_type"].(string)
+					if provider != "anthropic" || routeType != "passthrough" {
+						return nil, c.fail(src.at("config.balancer.flow.judge_effort"), ConfigFieldInvalid,
+							"judge effort %q requires an Anthropic passthrough target", effort)
+					}
+					entry["effort"] = effort
+				}
+			}
+		}
+		roles = append(roles, entry)
+	}
+	if len(roles) == 0 {
+		return nil, c.fail(src.at("config.balancer.roles.worker"), MissingRequiredConfigField,
+			"orchestration needs the worker role")
+	}
+	if pg.llmFormat == "" || pg.llmFormat == "passthrough" {
+		return nil, c.fail(src.at("formats"), ConfigFieldInvalid,
+			"orchestration needs one native wire format for its targets")
+	}
+
+	cfg := map[string]any{
+		"roles":               roles,
+		"flow":                map[string]any{"answer": "worker"},
+		"llm_format":          pg.llmFormat,
+		"allow_anonymous":     false,
+		"forward_client_auth": false,
+	}
+	if pg.genaiCategory != "" {
+		cfg["genai_category"] = pg.genaiCategory
+	}
+	if pg.responseStreaming != "" {
+		cfg["response_streaming"] = pg.responseStreaming
+	}
+	if pg.modelNameHeader != nil {
+		cfg["model_name_header"] = *pg.modelNameHeader
+	}
+	if pg.maxBodySize != nil {
+		cfg["max_request_body_size"] = *pg.maxBodySize
+	}
+	if pg.proxy != nil {
+		cfg["proxy_config"] = pg.proxy
+	}
+	if pg.conversationState != nil {
+		cfg["conversation_state"] = pg.conversationState
+	}
+	return cfg, nil
 }
 
 func loggingStatisticsSet(l *aigw.Logging) bool {

@@ -3304,3 +3304,83 @@ mcp_servers:
 	require.Equal(t, "upstreams[0].targets[1]", deck.Targets[1].Location)
 	require.Equal(t, "mcp_server", deck.Upstreams[0].EntityType)
 }
+
+func TestConvertOrchestrationBalancerEmitsOrchestratorPlugin(t *testing.T) {
+	src := []byte(`
+models:
+  - type: model
+    name: orch
+    capabilities: ["*"]
+    formats: [{type: passthrough}]
+    targets:
+      - {name: target-a, provider: p1, config: {type: openai}}
+      - {name: target-b, provider: p1, config: {type: openai}}
+    config:
+      route: {paths: [/v1]}
+      balancer:
+        algorithm: orchestration
+        orchestrator: teco
+        roles: {worker: target-a, judge: target-b}
+        flow: {judge_calls_per_prompt: 1, edit_tool_gate: true}
+        prompts: {worker: recommended}
+model_providers:
+  - {name: p1, type: openai}
+`)
+
+	result, err := Convert(src, testOptions)
+	require.NoError(t, err)
+	require.Empty(t, result.Issues)
+
+	var orchestrator map[string]any
+	for _, p := range result.Output.Plugins {
+		require.NotEqual(t, "ai-proxy-advanced", p.Name, "orchestration must not emit ai-proxy-advanced")
+		if p.Name == "ai-orchestrator" {
+			orchestrator = p.Config
+		}
+	}
+	require.NotNil(t, orchestrator, "expected an ai-orchestrator plugin")
+
+	roles, ok := orchestrator["roles"].([]any)
+	require.True(t, ok, "expected roles")
+	require.Len(t, roles, 2)
+	first, ok := roles[0].(map[string]any)
+	require.True(t, ok, "expected role entry")
+	require.Equal(t, "worker", first["name"])
+	targets, ok := first["targets"].([]any)
+	require.True(t, ok, "expected role targets")
+	require.Len(t, targets, 1)
+	model, ok := targets[0].(map[string]any)["model"].(map[string]any)
+	require.True(t, ok, "expected target model")
+	require.Equal(t, "target-a", model["name"])
+
+	flow, ok := orchestrator["flow"].(map[string]any)
+	require.True(t, ok, "expected flow")
+	require.Equal(t, "worker", flow["answer"])
+	require.Equal(t, "openai", orchestrator["llm_format"])
+	require.Equal(t, false, orchestrator["allow_anonymous"])
+	require.Equal(t, false, orchestrator["forward_client_auth"])
+}
+
+func TestConvertOrchestrationBalancerNeedsGateway25(t *testing.T) {
+	src := []byte(`
+models:
+  - type: model
+    name: orch
+    capabilities: ["*"]
+    formats: [{type: passthrough}]
+    targets:
+      - {name: target-a, provider: p1, config: {type: openai}}
+      - {name: target-b, provider: p1, config: {type: openai}}
+    config:
+      route: {paths: [/v1]}
+      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}
+model_providers:
+  - {name: p1, type: openai}
+`)
+
+	result, err := Convert(src, Options{MinRuntimeVersion: "2.4"})
+	require.NoError(t, err)
+	requireIssue(t, result.Issues, Error, UnsupportedInMinRuntimeVersion, kindModel, "orch", "config.balancer.algorithm")
+}

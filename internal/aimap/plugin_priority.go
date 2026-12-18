@@ -83,6 +83,7 @@ var PluginPriority = map[string]int{
 	"ai-prompt-decorator":            772,
 	"ai-prompt-guard":                771,
 	"ai-proxy-advanced":              770,
+	"ai-orchestrator":                770,
 	"ai-proxy":                       770,
 	"ai-prompt-compressor":           769,
 	"ai-response-transformer":        768,

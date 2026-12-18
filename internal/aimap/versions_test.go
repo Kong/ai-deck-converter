@@ -80,6 +80,7 @@ var allFeatures = []Feature{
 	FeatureBudgetStatus,
 	FeatureMantleStandardPath,
 	FeatureMCPSinglePassConversion,
+	FeatureOrchestrator,
 }
 
 func TestFeatureTable(t *testing.T) {
