@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: 'model "rt": the WebSocket route "voice-openai-realtime" supports only one auth strategy, because request-termination cannot reject the anonymous consumer on ws and wss routes'
+  source:
+    kind: route
+    name: voice
+    fields:
+      - access.auth_strategies
+  severity: ERROR

@@ -1,0 +1,24 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+auth_strategies:
+  - name: keys
+    type: key-auth
+    config: {key_names: [x-api-key]}
+policies:
+  - {name: allow-office, type: ip-restriction, config: {allow: [10.0.0.0/8]}}
+routes:
+  - name: public
+    access: {auth_strategies: [keys]}
+    config: {paths: [/ai]}
+models:
+  - name: gpt-a
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    policies: [allow-office]
+    config: {route: {ref: public}}

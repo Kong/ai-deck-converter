@@ -1,0 +1,24 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+auth_strategies:
+  - name: keys
+    type: key-auth
+    config: {key_names: [x-api-key]}
+  - name: other-keys
+    type: key-auth
+    config: {key_names: [apikey]}
+routes:
+  - name: voice
+    access: {auth_strategies: [keys, other-keys]}
+    config: {paths: [/voice], protocols: [ws, wss]}
+models:
+  - name: rt
+    capabilities: [realtime]
+    formats: [{type: openai}]
+    targets: [{name: gpt-realtime, provider: openai}]
+    config: {route: {ref: voice}}

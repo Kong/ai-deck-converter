@@ -1,0 +1,8 @@
+- code: UNDEFINED_REFERENCE
+  reason: unknown auth strategy reference "missing"
+  source:
+    kind: model
+    name: gpt-a
+    fields:
+      - access.auth_strategies[0]
+  severity: ERROR

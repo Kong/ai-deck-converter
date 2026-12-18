@@ -8,5 +8,11 @@ type Route struct {
 	Enabled     *bool       `yaml:"enabled,omitempty"`
 	Labels      Labels      `yaml:"labels,omitempty"`
 	Policies    []string    `yaml:"policies,omitempty"`
+	Access      RouteAccess `yaml:"access,omitempty"`
 	Config      RouteConfig `yaml:"config"`
+}
+
+// RouteAccess is the access configuration that the entities of a Route share.
+type RouteAccess struct {
+	AuthStrategies []string `yaml:"auth_strategies,omitempty"`
 }

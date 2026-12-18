@@ -38,6 +38,7 @@ func (c *Converter) resolveRoutes() {
 	c.checkRoutes()
 	users = c.checkRouteRefs(users, removed)
 	users = c.dropDisabledRoutes(users, removed)
+	users = c.applyRouteAuth(users, removed)
 	c.claimRoutes(users, removed)
 	c.removeRouteUsers(removed)
 	c.applyEffectiveRoutes(c.routeUsers())
@@ -326,6 +327,71 @@ func (c *Converter) withRouteOnlyPolicies(
 		entity = append(entity, rp)
 	}
 	return entity
+}
+
+// entityAuthStrategies returns a pointer to the auth strategy references of a
+// model, MCP server, or agent.
+func (c *Converter) entityAuthStrategies(u routeUser) *[]string {
+	switch u.kind {
+	case kindModel:
+		return &c.src.Models[u.index].Access.AuthStrategies
+	case kindMCPServer:
+		return &c.src.MCPServers[u.index].Access.AuthStrategies
+	default:
+		return &c.src.Agents[u.index].Access.AuthStrategies
+	}
+}
+
+// applyRouteAuth gives each entity the auth strategies of its Route. An entity
+// with another non-empty set is an error (V12). An MCP server or agent cannot
+// use a Route with more than one strategy (V17). It returns the other entities.
+func (c *Converter) applyRouteAuth(users []routeUser, removed map[routeUser]bool) []routeUser {
+	var kept []routeUser
+	for _, u := range users {
+		route := c.routes[u.ref]
+		set := route.Access.AuthStrategies
+		if len(set) == 0 {
+			kept = append(kept, u)
+			continue
+		}
+		src := issueSource(u.kind, u.name)
+		own := c.entityAuthStrategies(u)
+		switch {
+		case u.kind != kindModel && len(authStrategyKeyList(set)) > 1:
+			c.reportError(src.at("config.route.ref"), ConfigFieldInvalid,
+				"%s %q uses route %q, which sets more than one auth strategy, and %s supports one",
+				u.kind, u.name, u.ref, u.kind)
+			removed[u] = true
+		case len(*own) > 0 && authStrategyKey(*own) != authStrategyKey(set):
+			c.reportError(src.at("access.auth_strategies"), ConfigFieldInvalid,
+				"%s %q sets auth strategies that differ from the auth strategies of route %q",
+				u.kind, u.name, u.ref)
+			removed[u] = true
+		default:
+			*own = slices.Clone(set)
+			kept = append(kept, u)
+		}
+	}
+	return kept
+}
+
+// authStrategyKeyList returns refs without duplicates.
+func authStrategyKeyList(refs []string) []string {
+	return slices.Compact(slices.Sorted(slices.Values(refs)))
+}
+
+// tagRouteAuth adds the Route policy tag to the authentication plugins of an
+// entity whose Route sets auth strategies. Revert then lifts them to the Route.
+func (c *Converter) tagRouteAuth(kind, name string, plugins []kong.Plugin) {
+	route := c.routes[c.entityRouteName(kind, name)]
+	if route == nil || len(route.Access.AuthStrategies) == 0 {
+		return
+	}
+	for i := range plugins {
+		if authPolicyTypes[plugins[i].Name] {
+			plugins[i].Tags = append(slices.Clone(plugins[i].Tags), aimap.EncodeRoutePolicy(route.Name))
+		}
+	}
 }
 
 // checkRouteRefs reports the entities with an invalid ref. It returns the others.

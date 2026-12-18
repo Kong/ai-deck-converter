@@ -1,0 +1,29 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+auth_strategies:
+  - name: keys
+    type: key-auth
+    config: {key_names: [x-api-key]}
+  - name: other-keys
+    type: key-auth
+    config: {key_names: [apikey]}
+routes:
+  - {name: mcp-route, access: {auth_strategies: [keys, other-keys]}, config: {paths: [/mcp/flights]}}
+  - {name: agent-route, access: {auth_strategies: [keys, other-keys]}, config: {paths: [/agent]}}
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights-mcp.example.com/mcp
+    config: {route: {ref: mcp-route}}
+    tools: []
+agents:
+  - type: http
+    name: helper
+    config:
+      url: https://helper.internal/api
+      route: {ref: agent-route}

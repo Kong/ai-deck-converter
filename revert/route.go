@@ -102,11 +102,21 @@ func (r *Reverter) liftRoutePolicies() {
 	})
 }
 
-// writePolicies sets the policies of each reverted Route.
+// writePolicies sets the policies and auth strategies of each reverted Route.
 func (s *routeSet) writePolicies() {
 	for i := range s.r.out.Routes {
 		route := &s.r.out.Routes[i]
 		for _, p := range s.r.routePolicies[route.Name] {
+			if authPluginNames[p.Name] {
+				if p.Name == "openid-connect" {
+					p.Config = withoutHiddenAccessTokenHeader(p.Config)
+				}
+				ref := s.r.registerAuthStrategy(p, p.Name).Name
+				if !slices.Contains(route.Access.AuthStrategies, ref) {
+					route.Access.AuthStrategies = append(route.Access.AuthStrategies, ref)
+				}
+				continue
+			}
 			route.Policies = append(route.Policies, s.r.registerPolicy(p, false).Name)
 		}
 	}

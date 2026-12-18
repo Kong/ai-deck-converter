@@ -73,6 +73,7 @@ func (c *Converter) scopedAuthStrategyPlugins(src ConversionIssueSource, refs []
 		}
 		plugins = append(plugins, plugin)
 	}
+	c.tagRouteAuth(src.Kind, src.Name, plugins)
 	return plugins, nil
 }
 
