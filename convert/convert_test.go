@@ -3305,8 +3305,143 @@ mcp_servers:
 	require.Equal(t, "mcp_server", deck.Upstreams[0].EntityType)
 }
 
+// orchestratorConfig converts src and returns the config of its single ai-orchestrator plugin.
+func orchestratorConfig(t *testing.T, src []byte) map[string]any {
+	t.Helper()
+	result, err := Convert(src, testOptions)
+	require.NoError(t, err)
+	require.Empty(t, result.Issues)
+
+	var orchestrator map[string]any
+	for _, p := range result.Output.Plugins {
+		require.NotEqual(t, "ai-proxy-advanced", p.Name, "orchestration must not emit ai-proxy-advanced")
+		if p.Name == "ai-orchestrator" {
+			require.Nil(t, orchestrator, "expected one ai-orchestrator plugin")
+			orchestrator = p.Config
+		}
+	}
+	require.NotNil(t, orchestrator, "expected an ai-orchestrator plugin")
+	return orchestrator
+}
+
+// orchestratorRoles indexes the emitted roles by name and returns each role's single target model.
+func orchestratorRoles(t *testing.T, cfg map[string]any) (map[string]map[string]any, map[string]string) {
+	t.Helper()
+	roles, ok := cfg["roles"].([]any)
+	require.True(t, ok, "expected roles")
+	byName := map[string]map[string]any{}
+	targetOf := map[string]string{}
+	for _, r := range roles {
+		role := r.(map[string]any)
+		name := role["name"].(string)
+		byName[name] = role
+		targets := role["targets"].([]any)
+		require.Len(t, targets, 1, "role %s", name)
+		targetOf[name] = targets[0].(map[string]any)["model"].(map[string]any)["name"].(string)
+	}
+	return byName, targetOf
+}
+
+const orchestrationModels = `
+models:
+  - type: model
+    name: orch
+    capabilities: ["*"]
+    formats: [{type: passthrough}]
+    targets:
+      - {name: target-a, provider: p1, config: {type: anthropic}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}
+    config:
+      route: {paths: [/v1]}
+      balancer:
+        algorithm: orchestration
+%s
+model_providers:
+  - {name: p1, type: anthropic}
+`
+
+func orchestrationModel(balancer string) []byte {
+	return []byte(fmt.Sprintf(orchestrationModels, balancer))
+}
+
 func TestConvertOrchestrationBalancerEmitsOrchestratorPlugin(t *testing.T) {
-	src := []byte(`
+	cfg := orchestratorConfig(t, orchestrationModel(`
+        orchestrator: teco
+        roles: {worker: target-a, gate: target-b, judge: target-b, helper: target-a}
+        flow: {judge_calls_per_prompt: 2, edit_tool_gate: true, judge_effort: high}
+        prompts: {worker: recommended, gate: recommended, judge: recommended, helper: recommended}`))
+
+	require.NotContains(t, cfg, "allow_anonymous")
+	require.NotContains(t, cfg, "forward_client_auth")
+	require.Equal(t, "anthropic", cfg["llm_format"])
+
+	roles, targetOf := orchestratorRoles(t, cfg)
+	require.Equal(t, map[string]string{
+		"worker": "target-a", "judge": "target-b", "helper": "target-a", "gate": "target-b",
+	}, targetOf)
+	for name, role := range roles {
+		require.Equal(t, "anthropic", role["llm_format"], "role %s", name)
+		require.NotEqual(t, "orchestration", role["balancer"], "role %s", name)
+	}
+	require.Equal(t, tecoWorkerPrompt, roles["worker"]["prompt"])
+	require.Equal(t, tecoJudgePrompt, roles["judge"]["prompt"])
+	require.Equal(t, tecoHelperPrompt, roles["helper"]["prompt"])
+	require.NotContains(t, roles["gate"], "prompt")
+	require.Equal(t, "high", roles["judge"]["effort"])
+	require.NotContains(t, roles["worker"], "effort")
+
+	flow := cfg["flow"].(map[string]any)
+	require.Equal(t, "worker", flow["answer"])
+	require.Equal(t, []any{
+		map[string]any{
+			"name": "consult", "role": "judge", "description": tecoConsultDescription,
+			"max_calls_per_prompt": 2,
+		},
+		map[string]any{"name": "delegate", "role": "helper", "description": tecoDelegateDescription},
+	}, flow["tools"])
+	require.Equal(t, []any{map[string]any{
+		"tools":     []any{"Write", "Edit", "MultiEdit", "NotebookEdit"},
+		"ask":       "gate",
+		"question":  tecoEditQuestion,
+		"threshold": 0.85,
+		"require":   "consult",
+	}}, flow["checks"])
+}
+
+func TestConvertOrchestrationBalancerDefaultsToWorker(t *testing.T) {
+	cfg := orchestratorConfig(t, orchestrationModel(`
+        roles: {worker: target-a}`))
+
+	_, targetOf := orchestratorRoles(t, cfg)
+	require.Equal(t, map[string]string{
+		"worker": "target-a", "judge": "target-a", "helper": "target-a", "gate": "target-a",
+	}, targetOf)
+	flow := cfg["flow"].(map[string]any)
+	tools := flow["tools"].([]any)
+	require.Equal(t, 1, tools[0].(map[string]any)["max_calls_per_prompt"])
+	require.Len(t, flow["checks"], 1, "the edit check is on unless edit_tool_gate is false")
+}
+
+func TestConvertOrchestrationBalancerWithoutEditGate(t *testing.T) {
+	cfg := orchestratorConfig(t, orchestrationModel(`
+        roles: {worker: target-a, judge: target-b}
+        flow: {edit_tool_gate: false}`))
+
+	flow := cfg["flow"].(map[string]any)
+	require.Equal(t, []any{}, flow["checks"])
+	require.Len(t, flow["tools"], 2, "the hidden tools stay without the edit check")
+}
+
+func TestConvertOrchestrationBalancerRejects(t *testing.T) {
+	tests := []struct {
+		name  string
+		src   []byte
+		code  ConversionIssueCode
+		field string
+	}{
+		{
+			name: "judge effort on a judge that falls back to a non-Anthropic worker",
+			src: []byte(`
 models:
   - type: model
     name: orch
@@ -3319,46 +3454,55 @@ models:
       route: {paths: [/v1]}
       balancer:
         algorithm: orchestration
-        orchestrator: teco
-        roles: {worker: target-a, judge: target-b}
-        flow: {judge_calls_per_prompt: 1, edit_tool_gate: true}
-        prompts: {worker: recommended}
+        roles: {worker: target-a}
+        flow: {judge_effort: low}
 model_providers:
   - {name: p1, type: openai}
-`)
-
-	result, err := Convert(src, testOptions)
-	require.NoError(t, err)
-	require.Empty(t, result.Issues)
-
-	var orchestrator map[string]any
-	for _, p := range result.Output.Plugins {
-		require.NotEqual(t, "ai-proxy-advanced", p.Name, "orchestration must not emit ai-proxy-advanced")
-		if p.Name == "ai-orchestrator" {
-			orchestrator = p.Config
-		}
+`),
+			code:  ConfigFieldInvalid,
+			field: "config.balancer.flow.judge_effort",
+		},
+		{
+			name: "role naming a missing target",
+			src: orchestrationModel(`
+        roles: {worker: target-a, gate: nope}`),
+			code:  ConfigFieldInvalid,
+			field: "config.balancer.roles.gate",
+		},
+		{
+			name: "payload logging",
+			src: []byte(`
+models:
+  - type: model
+    name: orch
+    capabilities: ["*"]
+    formats: [{type: passthrough}]
+    targets:
+      - {name: target-a, provider: p1, config: {type: anthropic}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}
+    config:
+      route: {paths: [/v1]}
+      logging: {payloads: true}
+      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}
+model_providers:
+  - {name: p1, type: anthropic}
+`),
+			code:  ConfigFieldInvalid,
+			field: "config.logging.payloads",
+		},
 	}
-	require.NotNil(t, orchestrator, "expected an ai-orchestrator plugin")
-
-	roles, ok := orchestrator["roles"].([]any)
-	require.True(t, ok, "expected roles")
-	require.Len(t, roles, 2)
-	first, ok := roles[0].(map[string]any)
-	require.True(t, ok, "expected role entry")
-	require.Equal(t, "worker", first["name"])
-	targets, ok := first["targets"].([]any)
-	require.True(t, ok, "expected role targets")
-	require.Len(t, targets, 1)
-	model, ok := targets[0].(map[string]any)["model"].(map[string]any)
-	require.True(t, ok, "expected target model")
-	require.Equal(t, "target-a", model["name"])
-
-	flow, ok := orchestrator["flow"].(map[string]any)
-	require.True(t, ok, "expected flow")
-	require.Equal(t, "worker", flow["answer"])
-	require.Equal(t, "openai", orchestrator["llm_format"])
-	require.Equal(t, false, orchestrator["allow_anonymous"])
-	require.Equal(t, false, orchestrator["forward_client_auth"])
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result, err := Convert(tt.src, testOptions)
+			require.NoError(t, err)
+			requireIssue(t, result.Issues, Error, tt.code, kindModel, "orch", tt.field)
+			for _, p := range result.Output.Plugins {
+				require.NotEqual(t, "ai-orchestrator", p.Name)
+			}
+		})
+	}
 }
 
 func TestConvertOrchestrationBalancerNeedsGateway25(t *testing.T) {

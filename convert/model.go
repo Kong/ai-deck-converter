@@ -1939,14 +1939,55 @@ func (g *proxyGroup) proxyConfig() map[string]any {
 	return cfg
 }
 
+// TECO preset text. The data plane runs generic roles, tools and checks; the control plane
+// stores only the preset name and prompt profiles, so the converter supplies the values of the
+// reference preset (kong-ee docs/plans/ai-orchestrator/teco.yaml).
+const (
+	tecoWorkerPrompt = "Gather evidence with the client tools. Before you edit a file, " +
+		"list the decisions, affected locations and evidence for each change. " +
+		"Give delegate a specific task when you need facts from the context. " +
+		"If a review blocks an action, address the findings before you retry. " +
+		"Check your changes and report the results."
+	tecoJudgePrompt = "Review the proposed change against the complete user request. " +
+		"Use only the evidence in the supplied context. You have no tools. " +
+		"Check each decision and each affected location, including edge cases. " +
+		"State what to keep, what to change and which evidence is missing. " +
+		"Identify any work outside the request."
+	tecoHelperPrompt = "Extract the requested facts from the supplied context. " +
+		"Include all relevant locations, counts and short excerpts. " +
+		"State which facts you cannot verify. You have no tools. " +
+		"Do not choose an approach or claim to change files."
+	tecoConsultDescription  = "Ask for a review. Put the plan and its evidence in the task string."
+	tecoDelegateDescription = "Ask for facts from the context. Put the question in the task string."
+	tecoEditQuestion        = "Does the plan cover the entire user request and keep this file " +
+		"change within its scope?"
+	tecoEditThreshold = 0.85
+)
+
+// tecoEditTools are the client tools whose calls the TECO edit check evaluates.
+var tecoEditTools = []any{"Write", "Edit", "MultiEdit", "NotebookEdit"}
+
+// tecoRolePrompts are the recommended prompts by role. The gate has none: its check asks the
+// question instead.
+var tecoRolePrompts = map[string]string{
+	"worker": tecoWorkerPrompt,
+	"judge":  tecoJudgePrompt,
+	"helper": tecoHelperPrompt,
+}
+
 // orchestrationPluginConfig lowers the model's orchestration balancer to an ai-orchestrator
-// plugin. Roles name model targets; the worker is required and the other roles are emitted
-// only when the model sets them. koko stores the prompts and flow.judge_calls_per_prompt /
-// edit_tool_gate, which have no M1 data plane field, so they are not sent.
+// plugin with the TECO preset expanded: the worker answers, consult runs the judge, delegate
+// runs the helper and, unless flow.edit_tool_gate is false, the gate checks every file edit.
+// Every role names one model target; a role the model leaves out uses the worker's target.
+// Client authentication belongs to the route's auth plugins, so no auth field is sent.
 func (c *Converter) orchestrationPluginConfig(src ConversionIssueSource, pg *proxyGroup) (map[string]any, error) {
 	if !c.supports(aimap.FeatureOrchestrator) {
 		return nil, c.failUnsupported(src.at("config.balancer.algorithm"), aimap.FeatureOrchestrator,
 			"config.balancer.algorithm: orchestration")
+	}
+	if pg.llmFormat == "" || pg.llmFormat == "passthrough" {
+		return nil, c.fail(src.at("formats"), ConfigFieldInvalid,
+			"orchestration needs one native wire format for its targets")
 	}
 
 	rolesMap, _ := pg.balancer["roles"].(map[string]any)
@@ -1954,6 +1995,9 @@ func (c *Converter) orchestrationPluginConfig(src ConversionIssueSource, pg *pro
 		return nil, c.fail(src.at("config.balancer.roles"), MissingRequiredConfigField,
 			"orchestration needs roles")
 	}
+	flowMap, _ := pg.balancer["flow"].(map[string]any)
+	promptsMap, _ := pg.balancer["prompts"].(map[string]any)
+
 	targetsByName := map[string]map[string]any{}
 	for _, target := range pg.targets {
 		model, _ := target["model"].(map[string]any)
@@ -1963,49 +2007,93 @@ func (c *Converter) orchestrationPluginConfig(src ConversionIssueSource, pg *pro
 		}
 	}
 
-	roles := make([]any, 0, len(rolesMap))
-	for _, role := range []string{"worker", "gate", "judge", "helper"} {
+	worker, _ := rolesMap["worker"].(string)
+	if worker == "" {
+		return nil, c.fail(src.at("config.balancer.roles.worker"), MissingRequiredConfigField,
+			"orchestration needs the worker role")
+	}
+
+	roles := make([]any, 0, 4)
+	for _, role := range []string{"worker", "judge", "helper", "gate"} {
+		field := "config.balancer.roles." + role
 		value, _ := rolesMap[role].(string)
 		if value == "" {
-			continue
+			value, field = worker, "config.balancer.roles.worker"
 		}
 		target, ok := targetsByName[value]
 		if !ok {
-			return nil, c.fail(src.at("config.balancer.roles."+role), ConfigFieldInvalid,
+			return nil, c.fail(src.at(field), ConfigFieldInvalid,
 				"role %q names %q, which is not a target of the model", role, value)
 		}
-		entry := map[string]any{"name": role, "targets": []any{target}}
+		if logging, _ := target["logging"].(map[string]any); logging["log_payloads"] == true {
+			return nil, c.fail(src.at("config.logging.payloads"), ConfigFieldInvalid,
+				"orchestration does not log payloads: a role would expose its prompts")
+		}
+		entry := map[string]any{
+			"name":       role,
+			"targets":    []any{target},
+			"llm_format": pg.llmFormat,
+		}
+		if pg.genaiCategory != "" {
+			entry["genai_category"] = pg.genaiCategory
+		}
+		if prompt, ok := tecoRolePrompts[role]; ok {
+			profile, _ := promptsMap[role].(string)
+			if profile != "" && profile != "recommended" {
+				return nil, c.fail(src.at("config.balancer.prompts."+role), ConfigFieldInvalid,
+					"prompt profile %q is not available; use recommended", profile)
+			}
+			entry["prompt"] = prompt
+		}
 		if role == "judge" {
-			if flow, ok := pg.balancer["flow"].(map[string]any); ok {
-				if effort, _ := flow["judge_effort"].(string); effort != "" && effort != "follow_client" {
-					model, _ := target["model"].(map[string]any)
-					provider, _ := model["provider"].(string)
-					routeType, _ := target["route_type"].(string)
-					if provider != "anthropic" || routeType != "passthrough" {
-						return nil, c.fail(src.at("config.balancer.flow.judge_effort"), ConfigFieldInvalid,
-							"judge effort %q requires an Anthropic passthrough target", effort)
-					}
-					entry["effort"] = effort
+			if effort, _ := flowMap["judge_effort"].(string); effort != "" && effort != "follow_client" {
+				model, _ := target["model"].(map[string]any)
+				provider, _ := model["provider"].(string)
+				routeType, _ := target["route_type"].(string)
+				if provider != "anthropic" || routeType != "passthrough" {
+					return nil, c.fail(src.at("config.balancer.flow.judge_effort"), ConfigFieldInvalid,
+						"judge effort %q requires an Anthropic passthrough judge target, and %q is not one",
+						effort, value)
 				}
+				entry["effort"] = effort
 			}
 		}
 		roles = append(roles, entry)
 	}
-	if len(roles) == 0 {
-		return nil, c.fail(src.at("config.balancer.roles.worker"), MissingRequiredConfigField,
-			"orchestration needs the worker role")
+
+	judgeCalls := 1
+	if n, ok := asInt(flowMap["judge_calls_per_prompt"]); ok {
+		if n < 1 {
+			return nil, c.fail(src.at("config.balancer.flow.judge_calls_per_prompt"), ConfigFieldInvalid,
+				"judge calls per prompt must be at least 1")
+		}
+		judgeCalls = n
 	}
-	if pg.llmFormat == "" || pg.llmFormat == "passthrough" {
-		return nil, c.fail(src.at("formats"), ConfigFieldInvalid,
-			"orchestration needs one native wire format for its targets")
+	flow := map[string]any{
+		"answer": "worker",
+		"tools": []any{
+			map[string]any{
+				"name": "consult", "role": "judge", "description": tecoConsultDescription,
+				"max_calls_per_prompt": judgeCalls,
+			},
+			map[string]any{"name": "delegate", "role": "helper", "description": tecoDelegateDescription},
+		},
+		"checks": []any{},
+	}
+	if gate, set := flowMap["edit_tool_gate"].(bool); !set || gate {
+		flow["checks"] = []any{map[string]any{
+			"tools":     tecoEditTools,
+			"ask":       "gate",
+			"question":  tecoEditQuestion,
+			"threshold": tecoEditThreshold,
+			"require":   "consult",
+		}}
 	}
 
 	cfg := map[string]any{
-		"roles":               roles,
-		"flow":                map[string]any{"answer": "worker"},
-		"llm_format":          pg.llmFormat,
-		"allow_anonymous":     false,
-		"forward_client_auth": false,
+		"roles":      roles,
+		"flow":       flow,
+		"llm_format": pg.llmFormat,
 	}
 	if pg.genaiCategory != "" {
 		cfg["genai_category"] = pg.genaiCategory
@@ -2026,6 +2114,21 @@ func (c *Converter) orchestrationPluginConfig(src ConversionIssueSource, pg *pro
 		cfg["conversation_state"] = pg.conversationState
 	}
 	return cfg, nil
+}
+
+// asInt reads a whole number that YAML or JSON decoding left as an int or a float64.
+func asInt(v any) (int, bool) {
+	switch n := v.(type) {
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case float64:
+		if n == float64(int(n)) {
+			return int(n), true
+		}
+	}
+	return 0, false
 }
 
 func loggingStatisticsSet(l *aigw.Logging) bool {
