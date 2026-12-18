@@ -45,6 +45,7 @@ func (c *Converter) convertAgent(src ConversionIssueSource, a *aigw.Agent) error
 		return err
 	}
 	guard = sourceScopedPlugins(guard, "agent", a.Name)
+	guard = c.withRouteOnlyPolicies(src, kindAgent, a.Name, a.Policies, guard)
 	route.Plugins = append(route.Plugins, guard...)
 
 	authStrategyPlugins, err := c.scopedAuthStrategyPlugins(src, a.Access.AuthStrategies)

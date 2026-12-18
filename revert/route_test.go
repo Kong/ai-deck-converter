@@ -68,3 +68,42 @@ models:
 	require.Contains(t, out, "- generate")
 	require.NotContains(t, out, "llm/v1/completions")
 }
+
+func TestRevertRoutePoliciesComeFromFirstKongRoute(t *testing.T) {
+	src := `_format_version: "3.0"
+services:
+  - name: a
+    url: https://a.example.com
+    routes:
+      - name: first
+        paths: [/a]
+        tags: ["ai-gateway-route:r"]
+        plugins:
+          - name: rate-limiting
+            config: {minute: 10}
+            tags: ["ai-gateway-route-policy:r"]
+      - name: second
+        paths: [/a]
+        tags: ["ai-gateway-route:r"]
+        plugins:
+          - name: rate-limiting
+            config: {minute: 99}
+            tags: ["ai-gateway-route-policy:r"]
+plugins:
+  - name: request-size-limiting
+    route: first
+    config: {allowed_payload_size: 4}
+    tags: ["ai-gateway-route-policy:r"]
+`
+	out, warnings, err := Revert([]byte(src), Options{})
+	require.NoError(t, err)
+	require.Empty(t, warnings)
+
+	var doc aigw.Document
+	require.NoError(t, yaml.Unmarshal(out, &doc))
+	require.Len(t, doc.Routes, 1)
+	require.Len(t, doc.Routes[0].Policies, 2)
+	require.Len(t, doc.Policies, 2)
+	require.Equal(t, 10, doc.Policies[0].Config["minute"])
+	require.Equal(t, "request-size-limiting", doc.Policies[1].Type)
+}

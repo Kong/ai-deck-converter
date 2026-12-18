@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_DROPPED
+  reason: policy "route-limit" of route "voice" uses plugin "rate-limiting", which does not support the ws and wss protocols. This plugin will be ignored on the WebSocket route "voice-openai-realtime".
+  source:
+    kind: model
+    name: rt
+    fields:
+      - config.route.ref
+  severity: WARNING

@@ -24,6 +24,7 @@ func (r *Reverter) buildIndexes() {
 		group:    map[string][]kong.Plugin{},
 		model:    map[string][]kong.Plugin{},
 	}
+	r.liftRoutePolicies()
 	for _, p := range r.src.Plugins {
 		switch {
 		case p.Route != nil:

@@ -1,0 +1,20 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+policies:
+  - {name: route-limit, type: rate-limiting, config: {minute: 10}}
+  - {name: route-log, type: http-log, config: {http_endpoint: "https://logs.example.com/ingest"}}
+routes:
+  - name: voice
+    policies: [route-limit, route-log]
+    config: {paths: [/voice], protocols: [http, https, ws, wss]}
+models:
+  - name: rt
+    capabilities: [generate, realtime]
+    formats: [{type: openai}]
+    targets: [{name: gpt-realtime, provider: openai}]
+    config: {route: {ref: voice}}

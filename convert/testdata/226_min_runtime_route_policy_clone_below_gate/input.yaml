@@ -1,0 +1,33 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+policies:
+  - name: route-body
+    type: response-transformer
+    config: {remove: {json: [service_tier]}}
+  - name: route-headers
+    type: response-transformer-advanced
+    config: {add: {headers: ["X-Route:yes"]}}
+  - name: own-body
+    type: response-transformer
+    config: {remove: {json: [usage]}}
+routes:
+  - name: public
+    policies: [route-body, route-headers]
+    config: {paths: [/ai]}
+models:
+  - name: gpt-a
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    policies: [own-body]
+    config: {route: {ref: public}}
+  - name: gpt-b
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public}}

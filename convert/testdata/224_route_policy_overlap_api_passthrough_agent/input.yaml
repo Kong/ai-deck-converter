@@ -1,0 +1,36 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+policies:
+  - {name: route-limit, type: rate-limiting, config: {minute: 10}}
+  - {name: own-limit, type: rate-limiting, config: {minute: 100}}
+routes:
+  - {name: api-route, policies: [route-limit], config: {paths: [/api]}}
+  - {name: pass-route, policies: [route-limit], config: {paths: [/pass]}}
+  - {name: agent-route, policies: [route-limit], config: {paths: [/agent]}}
+models:
+  - type: api
+    name: api-model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    policies: [own-limit]
+    config: {route: {ref: api-route}}
+  - type: model
+    name: pass-model
+    capabilities: [generate]
+    formats: [{type: passthrough}]
+    targets: [{name: gpt-5, provider: openai, config: {type: openai}}]
+    policies: [own-limit]
+    config: {route: {ref: pass-route}}
+agents:
+  - type: http
+    name: helper
+    policies: [own-limit]
+    config:
+      url: https://helper.internal/api
+      route: {ref: agent-route}

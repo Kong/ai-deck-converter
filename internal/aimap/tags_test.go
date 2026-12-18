@@ -36,3 +36,17 @@ func TestRouteTagRoundTrip(t *testing.T) {
 	require.Empty(t, name)
 	require.Equal(t, []string{"a"}, rest)
 }
+
+func TestRoutePolicyTagRoundTrip(t *testing.T) {
+	tag := EncodeRoutePolicy("public-llm")
+	require.Equal(t, "ai-gateway-route-policy:public-llm", tag)
+	require.False(t, IsRouteTag(tag))
+
+	name, rest := DecodeRoutePolicy([]string{"a", tag, "b"})
+	require.Equal(t, "public-llm", name)
+	require.Equal(t, []string{"a", "b"}, rest)
+
+	name, rest = DecodeRoutePolicy([]string{EncodeRoute("public-llm")})
+	require.Empty(t, name)
+	require.Len(t, rest, 1)
+}

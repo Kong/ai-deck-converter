@@ -1,0 +1,16 @@
+_format_version: "3.0"
+services:
+  - name: helper
+    url: https://helper.internal/api
+    routes:
+      - name: agent-route
+        paths:
+          - /agent
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 10
+            tags:
+              - ai-gateway-route-policy:agent-route
+        tags:
+          - ai-gateway-route:agent-route

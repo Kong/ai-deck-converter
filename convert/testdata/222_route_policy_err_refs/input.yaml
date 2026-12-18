@@ -1,0 +1,13 @@
+policies:
+  - {name: route-limit, type: rate-limiting, config: {minute: 10}}
+  - {name: keys, type: key-auth, config: {}}
+routes:
+  - name: agent-route
+    policies: [route-limit, missing, keys]
+    config: {paths: [/agent]}
+agents:
+  - type: http
+    name: helper
+    config:
+      url: https://helper.internal/api
+      route: {ref: agent-route}

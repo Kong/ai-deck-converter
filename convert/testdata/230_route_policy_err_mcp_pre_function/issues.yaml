@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: MCP server "flights-mcp" is upstream-server, so its route carries a generated "pre-function" gate; it cannot also have a "pre-function" policy
+  source:
+    kind: mcp_server
+    name: flights-mcp
+    fields:
+      - config.route.ref
+  severity: ERROR

@@ -5,6 +5,7 @@ import (
 
 	"github.com/Kong/ai-deck-converter/internal/aigw"
 	"github.com/Kong/ai-deck-converter/internal/aimap"
+	"github.com/Kong/ai-deck-converter/internal/kong"
 	"gopkg.in/yaml.v3"
 )
 
@@ -52,7 +53,63 @@ func (r *Reverter) revertRoutes() error {
 		}
 	}
 	s.write()
+	s.writePolicies()
 	return nil
+}
+
+// liftRoutePolicies removes the plugins with a route policy tag from the
+// Kong routes. It keeps the plugins of the first Kong route of each Route.
+func (r *Reverter) liftRoutePolicies() {
+	r.routePolicies = map[string][]kong.Plugin{}
+	owner := map[string]string{}
+	take := func(kongRoute string, plugins []kong.Plugin) []kong.Plugin {
+		return slices.DeleteFunc(slices.Clone(plugins), func(p kong.Plugin) bool {
+			name, _ := aimap.DecodeRoutePolicy(p.Tags)
+			if name == "" {
+				return false
+			}
+			if first, ok := owner[name]; !ok || first == kongRoute {
+				owner[name] = kongRoute
+				r.routePolicies[name] = append(r.routePolicies[name], p)
+			}
+			return true
+		})
+	}
+	for i := range r.src.Services {
+		for j := range r.src.Services[i].Routes {
+			rt := &r.src.Services[i].Routes[j]
+			rt.Plugins = take(rt.Name, rt.Plugins)
+		}
+	}
+	for i := range r.src.Routes {
+		rt := &r.src.Routes[i]
+		rt.Plugins = take(rt.Name, rt.Plugins)
+	}
+	r.src.Plugins = slices.DeleteFunc(slices.Clone(r.src.Plugins), func(p kong.Plugin) bool {
+		if p.Route == nil {
+			return false
+		}
+		name, _ := aimap.DecodeRoutePolicy(p.Tags)
+		if name == "" {
+			return false
+		}
+		kongRoute := string(*p.Route)
+		if first, ok := owner[name]; !ok || first == kongRoute {
+			owner[name] = kongRoute
+			r.routePolicies[name] = append(r.routePolicies[name], p)
+		}
+		return true
+	})
+}
+
+// writePolicies sets the policies of each reverted Route.
+func (s *routeSet) writePolicies() {
+	for i := range s.r.out.Routes {
+		route := &s.r.out.Routes[i]
+		for _, p := range s.r.routePolicies[route.Name] {
+			route.Policies = append(route.Policies, s.r.registerPolicy(p, false).Name)
+		}
+	}
 }
 
 func (s *routeSet) revertEntity(rc *aigw.RouteConfig, kind, entity string) error {

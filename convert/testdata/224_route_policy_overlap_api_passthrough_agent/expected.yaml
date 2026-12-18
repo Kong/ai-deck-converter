@@ -1,0 +1,85 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: api-route-openai-chat
+        paths:
+          - /api/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+        tags:
+          - ai-gateway-route:api-route
+      - name: pass-route-openai-passthrough
+        paths:
+          - /pass
+        strip_path: true
+        tags:
+          - ai-gateway-route:pass-route
+  - name: helper
+    url: https://helper.internal/api
+    routes:
+      - name: agent-route
+        paths:
+          - /agent
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 100
+        tags:
+          - ai-gateway-route:agent-route
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: api-route-openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: api-route-openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: gpt-5
+            provider: openai
+          route_type: passthrough
+    route: pass-route-openai-passthrough
+  - name: rate-limiting
+    config:
+      minute: 100
+    route: api-route-openai-chat
+  - name: rate-limiting
+    config:
+      minute: 100
+    route: pass-route-openai-passthrough
+ai_models:
+  - name: api-model
+  - name: pass-model
