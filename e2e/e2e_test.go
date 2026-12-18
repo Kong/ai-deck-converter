@@ -84,6 +84,7 @@ func TestE2E(t *testing.T) {
 		{"budget_status_same_default_header", func(t *testing.T) { testBudgetStatusKeepsTheFirstStrategyOnTheDefaultHeader(t, license) }},
 		{"budget_status_konnect", func(t *testing.T) { testBudgetStatusAnswers200ForValidCredentialsAnd401Otherwise(t, license) }},
 		{"intelligent_balancer_routes_by_tradeoff", func(t *testing.T) { testIntelligentBalancerRoutesByTradeoff(t, license) }},
+		{"kong_stargate_provider", func(t *testing.T) { testKongStargateProvider(t, license) }},
 		{"model_body_size_2_3", func(t *testing.T) {
 			testModelBodySize(t, license, "model_body_size_2_3", "2.3", "kong/kong-ai-gateway:2.3.0", []bodySizeModel{
 				{name: "openai-default", limit: 8388608, selectorLimit: 8388608},
