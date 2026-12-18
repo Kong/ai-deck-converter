@@ -108,7 +108,10 @@ func (s *routeSet) writePolicies() {
 		route := &s.r.out.Routes[i]
 		for _, p := range s.r.routePolicies[route.Name] {
 			if authPluginNames[p.Name] {
-				if p.Name == "openid-connect" {
+				isModelRoute := slices.ContainsFunc(s.r.out.Models, func(m aigw.Model) bool {
+					return m.Config.Route.Ref == route.Name
+				})
+				if p.Name == "openid-connect" && !isModelRoute {
 					p.Config = withoutHiddenAccessTokenHeader(p.Config)
 				}
 				ref := s.r.registerAuthStrategy(p, p.Name).Name
