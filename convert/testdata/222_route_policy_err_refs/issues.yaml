@@ -1,0 +1,16 @@
+- code: UNDEFINED_REFERENCE
+  reason: 'route "agent-route": unknown policy reference "missing"'
+  source:
+    kind: route
+    name: agent-route
+    fields:
+      - policies[1]
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'route "agent-route": policy "keys" has type "key-auth", but authentication policies cannot be applied to a route via policies'
+  source:
+    kind: route
+    name: agent-route
+    fields:
+      - policies[2]
+  severity: ERROR

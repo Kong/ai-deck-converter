@@ -1,0 +1,42 @@
+_format_version: "3.0"
+services:
+  - name: flights-mcp
+    url: https://flights-mcp.example.com/mcp
+    routes:
+      - name: mcp-route
+        paths:
+          - /mcp/flights
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []
+          - name: rate-limiting
+            config:
+              minute: 100
+          - name: request-size-limiting
+            config:
+              allowed_payload_size: 4
+            tags:
+              - ai-gateway-route-policy:mcp-route
+        tags:
+          - ai-gateway-route:mcp-route
+  - name: helper
+    url: https://helper.internal/api
+    routes:
+      - name: agent-route
+        paths:
+          - /agent
+        plugins:
+          - name: rate-limiting
+            config:
+              minute: 10
+            tags:
+              - ai-gateway-route-policy:agent-route
+        tags:
+          - ai-gateway-route:agent-route

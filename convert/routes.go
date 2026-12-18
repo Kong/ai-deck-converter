@@ -127,10 +127,205 @@ func (c *Converter) checkRoutes() {
 				r.Name, "ai-gateway-route:")
 			r.Config.Tags = slices.DeleteFunc(slices.Clone(r.Config.Tags), aimap.IsRouteTag)
 		}
+		r.Policies = c.checkRoutePolicies(src, r)
 		kept = append(kept, r)
 	}
 	c.src.Routes = kept
 	c.rebuildRoutes()
+}
+
+// checkRoutePolicies returns the policy references of r that a Route can use.
+// It reports an error for each reference it removes.
+func (c *Converter) checkRoutePolicies(src ConversionIssueSource, r aigw.Route) []string {
+	var kept []string
+	for i, ref := range r.Policies {
+		field := fmt.Sprintf("policies[%d]", i)
+		p := c.policies[ref]
+		switch {
+		case p == nil:
+			c.reportError(src.at(field), UndefinedReference, "route %q: unknown policy reference %q", r.Name, ref)
+		case authPolicyTypes[p.Type]:
+			c.reportError(src.at(field), ConfigFieldInvalid,
+				"route %q: policy %q has type %q, but authentication policies cannot be applied to a route via policies",
+				r.Name, ref, p.Type)
+		default:
+			kept = append(kept, ref)
+		}
+	}
+	return kept
+}
+
+// routePolicyPlugins returns the plugins of the policies of the Route that the
+// entity uses. It returns nil for an entity without a Route.
+func (c *Converter) routePolicyPlugins(kind, name string) []kong.Plugin {
+	route := c.routes[c.entityRouteName(kind, name)]
+	if route == nil || len(route.Policies) == 0 {
+		return nil
+	}
+	plugins, _ := c.scopedPlugins(issueSource(kindRoute, route.Name), route.Policies, aigw.ACLs{})
+	for i := range plugins {
+		plugins[i].Tags = append(slices.Clone(plugins[i].Tags), aimap.EncodeRoutePolicy(route.Name))
+	}
+	return plugins
+}
+
+// routeGuardSet holds the plugins of an entity and of its Route, with the
+// clones that each set needs.
+type routeGuardSet struct {
+	entity, route             []kong.Plugin
+	entityClones, routeClones map[int]postAIClone
+	fkScoped                  bool
+}
+
+// finalPluginName returns the name a plugin has in the output. A clone has
+// another priority, so it has another name. A WebSocket route has no clones.
+func finalPluginName(p kong.Plugin, clone postAIClone, cloned, websocket bool) string {
+	if cloned && !websocket {
+		return clone.name
+	}
+	return p.Name
+}
+
+// mergeRouteGuards adds the plugins of the Route to the plugins of the entity
+// for a route that has no model scope. An entity plugin replaces a Route
+// plugin of the same final name.
+func mergeRouteGuards(
+	entity []kong.Plugin, entityClones map[int]postAIClone,
+	route []kong.Plugin, routeClones map[int]postAIClone, websocket bool,
+) ([]kong.Plugin, map[int]postAIClone) {
+	taken := map[string]bool{}
+	for k, p := range entity {
+		clone, cloned := entityClones[k]
+		taken[finalPluginName(p, clone, cloned, websocket)] = true
+	}
+	merged := slices.Clone(entity)
+	clones := map[int]postAIClone{}
+	for k, v := range entityClones {
+		clones[k] = v
+	}
+	for k, p := range route {
+		clone, cloned := routeClones[k]
+		if taken[finalPluginName(p, clone, cloned, websocket)] {
+			continue
+		}
+		if cloned {
+			clones[len(merged)] = clone
+		}
+		merged = append(merged, p)
+	}
+	return merged, clones
+}
+
+// routeModelCount returns the number of enabled models that use the Route.
+func (c *Converter) routeModelCount(route string) int {
+	n := 0
+	for _, m := range c.src.Models {
+		if c.entityRouteName(kindModel, m.Name) == route && !isDisabled(&m) {
+			n++
+		}
+	}
+	return n
+}
+
+// routePolicyName returns the name of the policy of a Route plugin.
+func routePolicyName(p kong.Plugin) string {
+	if p.Source == nil {
+		return p.Name
+	}
+	return p.Source.EntityName
+}
+
+// addRouteGuards emits the Route policy plugins on one Kong route of a model.
+// A type "model" model keeps both plugins, and Kong picks the one with the
+// model scope. A route-only plugin of the entity replaces the Route plugin.
+func (c *Converter) addRouteGuards(
+	st *modelPass, src ConversionIssueSource, m *aigw.Model, routeName string, g routeGuardSet,
+) error {
+	protocols, websocket := st.websocketRoutes[routeName]
+	routeEntity := c.entityRouteName(kindModel, m.Name)
+	for i, rp := range g.route {
+		rclone, rcloned := g.routeClones[i]
+		final := finalPluginName(rp, rclone, rcloned, websocket)
+		replaced := false
+		for k, ep := range g.entity {
+			eclone, ecloned := g.entityClones[k]
+			if finalPluginName(ep, eclone, ecloned, websocket) != final {
+				continue
+			}
+			field := scopedPluginField(m.Policies, ep)
+			overlap := func(why string) error {
+				return c.fail(src.at(field), ConfigFieldInvalid,
+					"model %q: policy %q overlaps policy %q of route %q, and %s",
+					m.Name, routePolicyName(ep), routePolicyName(rp), routeEntity, why)
+			}
+			switch {
+			case !g.fkScoped && c.routeModelCount(routeEntity) > 1:
+				return overlap("dropping the route policy would also remove it for the other models on route " +
+					fmt.Sprintf("%q", routeEntity))
+			case !g.fkScoped:
+				c.warn(src.at(field), ConfigFieldOverridden,
+					"model %q: policy %q replaces policy %q of route %q on the Kong route %q",
+					m.Name, routePolicyName(ep), routePolicyName(rp), routeEntity, routeName)
+				replaced = true
+			case websocket && aimap.SupportsWebSocket(rp.Name):
+				return overlap("model policies on a WebSocket route have no ai-model scope, " +
+					"so Kong cannot choose between the two plugins")
+			case !websocket && c.outranksSelector(ep):
+				return overlap("the plugin outranks ai-model-selector, so its model-scoped copy never runs")
+			}
+		}
+		if replaced {
+			continue
+		}
+		if rcloned && !websocket {
+			var def *kong.ClonedPlugin
+			rp, def = applyPostAIClone(rp, rclone, false)
+			st.clonedPlugins[def.Name] = *def
+		}
+		rp.Route = kong.NewStringRef(routeName)
+		if websocket {
+			if !aimap.SupportsWebSocket(rp.Name) {
+				c.warn(src.at("config.route.ref"), ConfigFieldDropped,
+					"policy %q of route %q uses plugin %q, which does not support the ws and wss protocols. "+
+						"This plugin will be ignored on the WebSocket route %q.",
+					routePolicyName(rp), routeEntity, rp.Name, routeName)
+				continue
+			}
+			rp.Protocols = protocols
+		}
+		if slices.ContainsFunc(st.guardPlugins, func(o kong.Plugin) bool {
+			return o.Name == rp.Name && o.Model == nil && o.Route != nil && *o.Route == *rp.Route
+		}) {
+			continue
+		}
+		st.guardPlugins = append(st.guardPlugins, rp)
+	}
+	return nil
+}
+
+// outranksSelector reports whether a custom plugin runs before ai-model-selector.
+func (c *Converter) outranksSelector(p kong.Plugin) bool {
+	priority, ok := c.customPolicyPriority(p.Name)
+	return ok && priority > aimap.AIModelSelectorPriority
+}
+
+// withRouteOnlyPolicies adds the Route policy plugins to the plugins of an MCP
+// server or agent. The entity is the only entity on its Kong route, so its
+// plugin replaces a Route plugin of the same name, with a warning.
+func (c *Converter) withRouteOnlyPolicies(
+	src ConversionIssueSource, kind, name string, policies []string, entity []kong.Plugin,
+) []kong.Plugin {
+	routeEntity := c.entityRouteName(kind, name)
+	for _, rp := range c.routePolicyPlugins(kind, name) {
+		if i := slices.IndexFunc(entity, func(p kong.Plugin) bool { return p.Name == rp.Name }); i >= 0 {
+			c.warn(src.at(scopedPluginField(policies, entity[i])), ConfigFieldOverridden,
+				"%s %q: policy %q replaces policy %q of route %q",
+				kind, name, routePolicyName(entity[i]), routePolicyName(rp), routeEntity)
+			continue
+		}
+		entity = append(entity, rp)
+	}
+	return entity
 }
 
 // checkRouteRefs reports the entities with an invalid ref. It returns the others.

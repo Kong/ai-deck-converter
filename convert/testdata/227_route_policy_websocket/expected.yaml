@@ -1,0 +1,121 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: voice-openai-chat
+        paths:
+          - /voice/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: true
+        tags:
+          - ai-gateway-route:voice
+      - name: voice-openai-models
+        paths:
+          - ~/voice/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        protocols:
+          - http
+          - https
+        strip_path: false
+        tags:
+          - ai-gateway-route:voice
+  - name: ai-gateway-websocket
+    url: ws://ai-gateway.upstream.local
+    routes:
+      - name: voice-openai-realtime
+        paths:
+          - /voice/realtime
+        protocols:
+          - ws
+          - wss
+        strip_path: true
+        tags:
+          - ai-gateway-route:voice
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: voice-openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-realtime
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: rt
+            name: gpt-realtime
+            provider: openai
+          route_type: llm/v1/chat
+    route: voice-openai-chat
+    model: rt
+  - name: ai-proxy-advanced
+    protocols:
+      - ws
+      - wss
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: realtime/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-realtime
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            name: gpt-realtime
+            provider: openai
+          route_type: realtime/v1/realtime
+    route: voice-openai-realtime
+    tags:
+      - ai-gateway-realtime-model:rt
+  - name: rate-limiting
+    config:
+      minute: 10
+    route: voice-openai-chat
+    tags:
+      - ai-gateway-route-policy:voice
+  - name: http-log
+    config:
+      http_endpoint: https://logs.example.com/ingest
+    route: voice-openai-chat
+    tags:
+      - ai-gateway-route-policy:voice
+  - name: http-log
+    protocols:
+      - ws
+      - wss
+    config:
+      http_endpoint: https://logs.example.com/ingest
+    route: voice-openai-realtime
+    tags:
+      - ai-gateway-route-policy:voice
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: rt
+          providers:
+            - openai
+    route: voice-openai-models
+ai_models:
+  - name: rt

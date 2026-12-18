@@ -20,6 +20,12 @@ const noStrategyTokenVault = "revert does not lift auth strategy token_vault or 
 
 const noExchange = "revert does not lift token-vault-exchange or the callback route"
 
+const routePolicies = "revert does not lift route policies. It makes a policy of each model"
+
+const routePolicyDropped = "the converter drops each route policy that an entity policy replaces, and revert cannot lift it"
+
+const routePolicyNames = "revert names a policy after its type, so the warning that names the route policy differs"
+
 const sameRouteAlias = "revert merges plugins that share a route and an ai-models entry"
 
 // roundTripSkip lists forward golden cases whose reverse direction is not (yet)
@@ -39,6 +45,9 @@ var roundTripSkip = map[string]string{
 	"156_auth_strategy_token_vault_second_datastore": noStrategyTokenVault,
 	"174_route_alias_conflict":                       sameRouteAlias,
 	"175_route_name_is_alias":                        sameRouteAlias,
+	"224_route_policy_overlap_api_passthrough_agent": routePolicyDropped,
+	"227_route_policy_websocket":                     routePolicyNames,
+	"221_route_policy_err_shared_api_model":          routePolicies,
 }
 
 // TestRoundTrip verifies that reverting the forward converter's output and

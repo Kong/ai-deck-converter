@@ -1,0 +1,14 @@
+policies:
+  - name: route-gate
+    type: pre-function
+    config: {access: ["kong.log.debug('x')"]}
+routes:
+  - name: mcp-route
+    policies: [route-gate]
+    config: {paths: [/mcp/flights]}
+mcp_servers:
+  - type: upstream-server
+    name: flights-mcp
+    upstream_url: https://flights-mcp.example.com/mcp
+    config: {route: {ref: mcp-route}}
+    tools: []

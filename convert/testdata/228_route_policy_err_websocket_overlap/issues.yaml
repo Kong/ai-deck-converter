@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: 'model "rt": policy "own-log" overlaps policy "route-log" of route "voice", and model policies on a WebSocket route have no ai-model scope, so Kong cannot choose between the two plugins'
+  source:
+    kind: model
+    name: rt
+    fields:
+      - policies[0]
+  severity: ERROR

@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_OVERRIDDEN
+  reason: 'mcp_server "flights-mcp": policy "own-limit" replaces policy "route-limit" of route "mcp-route"'
+  source:
+    kind: mcp_server
+    name: flights-mcp
+    fields:
+      - policies[0]
+  severity: WARNING

@@ -1,0 +1,24 @@
+policies:
+  - {name: route-limit, type: rate-limiting, config: {minute: 10}}
+  - {name: own-limit, type: rate-limiting, config: {minute: 100}}
+  - {name: route-size, type: request-size-limiting, config: {allowed_payload_size: 4}}
+routes:
+  - name: mcp-route
+    policies: [route-limit, route-size]
+    config: {paths: [/mcp/flights]}
+  - name: agent-route
+    policies: [route-limit]
+    config: {paths: [/agent]}
+mcp_servers:
+  - type: passthrough-listener
+    name: flights-mcp
+    upstream_url: https://flights-mcp.example.com/mcp
+    policies: [own-limit]
+    config: {route: {ref: mcp-route}}
+    tools: []
+agents:
+  - type: http
+    name: helper
+    config:
+      url: https://helper.internal/api
+      route: {ref: agent-route}

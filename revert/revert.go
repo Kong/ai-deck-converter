@@ -92,6 +92,9 @@ type Reverter struct {
 
 	idx pluginIndex
 
+	// routePolicies holds the plugins of each Route, from its first Kong route.
+	routePolicies map[string][]kong.Plugin
+
 	// ai-models entries indexed by alias and name, with usage tracking so
 	// orphans can be reported.
 	aiModelByAlias map[string]string

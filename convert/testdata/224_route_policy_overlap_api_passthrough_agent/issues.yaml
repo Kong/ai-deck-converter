@@ -1,0 +1,24 @@
+- code: CONFIG_FIELD_OVERRIDDEN
+  reason: 'model "api-model": policy "own-limit" replaces policy "route-limit" of route "api-route" on the Kong route "api-route-openai-chat"'
+  source:
+    kind: model
+    name: api-model
+    fields:
+      - policies[0]
+  severity: WARNING
+- code: CONFIG_FIELD_OVERRIDDEN
+  reason: 'model "pass-model": policy "own-limit" replaces policy "route-limit" of route "pass-route" on the Kong route "pass-route-openai-passthrough"'
+  source:
+    kind: model
+    name: pass-model
+    fields:
+      - policies[0]
+  severity: WARNING
+- code: CONFIG_FIELD_OVERRIDDEN
+  reason: 'agent "helper": policy "own-limit" replaces policy "route-limit" of route "agent-route"'
+  source:
+    kind: agent
+    name: helper
+    fields:
+      - policies[0]
+  severity: WARNING

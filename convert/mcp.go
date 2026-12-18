@@ -107,6 +107,7 @@ func (c *Converter) convertMCPServer(
 		return kong.Service{}, err
 	}
 	guard = sourceScopedPlugins(guard, "mcp_server", m.Name)
+	guard = c.withRouteOnlyPolicies(src, kindMCPServer, m.Name, m.Policies, guard)
 	route.Plugins = append(route.Plugins, guard...)
 
 	// Metadata with a strategy gives openid-connect with
@@ -143,10 +144,14 @@ func (c *Converter) convertMCPServer(
 		// Kong allows one plugin per name on a route, so a policy of the
 		// gate's type would collide with it; neither can be dropped without
 		// either opening the route or losing the user's plugin.
-		if slices.ContainsFunc(route.Plugins, func(p kong.Plugin) bool {
+		if i := slices.IndexFunc(route.Plugins, func(p kong.Plugin) bool {
 			return p.Name == aimap.MCPToolsetGatePlugin
-		}) {
-			return kong.Service{}, c.fail(src.at("policies"), ConfigFieldInvalid,
+		}); i >= 0 {
+			field := "policies"
+			if scopedPluginField(m.Policies, route.Plugins[i]) == "config.route.ref" {
+				field = "config.route.ref"
+			}
+			return kong.Service{}, c.fail(src.at(field), ConfigFieldInvalid,
 				"MCP server %q is %s, so its route carries a generated %q gate; "+
 					"it cannot also have a %q policy",
 				m.Name, m.Type, aimap.MCPToolsetGatePlugin, aimap.MCPToolsetGatePlugin)

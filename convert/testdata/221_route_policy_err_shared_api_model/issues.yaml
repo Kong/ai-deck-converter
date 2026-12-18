@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: 'model "api-a": policy "model-limit" overlaps policy "route-limit" of route "public", and dropping the route policy would also remove it for the other models on route "public"'
+  source:
+    kind: model
+    name: api-a
+    fields:
+      - policies[0]
+  severity: ERROR

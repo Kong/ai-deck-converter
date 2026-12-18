@@ -1,0 +1,24 @@
+- code: BEHAVIOR_MAY_DIFFER
+  reason: a "response-transformer" policy's response body change is lost, because ai-proxy-advanced writes the body after it. Reordering a cloned plugin needs minimum runtime version "2.1", but the configured minimum is "2.0". Only the response headers change.
+  source:
+    kind: model
+    name: gpt-a
+    fields:
+      - policies[0]
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: a "response-transformer" policy's response body change is lost, because ai-proxy-advanced writes the body after it. Reordering a cloned plugin needs minimum runtime version "2.1", but the configured minimum is "2.0". Only the response headers change.
+  source:
+    kind: model
+    name: gpt-a
+    fields:
+      - config.route.ref
+  severity: WARNING
+- code: BEHAVIOR_MAY_DIFFER
+  reason: a "response-transformer" policy's response body change is lost, because ai-proxy-advanced writes the body after it. Reordering a cloned plugin needs minimum runtime version "2.1", but the configured minimum is "2.0". Only the response headers change.
+  source:
+    kind: model
+    name: gpt-b
+    fields:
+      - config.route.ref
+  severity: WARNING

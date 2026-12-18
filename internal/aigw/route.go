@@ -7,5 +7,6 @@ type Route struct {
 	DisplayName string      `yaml:"display_name,omitempty"`
 	Enabled     *bool       `yaml:"enabled,omitempty"`
 	Labels      Labels      `yaml:"labels,omitempty"`
+	Policies    []string    `yaml:"policies,omitempty"`
 	Config      RouteConfig `yaml:"config"`
 }

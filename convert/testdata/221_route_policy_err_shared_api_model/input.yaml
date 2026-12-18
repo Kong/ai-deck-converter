@@ -1,0 +1,28 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        token: "{vault://ai/openai-key}"
+policies:
+  - {name: route-limit, type: rate-limiting, config: {minute: 10}}
+  - {name: model-limit, type: rate-limiting, config: {minute: 100}}
+routes:
+  - name: public
+    policies: [route-limit]
+    config: {paths: [/ai]}
+models:
+  - type: api
+    name: api-a
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    policies: [model-limit]
+    config: {route: {ref: public}}
+  - type: api
+    name: api-b
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config: {route: {ref: public}}

@@ -34,11 +34,12 @@ In scope:
 - Cardinality rules V1 to V6 and V11.
 - Names, tags, and provenance of the Kong routes.
 - Revert of the Kong routes to a Route entity.
+- `policies` on a Route.
 
 Out of scope:
 
 - Rules V7 to V10. They apply to the API only.
-- Policies and access on a Route.
+- Access and auth strategies on a Route.
 
 # Guide-level explanation
 [guide-level-explanation]: #guide-level-explanation
@@ -98,6 +99,35 @@ these steps in order:
   (`aimap.EncodeRoute`).
 - `route.Source` has kind `route`. `routeOwners` then gives one
   `ROUTING_CONFLICT` warning to the Route, not one to each model.
+
+## Route policies
+
+`policies` on a Route lists policy names. The converter makes each plugin once
+for each Kong route of the Route. A reference to an unknown policy, or to an
+authentication policy, is an error, and the converter removes it.
+
+The entity wins. The merge key is the plugin type and its priority, after
+cloning. An entity plugin replaces a Route plugin with the same key as a whole.
+The converter does not merge config.
+
+| Entity | Result |
+| ------ | ------ |
+| Type `model` model | Both plugins. Kong prefers Route + Model over Route. |
+| Type `api` or passthrough model, MCP server, agent | The Route plugin is dropped with `CONFIG_FIELD_OVERRIDDEN`. |
+| Model on a video lifecycle route | Route plugins join the model set. Then the first-model check runs. |
+
+An overlap is `CONFIG_FIELD_INVALID` on the entity, and the entity is left out,
+in these cases:
+
+- A type `model` policy on a WebSocket route.
+- A type `api` or passthrough policy on a Route with other models.
+- A custom policy that outranks `ai-model-selector`.
+- A `pre-function` Route policy on an MCP server that has a generated gate.
+
+Each Route policy plugin has the tag `ai-gateway-route-policy:<route>`
+(`aimap.EncodeRoutePolicy`). Revert takes the tagged plugins of the first Kong
+route of the Route and writes them to `policies` of the Route. It cannot lift a
+plugin that the converter dropped on every Kong route.
 
 ## Revert
 

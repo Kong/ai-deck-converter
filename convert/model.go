@@ -1114,11 +1114,14 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 		return err
 	}
 	plugins = sourceScopedPlugins(plugins, "model", m.Name)
-	clones := c.planResponseTransformerClones(src, m.Policies, plugins, fkScoped,
-		func(p kong.Plugin) bool { return keptOnAnyModelRoute(st, routeNames, lifecycleRouteNames, p) })
+	keeps := func(p kong.Plugin) bool { return keptOnAnyModelRoute(st, routeNames, lifecycleRouteNames, p) }
+	clones := c.planResponseTransformerClones(src, m.Policies, plugins, fkScoped, keeps)
+	routePlugins := c.routePolicyPlugins(kindModel, m.Name)
+	routeClones := c.planResponseTransformerClones(src, m.Policies, routePlugins, fkScoped, keeps)
 	for _, routeName := range routeNames {
 		if lifecycleRouteNames[routeName] {
-			c.attachLifecycleGuards(st, src, m, routeName, plugins, clones)
+			lifePlugins, lifeClones := mergeRouteGuards(plugins, clones, routePlugins, routeClones, false)
+			c.attachLifecycleGuards(st, src, m, routeName, lifePlugins, lifeClones)
 			continue
 		}
 		for k := range plugins {
@@ -1180,6 +1183,12 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				pCopy.Model = kong.NewStringRef(alias)
 				st.guardPlugins = append(st.guardPlugins, pCopy)
 			}
+		}
+		if err := c.addRouteGuards(st, src, m, routeName, routeGuardSet{
+			entity: plugins, entityClones: clones, route: routePlugins, routeClones: routeClones,
+			fkScoped: fkScoped,
+		}); err != nil {
+			return err
 		}
 	}
 
@@ -1449,12 +1458,17 @@ func (c *Converter) convertVideoLifecycle(
 		return err
 	}
 	plugins = sourceScopedPlugins(plugins, "model", candidate.model.Name)
+	keepsAll := func(kong.Plugin) bool { return true }
 	// The lifecycle route keeps every policy plugin, since it is an HTTP route.
 	// It still clones only for a type "model" body model, like the routes
 	// convertModel builds: videoLifecycleCandidates accepts a type "api" model
 	// that lists video, and ai-proxy-advanced leaves such a body unchanged.
 	clones := c.planResponseTransformerClones(src, candidate.model.Policies, plugins,
-		isModelType(candidate.model), func(kong.Plugin) bool { return true })
+		isModelType(candidate.model), keepsAll)
+	routePlugins := c.routePolicyPlugins(kindModel, candidate.model.Name)
+	routeClones := c.planResponseTransformerClones(src, candidate.model.Policies, routePlugins,
+		isModelType(candidate.model), keepsAll)
+	plugins, clones = mergeRouteGuards(plugins, clones, routePlugins, routeClones, false)
 	for i := range plugins {
 		plugins[i].Route = kong.NewStringRef(routeName)
 		if clone, ok := clones[i]; ok {
@@ -1822,6 +1836,7 @@ func scopedPluginField(refs []string, p kong.Plugin) string {
 		if i := slices.Index(refs, p.Source.EntityName); i >= 0 {
 			return fmt.Sprintf("policies[%d]", i)
 		}
+		return "config.route.ref"
 	}
 	return "access.acls"
 }

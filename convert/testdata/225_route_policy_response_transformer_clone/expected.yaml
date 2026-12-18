@@ -1,0 +1,111 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: public-openai-chat
+        paths:
+          - /ai/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+        tags:
+          - ai-gateway-route:public
+      - name: public-openai-models
+        paths:
+          - ~/ai/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+        tags:
+          - ai-gateway-route:public
+plugins:
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: public-openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: gpt-a
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: public-openai-chat
+    model: gpt-a
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: gpt-b
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: public-openai-chat
+    model: gpt-b
+  - name: response-transformer-post-ai
+    config:
+      remove:
+        json:
+          - usage
+    route: public-openai-chat
+    model: gpt-a
+  - name: response-transformer-post-ai
+    config:
+      remove:
+        json:
+          - service_tier
+    route: public-openai-chat
+    tags:
+      - ai-gateway-route-policy:public
+  - name: response-transformer-advanced
+    config:
+      add:
+        headers:
+          - X-Route:yes
+    route: public-openai-chat
+    tags:
+      - ai-gateway-route-policy:public
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-a
+          providers:
+            - openai
+        - format: openai
+          name: gpt-b
+          providers:
+            - openai
+    route: public-openai-models
+cloned_plugins:
+  - name: response-transformer-post-ai
+    ref: response-transformer
+    priority: 766
+ai_models:
+  - name: gpt-a
+  - name: gpt-b

@@ -132,3 +132,17 @@ func EncodeRoute(name string) string {
 func DecodeRoute(tags []string) (name string, rest []string) {
 	return decodeTaggedValue(tags, routeTag)
 }
+
+// routePolicyTag namespaces the tag that names the Route of a policy plugin.
+const routePolicyTag = "ai-gateway-route-policy:"
+
+// EncodeRoutePolicy renders a Route name as a plugin tag Kong can carry.
+func EncodeRoutePolicy(name string) string {
+	return routePolicyTag + name
+}
+
+// DecodeRoutePolicy finds the tag written by EncodeRoutePolicy and returns the
+// Route name, along with the remaining tags in input order.
+func DecodeRoutePolicy(tags []string) (name string, rest []string) {
+	return decodeTaggedValue(tags, routePolicyTag)
+}
