@@ -22,7 +22,7 @@ const noExchange = "revert does not lift token-vault-exchange or the callback ro
 
 const routePolicies = "revert does not lift route policies. It makes a policy of each model"
 
-const routePolicyDropped = "the converter drops each route policy that an entity policy replaces, and revert cannot lift it"
+const routePolicyDropped = "the converter drops a route policy that an entity policy replaces, so revert cannot lift it"
 
 const routePolicyNames = "revert names a policy after its type, so the warning that names the route policy differs"
 

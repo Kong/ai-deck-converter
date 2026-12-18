@@ -104,6 +104,6 @@ plugins:
 	require.Len(t, doc.Routes, 1)
 	require.Len(t, doc.Routes[0].Policies, 2)
 	require.Len(t, doc.Policies, 2)
-	require.Equal(t, 10, int(doc.Policies[0].Config["minute"].(int)))
+	require.Equal(t, 10, doc.Policies[0].Config["minute"])
 	require.Equal(t, "request-size-limiting", doc.Policies[1].Type)
 }
