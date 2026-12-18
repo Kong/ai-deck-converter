@@ -3397,15 +3397,123 @@ func TestConvertOrchestrationBalancerEmitsOrchestratorPlugin(t *testing.T) {
 			"name": "consult", "role": "judge", "description": tecoConsultDescription,
 			"max_calls_per_prompt": 2,
 		},
-		map[string]any{"name": "delegate", "role": "helper", "description": tecoDelegateDescription},
+		map[string]any{
+			"name": "delegate", "role": "helper", "description": tecoDelegateDescription,
+			"max_calls_per_prompt": 8,
+		},
 	}, flow["tools"])
 	require.Equal(t, []any{map[string]any{
-		"tools":     []any{"Write", "Edit", "MultiEdit", "NotebookEdit"},
-		"ask":       "gate",
-		"question":  tecoEditQuestion,
-		"threshold": 0.85,
-		"require":   "consult",
+		"tools":           []any{"Write", "Edit", "MultiEdit", "NotebookEdit", "Bash"},
+		"other_tools":     true,
+		"read_only_tools": []any{"Read", "Glob", "Grep"},
+		"ask":             "gate",
+		"question":        tecoEditQuestion,
+		"threshold":       0.85,
+		"require":         "consult",
 	}}, flow["checks"])
+	require.Equal(t, map[string]any{"ttl": 3600}, cfg["conversation_state"])
+	require.NotContains(t, cfg, "session_key_ref")
+	require.NotContains(t, cfg, "private_endpoints")
+	require.NotContains(t, cfg, "require_vault_credentials", "the targets have no secret")
+}
+
+// orchestrationModelWith builds an orchestration model whose targets and balancer the test
+// sets in full.
+func orchestrationModelWith(targets, config string) []byte {
+	return []byte(`
+models:
+  - type: model
+    name: orch
+    capabilities: ["*"]
+    formats: [{type: passthrough}]
+    targets:
+` + targets + `
+    config:
+      route: {paths: [/v1]}
+` + config + `
+model_providers:
+  - {name: p1, type: anthropic}
+`)
+}
+
+const orchestrationPlainTargets = `      - {name: target-a, provider: p1, config: {type: anthropic}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}`
+
+func TestConvertOrchestrationBalancerJudgeCallsRange(t *testing.T) {
+	cfg := orchestratorConfig(t, orchestrationModel(`
+        roles: {worker: target-a}
+        flow: {judge_calls_per_prompt: 32}`))
+	tools := cfg["flow"].(map[string]any)["tools"].([]any)
+	require.Equal(t, 32, tools[0].(map[string]any)["max_calls_per_prompt"])
+}
+
+func TestConvertOrchestrationBalancerConversationState(t *testing.T) {
+	t.Run("keeps the model ttl", func(t *testing.T) {
+		cfg := orchestratorConfig(t, orchestrationModel(`
+        roles: {worker: target-a}
+        session_affinity: {enabled: true, ttl: 60, storage: {type: local}}`))
+		require.Equal(t, map[string]any{"enabled": true, "ttl": 60, "strategy": "local"}, cfg["conversation_state"])
+	})
+	t.Run("redis with a session key", func(t *testing.T) {
+		cfg := orchestratorConfig(t, orchestrationModel(`
+        roles: {worker: target-a}
+        session_key_ref: "{vault://env/teco-session-key}"
+        session_affinity: {enabled: true, storage: {type: redis, host: redis.internal, port: 6379}}`))
+		state := cfg["conversation_state"].(map[string]any)
+		require.Equal(t, "redis", state["strategy"])
+		require.Equal(t, 3600, state["ttl"])
+		require.Equal(t, "{vault://env/teco-session-key}", cfg["session_key_ref"])
+	})
+	t.Run("disabled redis needs no session key", func(t *testing.T) {
+		cfg := orchestratorConfig(t, orchestrationModel(`
+        roles: {worker: target-a}
+        session_affinity: {enabled: false, storage: {type: redis, host: redis.internal, port: 6379}}`))
+		require.Equal(t, false, cfg["conversation_state"].(map[string]any)["enabled"])
+		require.NotContains(t, cfg, "session_key_ref")
+	})
+}
+
+func TestConvertOrchestrationBalancerPrivateEndpoints(t *testing.T) {
+	cfg := orchestratorConfig(t, orchestrationModelWith(`      - {name: target-a, provider: p1, config: {type: anthropic, upstream_base_url: "http://10.0.0.5:8080"}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}`, `      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}
+        private_endpoints: [10.0.0.5]`))
+	require.Equal(t, []any{"10.0.0.5"}, cfg["private_endpoints"])
+
+	cfg = orchestratorConfig(t, orchestrationModelWith(`      - {name: target-a, provider: p1, config: {type: anthropic, upstream_base_url: "https://us.ai-gw.konghq.tech"}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}`, `      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}`))
+	require.NotContains(t, cfg, "private_endpoints", "a public host needs no entry")
+}
+
+func TestConvertOrchestrationBalancerVaultCredentials(t *testing.T) {
+	src := func(value string) []byte {
+		return []byte(`
+models:
+  - type: model
+    name: orch
+    capabilities: ["*"]
+    formats: [{type: passthrough}]
+    targets:
+      - {name: target-a, provider: p1, config: {type: anthropic}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}
+    config:
+      route: {paths: [/v1]}
+      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}
+model_providers:
+  - name: p1
+    type: anthropic
+    config:
+      auth: {type: basic, headers: [{name: x-api-key, value: "` + value + `"}]}
+`)
+	}
+	require.Equal(t, true, orchestratorConfig(t, src("{vault://env/anthropic-key}"))["require_vault_credentials"])
+	require.NotContains(t, orchestratorConfig(t, src("sk-literal")), "require_vault_credentials",
+		"a literal secret keeps the setting off so the model still syncs")
 }
 
 func TestConvertOrchestrationBalancerDefaultsToWorker(t *testing.T) {
@@ -3434,11 +3542,64 @@ func TestConvertOrchestrationBalancerWithoutEditGate(t *testing.T) {
 
 func TestConvertOrchestrationBalancerRejects(t *testing.T) {
 	tests := []struct {
-		name  string
-		src   []byte
-		code  ConversionIssueCode
-		field string
+		name   string
+		src    []byte
+		code   ConversionIssueCode
+		field  string
+		fields []string
 	}{
+		{
+			name: "no judge calls",
+			src: orchestrationModel(`
+        roles: {worker: target-a}
+        flow: {judge_calls_per_prompt: 0}`),
+			code:  ConfigFieldInvalid,
+			field: "config.balancer.flow.judge_calls_per_prompt",
+		},
+		{
+			name: "more judge calls than the gateway allows",
+			src: orchestrationModel(`
+        roles: {worker: target-a}
+        flow: {judge_calls_per_prompt: 33}`),
+			code:  ConfigFieldInvalid,
+			field: "config.balancer.flow.judge_calls_per_prompt",
+		},
+		{
+			name: "redis history without a session key",
+			src: orchestrationModel(`
+        roles: {worker: target-a}
+        flow: {edit_tool_gate: false}
+        session_affinity: {enabled: true, storage: {type: redis, host: redis.internal, port: 6379}}`),
+			code:   ConfigFieldInvalid,
+			fields: []string{"config.balancer.session_affinity", "config.balancer.session_key_ref"},
+		},
+		{
+			name: "session key that is not a Vault reference",
+			src: orchestrationModel(`
+        roles: {worker: target-a}
+        session_key_ref: c2VjcmV0`),
+			code:  ConfigFieldInvalid,
+			field: "config.balancer.session_key_ref",
+		},
+		{
+			name: "role on localhost without a private endpoint",
+			src: orchestrationModelWith(`      - {name: target-a, provider: p1, config: {type: anthropic, upstream_base_url: "http://localhost:9000"}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}`, `      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}`),
+			code:   ConfigFieldInvalid,
+			fields: []string{"targets", "config.balancer.private_endpoints"},
+		},
+		{
+			name: "role on a metadata address even when listed",
+			src: orchestrationModelWith(`      - {name: target-a, provider: p1, config: {type: anthropic, upstream_base_url: "http://169.254.169.254"}}
+      - {name: target-b, provider: p1, config: {type: anthropic}}`, `      balancer:
+        algorithm: orchestration
+        roles: {worker: target-a}
+        private_endpoints: [169.254.169.254]`),
+			code:  ConfigFieldInvalid,
+			field: "config.balancer.private_endpoints[0]",
+		},
 		{
 			name: "judge effort on a judge that falls back to a non-Anthropic worker",
 			src: []byte(`
@@ -3497,7 +3658,11 @@ model_providers:
 		t.Run(tt.name, func(t *testing.T) {
 			result, err := Convert(tt.src, testOptions)
 			require.NoError(t, err)
-			requireIssue(t, result.Issues, Error, tt.code, kindModel, "orch", tt.field)
+			fields := tt.fields
+			if fields == nil {
+				fields = []string{tt.field}
+			}
+			requireIssue(t, result.Issues, Error, tt.code, kindModel, "orch", fields...)
 			for _, p := range result.Output.Plugins {
 				require.NotEqual(t, "ai-orchestrator", p.Name)
 			}
