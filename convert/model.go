@@ -342,12 +342,14 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 				}
 				if pg.algorithm == "orchestration" {
 					src := issueSource(kindModel, g.models[0])
+					start := len(c.issues)
 					var orchConfig map[string]any
 					if err := c.guard(src, func() error {
 						var err error
 						orchConfig, err = c.orchestrationPluginConfig(src, pg)
 						return err
 					}); err != nil {
+						c.skipModelPass(st, g.models[0], start)
 						return false
 					}
 					c.out.Plugins = append(c.out.Plugins, kong.Plugin{
@@ -380,10 +382,12 @@ func (c *Converter) convertModelsPass(skipped map[int][]ConversionIssue) bool {
 			for _, alias := range pg.aliases {
 				if pg.algorithm == "orchestration" {
 					src := issueSource(kindModel, g.models[0])
+					start := len(c.issues)
 					if err := c.guard(src, func() error {
 						return c.fail(src.at("config.route.model"), ConfigFieldInvalid,
 							"orchestration does not support model aliases")
 					}); err != nil {
+						c.skipModelPass(st, g.models[0], start)
 						return false
 					}
 				}
@@ -516,6 +520,17 @@ func (c *Converter) convertModelOnce(st *modelPass, i int, fn func() error) bool
 		return false
 	}
 	return true
+}
+
+// skipModelPass records the issues of a model that failed in the emission stage, so the
+// next pass drops it instead of repeating the same failure.
+func (c *Converter) skipModelPass(st *modelPass, name string, issueStart int) {
+	for i := range c.src.Models {
+		if c.src.Models[i].Name == name {
+			st.skipped[i] = slices.Clone(c.issues[issueStart:])
+			return
+		}
+	}
 }
 
 // convertModel adds the routes, targets, and plugins of m to the pass.
