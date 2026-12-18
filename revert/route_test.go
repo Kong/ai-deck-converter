@@ -107,3 +107,64 @@ plugins:
 	require.Equal(t, 10, doc.Policies[0].Config["minute"])
 	require.Equal(t, "request-size-limiting", doc.Policies[1].Type)
 }
+
+func TestRevertRouteAuthStrategiesLiftToRoute(t *testing.T) {
+	src := `_format_version: "3.0"
+services:
+  - name: a
+    url: https://a.example.com
+    routes:
+      - name: first
+        paths: [/a]
+        tags: ["ai-gateway-route:r"]
+        plugins:
+          - name: key-auth
+            config: {key_names: [x-api-key], anonymous: anonymous}
+            tags: ["ai-gateway-route-policy:r"]
+          - name: rate-limiting
+            config: {minute: 10}
+            tags: ["ai-gateway-route-policy:r"]
+`
+	out, _, err := Revert([]byte(src), Options{})
+	require.NoError(t, err)
+
+	var doc aigw.Document
+	require.NoError(t, yaml.Unmarshal(out, &doc))
+	require.Len(t, doc.Routes, 1)
+	require.Len(t, doc.Routes[0].Access.AuthStrategies, 1)
+	require.Len(t, doc.Routes[0].Policies, 1)
+	require.Len(t, doc.AuthStrategies, 1)
+	require.Equal(t, doc.AuthStrategies[0].Name, doc.Routes[0].Access.AuthStrategies[0])
+	require.Equal(t, "key-auth", doc.AuthStrategies[0].Type)
+	require.NotContains(t, doc.AuthStrategies[0].Config, "anonymous")
+}
+
+func TestRevertRouteAuthStrategiesSharedByTwoKongRoutesAreOneStrategy(t *testing.T) {
+	src := `_format_version: "3.0"
+services:
+  - name: a
+    url: https://a.example.com
+    routes:
+      - name: first
+        paths: [/a]
+        tags: ["ai-gateway-route:r"]
+        plugins:
+          - name: key-auth
+            config: {key_names: [x-api-key]}
+            tags: ["ai-gateway-route-policy:r"]
+      - name: second
+        paths: [/a]
+        tags: ["ai-gateway-route:r"]
+        plugins:
+          - name: key-auth
+            config: {key_names: [x-api-key]}
+            tags: ["ai-gateway-route-policy:r"]
+`
+	out, _, err := Revert([]byte(src), Options{})
+	require.NoError(t, err)
+
+	var doc aigw.Document
+	require.NoError(t, yaml.Unmarshal(out, &doc))
+	require.Len(t, doc.Routes[0].Access.AuthStrategies, 1)
+	require.Len(t, doc.AuthStrategies, 1)
+}

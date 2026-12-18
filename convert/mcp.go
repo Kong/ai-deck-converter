@@ -130,6 +130,9 @@ func (c *Converter) convertMCPServer(
 				m.Name, strings.Join(fields, " and "))
 		}
 	}
+	if m.Access.Metadata == nil {
+		c.tagRouteAuth(kindMCPServer, m.Name, authPlugins)
+	}
 	route.Plugins = append(route.Plugins, authPlugins...)
 	if !m.Access.ACLs.IsEmpty() && !mcpRouteIdentifiesCaller(route.Plugins) && c.globalAuthPolicy() == nil {
 		c.warn(src.at("access.acls"), BehaviorMayDiffer,

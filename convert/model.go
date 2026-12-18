@@ -1209,7 +1209,12 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 		st.identityPluginSeen[key] = true
 		protocols, websocket := st.websocketRoutes[routeName]
 		if websocket && len(idpPlugins) > 1 {
-			return c.fail(src.at("access.auth_strategies"), ConfigFieldInvalid,
+			failSrc := src.at("access.auth_strategies")
+			if shared := c.entityRouteName(kindModel, m.Name); shared != "" &&
+				len(c.routes[shared].Access.AuthStrategies) > 0 {
+				failSrc = issueSource(kindRoute, shared).at("access.auth_strategies")
+			}
+			return c.fail(failSrc, ConfigFieldInvalid,
 				"model %q: the WebSocket route %q supports only one auth strategy, because "+
 					"request-termination cannot reject the anonymous consumer on ws and wss routes",
 				m.Name, routeName)

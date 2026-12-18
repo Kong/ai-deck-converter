@@ -1,0 +1,57 @@
+_format_version: "3.0"
+services:
+  - name: flights-mcp
+    url: https://flights-mcp.example.com/mcp
+    routes:
+      - name: mcp-route
+        paths:
+          - /mcp/flights
+        plugins:
+          - name: ai-mcp-proxy
+            config:
+              include_consumer_groups: true
+              logging:
+                log_audits: false
+                log_payloads: false
+                log_statistics: true
+              mode: passthrough-listener
+              tools: []
+          - name: acl
+            config:
+              allow:
+                - premium
+              always_use_authenticated_groups: true
+              include_consumer_groups: true
+          - name: key-auth
+            config:
+              key_names:
+                - x-api-key
+            tags:
+              - ai-gateway-route-policy:mcp-route
+        tags:
+          - ai-gateway-route:mcp-route
+  - name: helper
+    url: https://helper.internal/api
+    routes:
+      - name: agent-route
+        paths:
+          - /agent
+        plugins:
+          - name: key-auth
+            config:
+              anonymous: anonymous
+              key_names:
+                - x-api-key
+            tags:
+              - ai-gateway-route-policy:agent-route
+        tags:
+          - ai-gateway-route:agent-route
+consumers:
+  - username: anonymous
+    custom_id: anonymous
+    plugins:
+      - name: request-termination
+        enabled: true
+        config:
+          message: Unauthorized
+          status_code: 401

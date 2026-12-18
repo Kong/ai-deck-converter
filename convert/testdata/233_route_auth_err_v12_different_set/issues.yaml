@@ -1,0 +1,8 @@
+- code: CONFIG_FIELD_INVALID
+  reason: model "gpt-a" sets auth strategies that differ from the auth strategies of route "public"
+  source:
+    kind: model
+    name: gpt-a
+    fields:
+      - access.auth_strategies
+  severity: ERROR

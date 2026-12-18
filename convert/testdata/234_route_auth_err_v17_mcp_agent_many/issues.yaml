@@ -1,0 +1,16 @@
+- code: CONFIG_FIELD_INVALID
+  reason: mcp_server "flights-mcp" uses route "mcp-route", which sets more than one auth strategy, and mcp_server supports one
+  source:
+    kind: mcp_server
+    name: flights-mcp
+    fields:
+      - config.route.ref
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: agent "helper" uses route "agent-route", which sets more than one auth strategy, and agent supports one
+  source:
+    kind: agent
+    name: helper
+    fields:
+      - config.route.ref
+  severity: ERROR
