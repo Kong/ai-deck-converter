@@ -1,0 +1,198 @@
+_format_version: "3.0"
+_transform: false
+services:
+  - id: 947a4e23-b483-5a65-8165-da9aed24565b
+    name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    host: ai-gateway.upstream.local
+    port: 80
+    protocol: http
+routes:
+  - id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+    name: openai-chat
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - /stargate/chat/completions
+    methods:
+      - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: 1a3f650c-2709-5e79-a792-7ffd18243fbf
+    name: openai-responses
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - /stargate/responses
+    methods:
+      - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: bb559a54-dc17-5c0f-b946-b0d9c5cebd7a
+    name: anthropic-messages
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - /stargate/v1/messages
+    methods:
+      - POST
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: true
+  - id: e95652d9-a495-55a3-98a6-2d8c63afa734
+    name: openai-models-stargate
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/stargate/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+  - id: 2dff279a-7540-5e52-b1be-daaf8e98161e
+    name: anthropic-models-stargate
+    service:
+      id: 947a4e23-b483-5a65-8165-da9aed24565b
+    paths:
+      - ~/stargate/v1/models/?$
+    methods:
+      - GET
+      - OPTIONS
+    protocols:
+      - http
+      - https
+    strip_path: false
+plugins:
+  - id: 17fa8192-4b9f-5b5a-8379-20ad8bc836a7
+    name: ai-model-selector
+    config:
+      max_request_body_size: 8388608
+      sources:
+        - body_path: model
+          source: body
+    route:
+      id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+  - id: f3adc007-171c-5519-8763-3a0eef79bde3
+    name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      targets:
+        - description: stargate-fast
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: stargate-fast
+            name: stargate-fast
+            options:
+              kong_stargate:
+                region: us
+            provider: kong_stargate
+          route_type: llm/v1/chat
+    route:
+      id: 8ae36805-da7a-55b9-b056-72bde6bb937d
+    model:
+      id: e32226c4-94ef-5d43-8ba3-96c369726328
+  - id: dcebfb31-cc0f-5469-b6d7-9d8807a4e8d2
+    name: ai-model-selector
+    config:
+      max_request_body_size: 8388608
+      sources:
+        - body_path: model
+          source: body
+    route:
+      id: 1a3f650c-2709-5e79-a792-7ffd18243fbf
+  - id: 75ff22ed-6245-594b-895f-6a9fa36f4581
+    name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      targets:
+        - description: stargate-fast
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: stargate-fast
+            name: stargate-fast
+            options:
+              kong_stargate:
+                region: us
+            provider: kong_stargate
+          route_type: llm/v1/responses
+    route:
+      id: 1a3f650c-2709-5e79-a792-7ffd18243fbf
+    model:
+      id: e32226c4-94ef-5d43-8ba3-96c369726328
+  - id: 5477cac7-3c38-581b-899b-f9d520e9d5e4
+    name: ai-model-selector
+    config:
+      max_request_body_size: 8388608
+      sources:
+        - body_path: model
+          source: body
+    route:
+      id: bb559a54-dc17-5c0f-b946-b0d9c5cebd7a
+  - id: 628550fd-b362-5247-b3ba-f2f6fa95de13
+    name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      targets:
+        - description: stargate-fast
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: stargate-fast
+            name: stargate-fast
+            options:
+              kong_stargate:
+                region: us
+            provider: kong_stargate
+          route_type: llm/v1/chat
+    route:
+      id: bb559a54-dc17-5c0f-b946-b0d9c5cebd7a
+    model:
+      id: e32226c4-94ef-5d43-8ba3-96c369726328
+  - id: b5cbcc9b-f5ef-50b2-912e-b97cf427409d
+    name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: stargate-fast
+          providers:
+            - kong_stargate
+    route:
+      id: e95652d9-a495-55a3-98a6-2d8c63afa734
+  - id: baf896bf-f98f-5e05-9928-bf72caf9ee2f
+    name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: stargate-fast
+          providers:
+            - kong_stargate
+    route:
+      id: 2dff279a-7540-5e52-b1be-daaf8e98161e
+ai_models:
+  - id: e32226c4-94ef-5d43-8ba3-96c369726328
+    name: stargate-fast
