@@ -1,5 +1,7 @@
 package aigw
 
+import "gopkg.in/yaml.v3"
+
 // Route is a named route configuration that Models, MCP Servers, and Agents
 // share with config.route.ref.
 type Route struct {
