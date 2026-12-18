@@ -16,3 +16,20 @@ type Route struct {
 type RouteAccess struct {
 	AuthStrategies []string `yaml:"auth_strategies,omitempty"`
 }
+
+// routeAccessFields mirrors RouteAccess without its UnmarshalYAML, so the
+// decoder can populate the current keys without recursing.
+type routeAccessFields RouteAccess
+
+// UnmarshalYAML decodes a RouteAccess and rejects identity_providers.
+func (a *RouteAccess) UnmarshalYAML(node *yaml.Node) error {
+	if err := rejectIdentityProviders(node); err != nil {
+		return err
+	}
+	var fields routeAccessFields
+	if err := node.Decode(&fields); err != nil {
+		return err
+	}
+	*a = RouteAccess(fields)
+	return nil
+}
