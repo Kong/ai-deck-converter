@@ -1,0 +1,56 @@
+- code: UNDEFINED_REFERENCE
+  reason: policy "unknown-model" references unknown classifier model "missing"; the policy is omitted
+  source:
+    kind: policy
+    name: unknown-model
+    fields:
+      - config.classifier_model
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'policy "two-targets": classifier model "balanced" has 2 targets, but a classifier model needs exactly one target; the policy is omitted'
+  source:
+    kind: policy
+    name: two-targets
+    fields:
+      - config.classifier_model
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'policy "client-credential": classifier model "client-key" takes its credential from the client; the policy is omitted'
+  source:
+    kind: policy
+    name: client-credential
+    fields:
+      - config.classifier_model
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'policy "embeddings-only": classifier model "embedder" serves no format or capability that the check can use; the policy is omitted'
+  source:
+    kind: policy
+    name: embeddings-only
+    fields:
+      - config.classifier_model
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'policy "llm-set": config.llm comes from config.classifier_model; the policy is omitted'
+  source:
+    kind: policy
+    name: llm-set
+    fields:
+      - config.llm
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'policy "wrong-record": a chat judge has no config.decision settings; the policy is omitted'
+  source:
+    kind: policy
+    name: wrong-record
+    fields:
+      - config.decision
+  severity: ERROR
+- code: CONFIG_FIELD_INVALID
+  reason: 'policy "decision-on-chat-default": a chat judge has no config.decision settings; the policy is omitted'
+  source:
+    kind: policy
+    name: decision-on-chat-default
+    fields:
+      - config.decision
+  severity: ERROR

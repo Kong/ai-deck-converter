@@ -23,6 +23,7 @@ var aiPluginNames = map[string]bool{
 // AI Gateway policy.
 func (r *Reverter) revertGlobalPolicies() {
 	for _, p := range r.idx.global {
+		p = liftClassifierModel(p)
 		policy := r.registerPolicy(p, true)
 		policy.Labels = r.tagsToLabels(p.Tags)
 	}
@@ -120,6 +121,7 @@ func (r *Reverter) modelPolicyRefs(plugins []kong.Plugin) ([]string, aigw.ACLs, 
 // A cloned plugin already carries the name of the plugin it copies, since
 // resolveCloneNames rewrote it: the AI Gateway model has no clone.
 func (r *Reverter) registerPolicy(p kong.Plugin, global bool) *aigw.Policy {
+	p = liftClassifierModel(p)
 	policyType := p.Name
 	for i := range r.policies {
 		existing := &r.policies[i]
@@ -174,4 +176,27 @@ func boolPtrEqual(a, b *bool) bool {
 		return a == b
 	}
 	return *a == *b
+}
+
+// liftClassifierModel changes the resolved classifier of an
+// ai-auto-mode-safeguard plugin back to the model name of its tag. A plugin
+// without the tag keeps its config.
+func liftClassifierModel(p kong.Plugin) kong.Plugin {
+	if p.Name != aimap.AutoModeSafeguardPlugin {
+		return p
+	}
+	name, rest := aimap.DecodeClassifierModel(p.Tags)
+	if name == "" {
+		return p
+	}
+	config := make(map[string]any, len(p.Config))
+	for key, value := range p.Config {
+		config[key] = value
+	}
+	delete(config, "type")
+	delete(config, "llm")
+	config["classifier_model"] = name
+	p.Config = config
+	p.Tags = rest
+	return p
 }

@@ -1,0 +1,72 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        headers:
+          - name: Authorization
+            value: "Bearer {vault://env/openai-key}"
+  - name: bedrock-client
+    type: bedrock
+    config:
+      auth:
+        type: basic
+policies:
+  - name: unknown-model
+    type: ai-auto-mode-safeguard
+    global: true
+    config: {classifier_model: missing}
+  - name: two-targets
+    type: ai-auto-mode-safeguard
+    config: {classifier_model: balanced}
+  - name: client-credential
+    type: ai-auto-mode-safeguard
+    config: {classifier_model: client-key}
+  - name: embeddings-only
+    type: ai-auto-mode-safeguard
+    config: {classifier_model: embedder}
+  - name: llm-set
+    type: ai-auto-mode-safeguard
+    config:
+      llm: {model: {provider: openai, name: gpt-5}}
+  - name: wrong-record
+    type: ai-auto-mode-safeguard
+    config:
+      classifier_model: chat-model
+      decision: {threshold: 0.5}
+  - name: decision-on-chat-default
+    type: ai-auto-mode-safeguard
+    config:
+      decision: {threshold: 0.5}
+models:
+  - name: chat-model
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    policies: [two-targets, client-credential, embeddings-only, llm-set, wrong-record, decision-on-chat-default]
+    config:
+      route: {paths: [/chat]}
+  - name: balanced
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets:
+      - {name: gpt-5, provider: openai}
+      - {name: gpt-5-mini, provider: openai}
+    config:
+      route: {paths: [/balanced]}
+  - name: client-key
+    capabilities: [generate]
+    formats: [{type: bedrock}]
+    targets:
+      - name: anthropic.claude-haiku
+        provider: bedrock-client
+        config: {type: bedrock, aws_region: us-east-1}
+    config:
+      route: {paths: [/bedrock]}
+  - name: embedder
+    capabilities: [embeddings]
+    formats: [{type: openai}]
+    targets: [{name: text-embedding-3-small, provider: openai}]
+    config:
+      route: {paths: [/embed]}

@@ -1,0 +1,259 @@
+_format_version: "3.0"
+services:
+  - name: ai-gateway
+    url: http://ai-gateway.upstream.local
+    routes:
+      - name: openai-chat
+        paths:
+          - /classifier/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: openai-decisions
+        paths:
+          - /decider/v1/decisions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: anthropic-messages
+        paths:
+          - /glm/v1/messages
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: openai-chat-2
+        paths:
+          - /gpt/chat/completions
+        methods:
+          - POST
+          - OPTIONS
+        strip_path: true
+      - name: openai-models-classifier
+        paths:
+          - ~/classifier/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-decider
+        paths:
+          - ~/decider/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: anthropic-models-glm
+        paths:
+          - ~/glm/v1/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+      - name: openai-models-gpt
+        paths:
+          - ~/gpt/models/?$
+        methods:
+          - GET
+          - OPTIONS
+        strip_path: false
+plugins:
+  - name: ai-auto-mode-safeguard
+    config:
+      chat:
+        max_conversation_chars: 120000
+        thinking: low
+      llm:
+        auth:
+          header_name: Authorization
+          header_value: Bearer {vault://env/deepseek-key}
+        model:
+          name: deepseek-v4.1-flash
+          options:
+            temperature: 0
+          provider: deepseek
+      timeout: 20000
+      type: chat
+    tags:
+      - team:platform
+      - ai-gateway-classifier-model:safety-classifier
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 8388608
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      targets:
+        - auth:
+            allow_override: true
+            header_name: Authorization
+            header_value: Bearer {vault://env/deepseek-key}
+          description: deepseek-v4.1-flash
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: safety-classifier
+            name: deepseek-v4.1-flash
+            options:
+              temperature: 0
+            provider: deepseek
+          route_type: llm/v1/chat
+          weight: 100
+    route: openai-chat
+    model: safety-classifier
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-decisions
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/decisions
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: Bearer {vault://env/openai-key}
+          description: safety-decision-model
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: safety-decider
+            name: safety-decision-model
+            provider: openai
+          route_type: llm/v1/decisions
+    route: openai-decisions
+    model: safety-decider
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: anthropic-messages
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: anthropic
+      max_request_body_size: 50000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: Bearer {vault://env/openai-key}
+          description: glm-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: glm-coding
+            name: glm-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: anthropic-messages
+    model: glm-coding
+  - name: ai-model-selector
+    config:
+      max_request_body_size: 50000000
+      sources:
+        - body_path: model
+          source: body
+    route: openai-chat-2
+  - name: ai-proxy-advanced
+    config:
+      balancer:
+        algorithm: round-robin
+      genai_category: text/generation
+      llm_format: openai
+      max_request_body_size: 50000000
+      targets:
+        - auth:
+            header_name: Authorization
+            header_value: Bearer {vault://env/openai-key}
+          description: gpt-5
+          logging:
+            log_payloads: false
+            log_statistics: true
+          model:
+            model_alias: gpt-coding
+            name: gpt-5
+            provider: openai
+          route_type: llm/v1/chat
+    route: openai-chat-2
+    model: gpt-coding
+  - name: ai-auto-mode-safeguard
+    config:
+      chat:
+        max_conversation_chars: 60000
+    route: anthropic-messages
+    model: glm-coding
+  - name: ai-auto-mode-safeguard
+    config:
+      decision:
+        threshold: 0.7
+      llm:
+        auth:
+          header_name: Authorization
+          header_value: Bearer {vault://env/openai-key}
+        model:
+          name: safety-decision-model
+          provider: openai
+      type: decision
+    route: openai-chat-2
+    model: gpt-coding
+    tags:
+      - ai-gateway-classifier-model:safety-decider
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: safety-classifier
+          providers:
+            - deepseek
+    route: openai-models-classifier
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: safety-decider
+          providers:
+            - openai
+    route: openai-models-decider
+  - name: ai-models-list
+    config:
+      models:
+        - format: anthropic
+          name: glm-coding
+          providers:
+            - openai
+    route: anthropic-models-glm
+  - name: ai-models-list
+    config:
+      models:
+        - format: openai
+          name: gpt-coding
+          providers:
+            - openai
+    route: openai-models-gpt
+ai_models:
+  - name: safety-classifier
+  - name: safety-decider
+  - name: glm-coding
+  - name: gpt-coding

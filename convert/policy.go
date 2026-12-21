@@ -3,6 +3,7 @@ package convert
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/Kong/ai-deck-converter/internal/aigw"
@@ -198,6 +199,16 @@ func (c *Converter) policyPlugin(p *aigw.Policy, tags []string, preserveID bool)
 	}
 	if p.Type == "ai-sanitizer" && !c.supports(aimap.FeatureSanitizerAllWithCredentials) {
 		config = aimap.CollapseSanitizerAnonymize(config)
+	}
+	if p.Type == aimap.AutoModeSafeguardPlugin {
+		var classifier string
+		config, classifier, ok = c.autoModeSafeguardConfig(p, config)
+		if !ok {
+			return kong.Plugin{}, false
+		}
+		if classifier != "" {
+			tags = append(slices.Clip(tags), aimap.EncodeClassifierModel(classifier))
+		}
 	}
 	plugin := kong.Plugin{
 		Name:        p.Type,

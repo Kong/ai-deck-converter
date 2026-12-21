@@ -138,6 +138,8 @@ const (
 	// keeps the output for an older min_runtime_version.
 	//nolint:gosec // a feature name, not a credential
 	FeatureMCPSinglePassConversion Feature = "mcp-single-pass-conversion"
+	// FeatureAutoModeSafeguard is the ai-auto-mode-safeguard policy type.
+	FeatureAutoModeSafeguard Feature = "auto-mode-safeguard"
 )
 
 // featureSince maps each feature to its first AI Gateway release. The source
@@ -185,6 +187,7 @@ var featureSince = map[Feature]Version{
 	FeatureModelLists:                    mustVersion("2.4"),
 	FeatureMantleStandardPath:            mustVersion("2.4"),
 	FeatureMCPSinglePassConversion:       mustVersion("2.4"),
+	FeatureAutoModeSafeguard:             mustVersion("2.5"),
 }
 
 // Since returns the first AI Gateway release that has f. It panics for an
