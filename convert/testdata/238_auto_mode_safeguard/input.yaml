@@ -1,0 +1,75 @@
+model_providers:
+  - name: deepseek
+    type: deepseek
+    config:
+      auth:
+        type: bearer
+        headers:
+          - name: Authorization
+            value: "Bearer {vault://env/deepseek-key}"
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        headers:
+          - name: Authorization
+            value: "Bearer {vault://env/openai-key}"
+policies:
+  - name: auto-mode-check
+    type: ai-auto-mode-safeguard
+    global: true
+    labels: {team: platform}
+    config:
+      classifier_model: safety-classifier
+      timeout: 20000
+      chat:
+        max_conversation_chars: 120000
+        thinking: low
+  - name: session-check
+    type: ai-auto-mode-safeguard
+    config:
+      chat:
+        max_conversation_chars: 60000
+  - name: decision-check
+    type: ai-auto-mode-safeguard
+    config:
+      classifier_model: safety-decider
+      decision:
+        threshold: 0.7
+models:
+  - name: safety-classifier
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets:
+      - name: deepseek-v4.1-flash
+        provider: deepseek
+        weight: 100
+        allow_auth_override: true
+        config:
+          type: deepseek
+          temperature: 0
+    config:
+      route: {paths: [/classifier]}
+  - name: safety-decider
+    capabilities: [decisions]
+    formats: [{type: openai}]
+    targets:
+      - name: safety-decision-model
+        provider: openai
+    config:
+      route: {paths: [/decider]}
+  - name: glm-coding
+    capabilities: [generate]
+    formats: [{type: anthropic}]
+    targets: [{name: glm-5, provider: openai}]
+    policies: [session-check]
+    config:
+      route: {paths: [/glm]}
+  - name: gpt-coding
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    policies: [decision-check]
+    config:
+      route: {paths: [/gpt]}

@@ -146,3 +146,18 @@ func EncodeRoutePolicy(name string) string {
 func DecodeRoutePolicy(tags []string) (name string, rest []string) {
 	return decodeTaggedValue(tags, routePolicyTag)
 }
+
+// classifierModelTag namespaces the tag that names the classifier model of an
+// ai-auto-mode-safeguard plugin. The plugin holds the resolved target only.
+const classifierModelTag = "ai-gateway-classifier-model:"
+
+// EncodeClassifierModel renders a model name as a plugin tag Kong can carry.
+func EncodeClassifierModel(name string) string {
+	return classifierModelTag + name
+}
+
+// DecodeClassifierModel finds the tag written by EncodeClassifierModel and
+// returns the model name, along with the remaining tags in input order.
+func DecodeClassifierModel(tags []string) (name string, rest []string) {
+	return decodeTaggedValue(tags, classifierModelTag)
+}

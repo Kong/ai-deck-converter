@@ -1,0 +1,21 @@
+model_providers:
+  - name: openai
+    type: openai
+    config:
+      auth:
+        type: bearer
+        headers:
+          - name: Authorization
+            value: "Bearer {vault://env/openai-key}"
+policies:
+  - name: auto-mode-check
+    type: ai-auto-mode-safeguard
+    global: true
+    config: {}
+models:
+  - name: gpt-coding
+    capabilities: [generate]
+    formats: [{type: openai}]
+    targets: [{name: gpt-5, provider: openai}]
+    config:
+      route: {paths: [/gpt]}

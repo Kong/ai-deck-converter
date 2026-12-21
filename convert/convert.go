@@ -108,6 +108,9 @@ type Converter struct {
 	// entityRoutes holds the Route name of each entity with a ref. The key
 	// is entityRouteKey.
 	entityRoutes map[string]string
+	// safeguards holds the resolved config of each ai-auto-mode-safeguard
+	// policy.
+	safeguards map[string]autoModeSafeguard
 
 	issues []ConversionIssue
 
@@ -140,6 +143,7 @@ func newConverter(doc *aigw.Document, opts Options) *Converter {
 		datastores:        map[string]*aigw.Datastore{},
 		routes:            map[string]*aigw.Route{},
 		entityRoutes:      map[string]string{},
+		safeguards:        map[string]autoModeSafeguard{},
 	}
 }
 
