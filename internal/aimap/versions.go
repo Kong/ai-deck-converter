@@ -81,7 +81,7 @@ const (
 	FeatureBedrockVPCEndpoint         Feature = "bedrock-vpc-endpoint"
 	FeatureBedrockEndpointType        Feature = "bedrock-endpoint-type"
 	FeatureMCPTokenVault              Feature = "mcp-token-vault" //nolint:gosec // a feature name, not a credential
-	FeatureKongStargate               Feature = "kong-stargate"
+	FeatureKongInference              Feature = "kong-inference"
 	FeatureProviderTokenVault         Feature = "provider-token-vault"
 	FeatureTokenVaultWS               Feature = "token-vault-ws" //nolint:gosec // a feature name, not a credential
 	FeatureMCPRateLimiting            Feature = "mcp-rate-limiting"
@@ -157,7 +157,7 @@ var featureSince = map[Feature]Version{
 	FeatureBedrockVPCEndpoint:            mustVersion("2.3"),
 	FeatureBedrockEndpointType:           mustVersion("2.3"),
 	FeatureMCPTokenVault:                 mustVersion("2.3"),
-	FeatureKongStargate:                  mustVersion("2.5"),
+	FeatureKongInference:                 mustVersion("2.5"),
 	FeatureProviderTokenVault:            mustVersion("2.3"),
 	FeatureTokenVaultWS:                  mustVersion("2.4"),
 	FeatureMCPRateLimiting:               mustVersion("2.3"),
@@ -248,7 +248,7 @@ var providerFeatures = map[string]Feature{
 	TypesafeProviderType:   FeatureTypesafe,
 	BasetenProviderType:    FeatureBaseten,
 	FireworksProviderType:  FeatureFireworks,
-	KongStargateProvider:   FeatureKongStargate,
+	KongInferenceProvider:  FeatureKongInference,
 	SagemakerProviderType:  FeatureSagemaker,
 	MetaProviderType:       FeatureMeta,
 	TogetheraiProviderType: FeatureTogetherai,

@@ -214,8 +214,8 @@ func TestStargateOverrideMatchesOneEndpointDefault(t *testing.T) {
 	t.Parallel()
 	src, err := os.ReadFile("../convert/testdata/216_kong_stargate/input.yaml")
 	require.NoError(t, err)
-	input := strings.ReplaceAll(string(src), "type: kong-stargate}",
-		"type: kong-stargate, upstream_url: 'https://us.inference.konghq.com/v1/chat/completions'}")
+	input := strings.ReplaceAll(string(src), "type: kong-inference}",
+		"type: kong-inference, upstream_url: 'https://us.inference.konghq.com/v1/chat/completions'}")
 	defaultTarget := strings.SplitN(string(src), "    targets:\n", 2)[1]
 	overrideTarget := strings.SplitN(input, "    targets:\n", 2)[1]
 	prefix := strings.SplitN(input, "    targets:\n", 2)[0] + "    targets:\n"
@@ -297,8 +297,8 @@ func TestStargateRoundTripPreservesInterleavedTargetOrder(t *testing.T) {
 	opts := convert.Options{MinRuntimeVersion: "2.5"}
 
 	for _, endpoint := range []string{"chat/completions", "responses", "messages"} {
-		override := strings.Replace(defaultTarget, "type: kong-stargate}",
-			"type: kong-stargate, upstream_url: 'https://us.inference.konghq.com/v1/"+endpoint+"'}", 1)
+		override := strings.Replace(defaultTarget, "type: kong-inference}",
+			"type: kong-inference, upstream_url: 'https://us.inference.konghq.com/v1/"+endpoint+"'}", 1)
 		for _, tc := range []struct{ name, targets string }{
 			{"default first", defaultTarget + middle + override},
 			{"override first", override + middle + defaultTarget},
@@ -332,8 +332,8 @@ func TestStargateRoundTripWithAllDefaultURLOverrides(t *testing.T) {
 	prefix += "    targets:\n"
 	var overrides []string
 	for _, endpoint := range []string{"chat/completions", "responses", "messages"} {
-		overrides = append(overrides, strings.Replace(defaultTarget, "type: kong-stargate}",
-			"type: kong-stargate, upstream_url: 'https://us.inference.konghq.com/v1/"+endpoint+"'}", 1))
+		overrides = append(overrides, strings.Replace(defaultTarget, "type: kong-inference}",
+			"type: kong-inference, upstream_url: 'https://us.inference.konghq.com/v1/"+endpoint+"'}", 1))
 	}
 	opts := convert.Options{MinRuntimeVersion: "2.5"}
 	for i := 0; i <= len(overrides); i++ {
@@ -368,6 +368,8 @@ func TestStargateRevertWarnsAboutConfiguredAuth(t *testing.T) {
 	output, warnings, err := Revert([]byte(configured), Options{})
 	require.NoError(t, err)
 	require.Len(t, warnings, 1)
-	require.Contains(t, warnings[0], "Stargate uses managed authentication")
+	require.Contains(t, warnings[0], "Kong Inference uses managed authentication")
+	require.Equal(t, 2, strings.Count(string(output), "type: kong-inference"))
+	require.NotContains(t, string(output), "kong_stargate")
 	require.NotContains(t, string(output), "auth:")
 }

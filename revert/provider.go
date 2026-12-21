@@ -117,7 +117,7 @@ func defoldOptions(options map[string]any, providerType string, d *defoldedTarge
 	out := map[string]any{}
 	for k, v := range options {
 		switch {
-		case providerType == aimap.KongStargateProvider && k == aimap.KongStargatePluginProvider:
+		case providerType == aimap.KongInferenceProvider && k == aimap.KongStargatePluginProvider:
 			d.region = getStr(getMap(options, k), "region")
 		case providerType == "azure" && k == "azure_deployment_id":
 			out["deployment_id"] = v
@@ -217,7 +217,7 @@ func defoldTarget(target map[string]any, providerType string) defoldedTarget {
 	var d defoldedTarget
 	d.auth, d.allowOverride = defoldAuth(getMap(target, "auth"), providerType)
 	defoldOptions(getMap(getMap(target, "model"), "options"), providerType, &d)
-	if providerType == aimap.KongStargateProvider && d.region == "" {
+	if providerType == aimap.KongInferenceProvider && d.region == "" {
 		d.region = aimap.KongStargateLaunchRegion
 	}
 	return d

@@ -2,10 +2,10 @@ package aigw
 
 import "gopkg.in/yaml.v3"
 
-// KongStargateProvider is the Stargate provider type.
-const KongStargateProvider = "kong-stargate"
+// KongInferenceProvider is the Kong Inference provider type.
+const KongInferenceProvider = "kong-inference"
 
-// KongStargateLaunchRegion is the default Stargate region.
+// KongStargateLaunchRegion is the default Kong Inference region.
 const KongStargateLaunchRegion = "us"
 
 // Provider is an AI Gateway provider (an upstream LLM provider with auth). It is
@@ -23,14 +23,14 @@ type Provider struct {
 	TokenVault *TokenVaultConfig `yaml:"token_vault,omitempty"`
 }
 
-// UnmarshalYAML reads config.region only for Stargate providers.
+// UnmarshalYAML reads config.region only for Kong Inference providers.
 func (p *Provider) UnmarshalYAML(node *yaml.Node) error {
 	type providerFields Provider
 	var fields providerFields
 	if err := node.Decode(&fields); err != nil {
 		return err
 	}
-	if fields.Type == KongStargateProvider {
+	if fields.Type == KongInferenceProvider {
 		var stargate struct {
 			Config struct {
 				Region yaml.Node `yaml:"region"`
@@ -87,7 +87,7 @@ func (c *ProviderConfig) UnmarshalYAML(node *yaml.Node) error {
 	return nil
 }
 
-// MarshalYAML preserves config.region in Stargate output.
+// MarshalYAML preserves config.region in Kong Inference output.
 func (c ProviderConfig) MarshalYAML() (any, error) {
 	type configFields ProviderConfig
 	return struct {

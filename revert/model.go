@@ -306,9 +306,12 @@ func (r *Reverter) accumulateModelRoute(acc *modelAcc, rt *kong.Route, plugins [
 				Config:       aigw.TargetModelConfig{Type: providerType},
 			}
 			d := defoldTarget(target, providerType)
-			if providerType == aimap.KongStargateProvider {
+			if providerType == aimap.KongInferenceProvider {
 				if (aigw.ProviderConfig{Auth: d.auth}).HasAuth() || (d.allowOverride != nil && *d.allowOverride) {
-					if err := r.warn("route %q: Stargate uses managed authentication. Upstream auth is omitted", rt.Name); err != nil {
+					if err := r.warn(
+						"route %q: Kong Inference uses managed authentication. Upstream auth is omitted",
+						rt.Name,
+					); err != nil {
 						return err
 					}
 				}

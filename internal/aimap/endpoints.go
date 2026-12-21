@@ -777,7 +777,7 @@ func trimRegexEndAnchor(s string) string {
 // PluginProvider maps an AI Gateway provider type to the ai-proxy-advanced
 // provider enum.
 func PluginProvider(providerType string) string {
-	if providerType == KongStargateProvider {
+	if providerType == KongInferenceProvider {
 		return KongStargatePluginProvider
 	}
 	return providerType
@@ -786,7 +786,7 @@ func PluginProvider(providerType string) string {
 // GatewayProvider gives the AI Gateway type for a plugin provider.
 func GatewayProvider(pluginProvider string) string {
 	if pluginProvider == KongStargatePluginProvider {
-		return KongStargateProvider
+		return KongInferenceProvider
 	}
 	return pluginProvider
 }

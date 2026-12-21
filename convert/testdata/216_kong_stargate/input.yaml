@@ -1,6 +1,6 @@
 model_providers:
   - name: stargate
-    type: kong-stargate
+    type: kong-inference
     config: {region: us}
 models:
   - name: inference
@@ -14,4 +14,4 @@ models:
     targets:
       - name: kong/model
         provider: stargate
-        config: {type: kong-stargate}
+        config: {type: kong-inference}
