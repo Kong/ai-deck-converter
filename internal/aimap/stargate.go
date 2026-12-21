@@ -2,8 +2,8 @@ package aimap
 
 import "github.com/Kong/ai-deck-converter/internal/aigw"
 
-// KongStargateProvider is the Stargate provider type.
-const KongStargateProvider = aigw.KongStargateProvider
+// KongInferenceProvider is the Kong Inference provider type.
+const KongInferenceProvider = aigw.KongInferenceProvider
 
 // KongStargatePluginProvider is the Kong plugin provider value.
 const KongStargatePluginProvider = "kong_stargate"
@@ -11,7 +11,7 @@ const KongStargatePluginProvider = "kong_stargate"
 // StargateResponsesRouteTag marks an automatic strip_path change.
 const StargateResponsesRouteTag = "aigw:stargate-responses"
 
-// KongStargateLaunchRegion is the only supported Stargate region.
+// KongStargateLaunchRegion is the only supported Kong Inference region.
 const KongStargateLaunchRegion = aigw.KongStargateLaunchRegion
 
 // KongStargateEndpointURL gives the default URL for a Stargate operation.

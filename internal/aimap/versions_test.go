@@ -56,7 +56,7 @@ var allFeatures = []Feature{
 	FeatureMCPTokenVault,
 	FeatureProviderTokenVault,
 	FeatureTokenVaultWS,
-	FeatureKongStargate,
+	FeatureKongInference,
 	FeatureMCPRateLimiting,
 	FeatureMCPACLWhen,
 	FeatureBaseten,

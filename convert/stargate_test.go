@@ -29,10 +29,10 @@ func TestKongStargateConversionOptions(t *testing.T) {
 		{
 			name: "invalid region with override", region: "eu",
 			target: ", upstream_url: 'https://example.com/custom'", runtime: "2.5",
-			issue: "Stargate region must be us",
+			issue: "Kong Inference region must be us",
 		},
 		{name: "default region", runtime: "2.5", option: "region: us"},
-		{name: "null region", region: "null", runtime: "2.5", issue: "Stargate region must be us"},
+		{name: "null region", region: "null", runtime: "2.5", issue: "Kong Inference region must be us"},
 		{name: "old runtime", region: "us", runtime: "2.4", issue: "unsupported"},
 		{
 			name: "two overrides", region: "us",
@@ -45,7 +45,7 @@ func TestKongStargateConversionOptions(t *testing.T) {
 			if tc.region == "" {
 				src = strings.ReplaceAll(src, "config: {region: }", "config: {}")
 			}
-			src = strings.ReplaceAll(src, "type: kong-stargate}", "type: kong-stargate"+tc.target+"}")
+			src = strings.ReplaceAll(src, "type: kong-inference}", "type: kong-inference"+tc.target+"}")
 			result, err := Convert([]byte(src), Options{MinRuntimeVersion: tc.runtime})
 			require.NoError(t, err)
 			output, err := result.Output.ToYAML()
@@ -104,7 +104,7 @@ func TestStargateProviderWithOneAuthFieldIsRejected(t *testing.T) {
 			require.NoError(t, err)
 			require.NotEmpty(t, result.Issues)
 			require.Equal(t, []string{"config.auth"}, result.Issues[0].Source.Fields)
-			require.Contains(t, result.Issues[0].Reason, "Stargate uses managed authentication")
+			require.Contains(t, result.Issues[0].Reason, "Kong Inference uses managed authentication")
 		})
 	}
 }
@@ -112,9 +112,9 @@ func TestStargateProviderWithOneAuthFieldIsRejected(t *testing.T) {
 func TestInvalidStargateTargetBlocksMixedModel(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct{ suffix, field string }{
-		{"allow_auth_override: true, config: {type: kong-stargate}", "allow_auth_override"},
+		{"allow_auth_override: true, config: {type: kong-inference}", "allow_auth_override"},
 		{
-			`config: {type: kong-stargate, upstream_url: 'https://example.com/a', ` +
+			`config: {type: kong-inference, upstream_url: 'https://example.com/a', ` +
 				`upstream_base_url: 'https://example.com/b'}`,
 			"config.upstream_base_url",
 		},
@@ -123,7 +123,7 @@ func TestInvalidStargateTargetBlocksMixedModel(t *testing.T) {
 		src := `
 model_providers:
   - {name: openai, type: openai}
-  - {name: stargate, type: kong-stargate, config: {region: us}}
+  - {name: stargate, type: kong-inference, config: {region: us}}
 models:
   - name: mixed
     formats: [{type: openai}]
@@ -143,14 +143,14 @@ models:
 func TestStargateSemanticEmbeddingsRejectAuthInheritance(t *testing.T) {
 	t.Parallel()
 	for _, embeddings := range []string{
-		"provider: openai, model: {name: embeddings, config: {type: kong-stargate}}",
+		"provider: openai, model: {name: embeddings, config: {type: kong-inference}}",
 		"provider: stargate, model: {name: embeddings, config: {type: openai}}",
-		"provider: openai, model: {name: embeddings, provider: kong-stargate}",
+		"provider: openai, model: {name: embeddings, provider: kong-inference}",
 	} {
 		src := `
 model_providers:
   - {name: openai, type: openai, config: {auth: {type: basic, headers: [{name: Authorization, value: test-key}]}}}
-  - {name: stargate, type: kong-stargate, config: {region: us}}
+  - {name: stargate, type: kong-inference, config: {region: us}}
 models:
   - name: inference
     formats: [{type: openai}]
@@ -192,7 +192,7 @@ func TestStargateWithoutEndpointRejectsModelWithRoutableGeminiTarget(t *testing.
 	const input = `
 model_providers:
   - {name: gemini, type: gemini}
-  - {name: stargate, type: kong-stargate, config: {region: us}}
+  - {name: stargate, type: kong-inference, config: {region: us}}
 models:
   - name: mixed
     formats: [{type: gemini}]
@@ -267,7 +267,7 @@ func TestStargateResponsesStripsTheRoutePrefix(t *testing.T) {
 	require.False(t, result.HasErrors())
 	foundWarning := false
 	for _, issue := range result.Issues {
-		if issue.Code == ConfigFieldOverridden && strings.Contains(issue.Reason, "Stargate Responses") {
+		if issue.Code == ConfigFieldOverridden && strings.Contains(issue.Reason, "Kong Inference Responses") {
 			foundWarning = true
 			require.Equal(t, []string{"config.route.strip_path"}, issue.Source.Fields)
 		}

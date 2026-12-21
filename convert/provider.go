@@ -155,17 +155,17 @@ func (c *Converter) resolveEmbeddings(src ConversionIssueSource, raw any) (any, 
 	}
 
 	modelMap, _ := emb["model"].(map[string]any)
-	if provider != nil && provider.Type == aimap.KongStargateProvider {
+	if provider != nil && provider.Type == aimap.KongInferenceProvider {
 		return nil, c.fail(src.at("config.balancer.embeddings.provider"), ConfigFieldInvalid,
-			"Stargate does not support semantic embeddings")
+			"Kong Inference does not support semantic embeddings")
 	}
-	if cfg, _ := modelMap["config"].(map[string]any); cfg["type"] == aimap.KongStargateProvider {
+	if cfg, _ := modelMap["config"].(map[string]any); cfg["type"] == aimap.KongInferenceProvider {
 		return nil, c.fail(src.at("config.balancer.embeddings.model.config.type"), ConfigFieldInvalid,
-			"Stargate does not support semantic embeddings")
+			"Kong Inference does not support semantic embeddings")
 	}
-	if rawProvider, _ := modelMap["provider"].(string); aimap.GatewayProvider(rawProvider) == aimap.KongStargateProvider {
+	if rawProvider, _ := modelMap["provider"].(string); aimap.GatewayProvider(rawProvider) == aimap.KongInferenceProvider {
 		return nil, c.fail(src.at("config.balancer.embeddings.model.provider"), ConfigFieldInvalid,
-			"Stargate does not support semantic embeddings")
+			"Kong Inference does not support semantic embeddings")
 	}
 	if err := c.fillEmbeddingsGeminiEndpoint(src, modelMap); err != nil {
 		return nil, err
@@ -401,7 +401,7 @@ func mapOptions(
 	}
 
 	if provider != nil {
-		if providerType == aimap.KongStargateProvider {
+		if providerType == aimap.KongInferenceProvider {
 			addNested(aimap.KongStargatePluginProvider, "region", provider.Config.Region)
 		}
 		// anthropic_version is the header the plugin sets when it builds the upstream
@@ -650,13 +650,13 @@ func (c *Converter) checkTokenVaultWSBody(
 func kongStargateTargetProblem(p *aigw.Provider, tm *aigw.TargetModel, providerType string) (string, string) {
 	switch {
 	case p.Type != providerType:
-		return "config.type", "Stargate targets must use a Stargate provider type"
+		return "config.type", "Kong Inference targets must use a Kong Inference provider type"
 	case p.Config.Region != aimap.KongStargateLaunchRegion:
-		return "provider", "Stargate provider region must be us"
+		return "provider", "Kong Inference provider region must be us"
 	case tm.AllowAuthOverride != nil && *tm.AllowAuthOverride:
-		return "allow_auth_override", "Stargate uses managed authentication"
+		return "allow_auth_override", "Kong Inference uses managed authentication"
 	case p.Config.HasAuth() || p.TokenVault != nil || len(p.Datastores) > 0:
-		return "provider", "Stargate uses managed authentication"
+		return "provider", "Kong Inference uses managed authentication"
 	case tm.Config.Options["upstream_base_url"] != nil && tm.Config.Options["upstream_url"] != nil:
 		return "config.upstream_base_url", "upstream_base_url and upstream_url are mutually exclusive"
 	}

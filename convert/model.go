@@ -981,14 +981,14 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 				}
 				routed[capability] = true
 				routedTargets[j] = true
-				if providerType == aimap.KongStargateProvider && spec.RouteLabel == "responses" {
+				if providerType == aimap.KongInferenceProvider && spec.RouteLabel == "responses" {
 					if !*g.route.StripPath {
 						g.route.StripPath = new(true)
 						g.route.Tags = append(g.route.Tags, aimap.StargateResponsesRouteTag)
 					}
 					if m.Config.Route.StripPath != nil && !*m.Config.Route.StripPath && !warnedStargateStripPath {
 						c.warn(src.at("config.route.strip_path"), ConfigFieldOverridden,
-							"Stargate Responses requires strip_path: true on route %q", g.route.Name)
+							"Kong Inference Responses requires strip_path: true on route %q", g.route.Name)
 						warnedStargateStripPath = true
 					}
 				}
@@ -1086,9 +1086,9 @@ func (c *Converter) convertModel(st *modelPass, m *aigw.Model) error {
 	}
 
 	for _, target := range targets {
-		if target.providerType == aimap.KongStargateProvider && !routedTargets[target.index] {
+		if target.providerType == aimap.KongInferenceProvider && !routedTargets[target.index] {
 			return c.fail(src.at(fmt.Sprintf("targets[%d]", target.index)), ConfigFieldInvalid,
-				"model %q has no usable endpoint for Stargate target %q", m.Name, target.tm.Name)
+				"model %q has no usable endpoint for Kong Inference target %q", m.Name, target.tm.Name)
 		}
 	}
 
@@ -1669,7 +1669,7 @@ func omitted(blocking bool) string {
 func (c *Converter) checkTarget(m *aigw.Model, j int) (*aigw.Provider, string, *targetProblem) {
 	tm := &m.TargetModels[j]
 	provider := c.providers[tm.Provider]
-	stargateTarget := tm.Config.Type == aimap.KongStargateProvider
+	stargateTarget := tm.Config.Type == aimap.KongInferenceProvider
 	if tm.Provider == "" {
 		return nil, "", &targetProblem{
 			blocking: stargateTarget,
@@ -1703,7 +1703,7 @@ func (c *Converter) checkTarget(m *aigw.Model, j int) (*aigw.Provider, string, *
 		if tm.Config.Type == "" {
 			field = fmt.Sprintf("targets[%d].provider", j)
 		}
-		blocking := providerType == aimap.KongStargateProvider || provider.Type == aimap.KongStargateProvider
+		blocking := providerType == aimap.KongInferenceProvider || provider.Type == aimap.KongInferenceProvider
 		return nil, "", &targetProblem{
 			blocking: blocking,
 			field:    field,
@@ -1711,11 +1711,11 @@ func (c *Converter) checkTarget(m *aigw.Model, j int) (*aigw.Provider, string, *
 			reason:   unsupportedReason(f, "provider type "+providerType, c.minRuntimeVersion) + omitted(blocking),
 		}
 	}
-	if providerType == aimap.KongStargateProvider || provider.Type == aimap.KongStargateProvider {
+	if providerType == aimap.KongInferenceProvider || provider.Type == aimap.KongInferenceProvider {
 		if isPassthrough(m) {
 			return nil, "", &targetProblem{
 				blocking: true, field: "formats", code: ConfigFieldInvalid,
-				reason: "Stargate requires an OpenAI or Anthropic format",
+				reason: "Kong Inference requires an OpenAI or Anthropic format",
 			}
 		}
 		if field, reason := kongStargateTargetProblem(provider, tm, providerType); field != "" {
@@ -2036,7 +2036,7 @@ func (c *Converter) buildTarget(
 	}
 	if auth := resolveAuth(
 		provider, cmp.Or(clientAuthOverride(provider), tm.AllowAuthOverride),
-	); auth != nil && providerType != aimap.KongStargateProvider {
+	); auth != nil && providerType != aimap.KongInferenceProvider {
 		if providerType == "bedrock" {
 			fillBedrockOverrideHeader(auth)
 		}

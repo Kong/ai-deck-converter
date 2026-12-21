@@ -153,9 +153,7 @@ func patchUpstreamBaseURL(port int) func([]byte) ([]byte, error) {
 	}
 }
 
-// testKongStargateProvider proves that a 2.5 data plane loads a kong-stargate
-// model and sends each format to its Stargate operation path. Stargate uses
-// managed authentication, so the client key reaches the upstream unchanged.
+// Managed authentication sends the client key to the upstream unchanged.
 func testKongStargateProvider(t *testing.T, license string) {
 	mock := startStargateMock(t)
 	configPath := convertCase(t, "kong_stargate_provider", "2.5", patchUpstreamBaseURL(mock.Port))
