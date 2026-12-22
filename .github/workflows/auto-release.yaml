@@ -1,0 +1,76 @@
+name: Auto release
+
+on:
+  workflow_run:
+    workflows: [Test]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  # Two quick merges must not get the same tag.
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    # PR and merge queue runs of Test never release.
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          egress-policy: audit
+
+      # A re-run of Test starts this workflow again.
+      # Release only the tip of main, and only once.
+      - name: Read latest release
+        id: latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GH_REPO/commits/main" --jq .sha)
+          if [ "$tip" != "$TARGET_SHA" ]; then
+            echo "skip: $TARGET_SHA is not the tip of main ($tip)"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          # Release titles can change. Tag names stay.
+          latest=$(gh release list --json isLatest,tagName \
+            | jq -r '.[] | select(.isLatest == true) | .tagName')
+          if [ -z "$latest" ]; then echo "no latest release found" >&2; exit 1; fi
+          if [ "$(gh api "repos/$GH_REPO/commits/$latest" --jq .sha)" = "$TARGET_SHA" ]; then
+            echo "skip: $TARGET_SHA is already released as $latest"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "tag=$latest" >> "$GITHUB_OUTPUT"
+
+      - name: Compute next version
+        id: version
+        if: steps.latest.outputs.skip != 'true'
+        env:
+          LATEST: ${{ steps.latest.outputs.tag }}
+        run: |
+          [[ "$LATEST" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || { echo "bad tag $LATEST" >&2; exit 1; }
+          next="v${BASH_REMATCH[1]}.$((BASH_REMATCH[2] + 1)).0"
+          echo "latest=$LATEST next=$next"
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+
+      - name: Create release
+        if: steps.latest.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEXT: ${{ steps.version.outputs.next }}
+        run: gh release create "$NEXT" --target "$TARGET_SHA" --generate-notes
